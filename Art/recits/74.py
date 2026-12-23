@@ -1,0 +1,11 @@
+"""Ferrante, l'Armure Vide."""
+RECIT = ("""Les tournois de Hautegarde se courent sur le grand pont, une fois l'an, devant toute la ville. Pendant vingt ans, une armure noire y a gagné trois éditions sur quatre. Le chevalier s'appelait Ferrante. Il ne levait jamais sa visière, et l'on trouvait cela très chic.
+
+Le secret était simple : Ferrante avait cinq fils, tous assez mauvais, et une seule armure. Ils y montaient à tour de rôle. L'armure, elle, était là tous les ans. Elle a appris. À la fin, c'est elle qui choisissait le coup, et le fils du jour se laissait porter en fermant les yeux.
+
+Le dernier tournoi s'est fini au bord du parapet. Le plus jeune était dedans. L'armure s'est ouverte d'un seul coup, comme un placard, elle a poussé le garçon sur les pavés, et elle est tombée du pont sans personne. Deux cents pieds. En bas, on a retrouvé les plaques fendues, un gantelet trop grand, et une petite flamme violette dans le casque, qui n'avait pas l'air de vouloir s'éteindre.
+
+La cour a décidé qu'un titre se transmet à un vivant. On a gratté les armes du tabard et rayé le nom du registre. Le lendemain, l'armure était remontée toute seule jusqu'à la grille, avec sa masse, et elle attendait l'ouverture des inscriptions. On n'a trouvé aucun article du règlement qui l'interdise. On a fermé les inscriptions.
+
+Elle répond maintenant au nom de Ferrante, puisque les cinq autres n'en veulent plus. Elle marche de champ clos en champ clos, elle salue avant de frapper, et elle ramasse les gants que l'on jette par terre. Elle les essaie toujours. Aucun ne lui va.""",
+	[("Regnault", "Un automate qui joue, une armure qui se bat. Ils se sont regardés longtemps, puis Regnault a proposé les blancs."), ("Tancrède", "Le jeune homme la salue comme un chevalier. C'est le seul. Elle garde la visière ouverte quand il passe."), ("Magda", "Elle a proposé de ressouder les plaques. Ferrante a refusé : c'est par là que la lumière sort."), ("Octave", "Il a dormi une nuit dans le casque, avant de savoir. Il dit qu'il y faisait bon.")])

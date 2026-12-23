@@ -1,0 +1,11 @@
+"""Olga, la Mère Ourse."""
+RECIT = ("""En Skarn, on ne frappe pas à la porte d'Olga. On pose un oignon sur le seuil, et on attend. S'il disparaît, c'est que l'on peut entrer.
+
+La marmite est au milieu de la pièce. Elle a servi trois guerres, deux mariages et un hiver de neuf mois. Olga y met ce que chacun apporte : un oignon, un os, une chaussure une fois, parce que l'enfant n'avait rien d'autre et qu'il tenait à participer. Elle a retiré la chaussure avant de servir. Elle l'a rendue graissée.
+
+Elle a eu trois petits. L'hiver de la grande glace en a pris un, la mer en a pris un, et le troisième est devenu notaire dans le Sud, ce dont elle parle encore moins. Alors elle s'est mise à ramasser ceux des autres. Les orphelins, les perdus, les fugueurs. Elle en a compté jusqu'à trente-quatre à la même table. Le châle rouge vient d'eux : chacun a brodé un losange, et l'on reconnaît tout de suite ceux qui avaient froid aux doigts.
+
+Un matin de janvier, des hommes de guerre sont venus chercher les plus grands. Ils avaient un papier. Olga a lu le papier, elle a mis la marmite sur son dos, et elle est sortie leur parler dans la cour. Il y a eu un orage, alors qu'il gelait. Les hommes ont expliqué plus tard que la foudre était tombée quatorze fois au même endroit, et que cet endroit les suivait.
+
+Depuis, elle descend au Bois-sans-Aube quand on lui dit qu'un enfant s'y est perdu. On le lui dit souvent. Elle arrive avec la soupe d'une main et les griffes de l'autre, et elle laisse à chacun le temps de choisir.""",
+	[("Hilda", "Elle a mangé à cette table tout l'hiver où son frère n'est pas revenu. Personne ne lui a posé de question. On lui a donné du pain."), ("Bodil", "Le losange de travers, en bas à gauche du châle, est d'elle. Elle prétend que c'est un bouclier."), ("Solveig", "Elle allume le feu sous la marmite. C'est la seule flamme que la jeune fille n'a jamais peur de laisser seule."), ("Bram", "Ils ont échangé leurs recettes une nuit entière. Chacun est reparti persuadé que l'autre mettait trop de sel.")])

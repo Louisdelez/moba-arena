@@ -1,0 +1,48 @@
+﻿SERVEUR MOBA ARENA
+==================
+
+DÉMARRER
+  Lancer le serveur.bat          les parties : 3 contre 3, 5 contre 5, une voie, Domination, bataille royale
+  Lancer le monde survie.bat     un monde partagé qui reste ouvert, comme un serveur Minecraft
+  Fermer la fenêtre du serveur l'arrête. Le monde survie est alors sauvegardé.
+
+  Il faut un Windows 64 bits, et aucune carte graphique. Un seul serveur par port.
+
+REJOINDRE
+  Dans le jeu : Jouer, En ligne, puis choisir le serveur dans la liste (même réseau)
+  ou taper son adresse, par exemple 82.10.20.30 ou 82.10.20.30:7780.
+
+  Pour des gens hors de chez vous :
+  1. autorisez le programme quand Windows le demande (pare-feu) ;
+  2. sur une box, redirigez le port UDP 7780 vers cette machine ;
+     sur une machine louée, ouvrez le port UDP 7780 dans son tableau de bord ;
+  3. donnez votre adresse internet et le port.
+
+RÉGLAGES : serveur.json et serveur-survie.json, avec le Bloc-notes
+  nom                 ce que les joueurs lisent dans la liste
+  mot_de_passe        vide : tout le monde peut entrer
+  port                7780 par défaut
+  cartes              une ou plusieurs : BoisTordu (3v3), Val (5v5), Pont (une voie),
+                      Cratere (Domination), Ile (bataille royale, 50 places), ou une carte d'un mod.
+                      Plusieurs cartes : elles tournent d'une partie à l'autre.
+                      Terres (survie) reste toujours seule.
+  par_equipe          joueurs par équipe ; 0 : le nombre prévu par la carte
+  difficulte          0, 1 ou 2 : force des ordinateurs qui prennent les places vides
+  depart              "auto" : la partie part toute seule ; "hote" : la première personne arrivée décide
+  minimum             personnes nécessaires pour un départ automatique
+  attente             secondes d'attente avant ce départ
+  mods                dossiers du dossier Mods à activer, par exemple ["exemple-champion"]
+                      Les joueurs les reçoivent tout seuls en se connectant.
+
+  Pour le monde survie :
+  monde               nom de la sauvegarde ; un autre nom crée un autre monde
+  graine              un mot ou un nombre ; le même donne toujours le même monde ; vide : au hasard
+  places              de 1 à 50
+  garder_inventaire   true : on garde son sac en mourant
+  foyers_proteges     true : personne ne construit ni ne casse autour du foyer d'un autre
+
+SAUVEGARDER UN MONDE
+  Copiez le dossier MobaArena\Saved\Mondes, serveur arrêté.
+
+FAIRE UN MOD
+  Ouvrez Mods\GUIDE.html.

@@ -1,0 +1,11 @@
+"""Théodule, le Scaphandrier."""
+RECIT = ("""Quand Lys-Profonde a sombré, les gens sont partis avec ce qu'ils pouvaient porter. Le lendemain, chacun s'est aperçu qu'il avait oublié quelque chose. Théodule avait un scaphandre, une corde et une patience d'horloger. Il a ouvert un cahier.
+
+On lui demandait une alliance, un jouet, la clé d'un coffre, une fois un piano. Il descendait le matin, il remontait le soir. Il connaissait la ville noyée rue par rue, et il essuyait ses semelles avant d'entrer chez les gens. Il barrait les lignes du cahier une à une, et il ne lisait jamais les lettres qu'il rapportait. Il disait seulement si l'encre avait tenu.
+
+Un soir, la pompe de la barque s'est arrêtée. En haut, l'homme qui tournait la manivelle s'était endormi. Théodule était au fond d'une cuisine, avec une boîte à musique sous le bras. Il a attendu. Au bout d'un moment, il a constaté qu'il n'étouffait pas. Au bout d'un an, il a cessé de se demander pourquoi. L'eau est montée dans le casque jusqu'au menton, puis elle s'est arrêtée là, par politesse.
+
+La lumière, derrière les vitres, est venue plus tard. Un petit poisson est entré par une soudure, et il a trouvé l'endroit assez grand pour deux. Théodule lui a laissé le hublot de la poitrine, qui a la meilleure vue. Les coraux ont pris l'épaule gauche sans demander.
+
+Il reste quatre lignes dans le cahier. Trois sont des adresses. La dernière est le nom de l'homme de la barque, qui n'a plus jamais dormi une nuit entière. Théodule le cherche partout sur la terre ferme, à pas lourds, pour lui dire que ce n'est rien.""",
+	[("Ormond", "Il gardait la septième porte le soir où l'eau est entrée. Théodule lui a rapporté sa chaise."), ("Perle", "Elle lui souffle de l'air neuf dans une bulle, une fois par semaine. Il n'en a pas besoin. Il ne le lui a pas dit."), ("Nacre", "Elle vient parler au poisson. Théodule ouvre alors la bouche, et la referme : la conversation ne le regarde pas."), ("Brannoc", "Un passeur et un scaphandrier. L'un garde les gens au-dessus de l'eau, l'autre s'occupe du reste.")])

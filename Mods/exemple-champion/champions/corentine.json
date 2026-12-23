@@ -1,0 +1,238 @@
+{
+  "_a_lire": "Les clés qui commencent par _ sont des notes : le jeu ne les lit pas.",
+  "nom": "Corentine",
+  "titre": "l’Horlogère des Tempêtes",
+  "role": "Mage",
+  "_modele": "Un champion de mod prend le corps, les gestes et les effets d’un champion du jeu, dans la couleur de votre choix.",
+  "modele": "Zaia",
+  "couleur": "#6FD8FF",
+  "origine": "Les Hauts-Rouages",
+  "conseil": "Touchez trois fois la même cible : la foudre fait le reste.",
+  "histoire": "Elle réparait les horloges d’un phare où l’orage tombait à heure fixe. Un soir, la foudre est venue avec onze minutes d’avance. Corentine l’a mise en bouteille pour lui apprendre la ponctualité.",
+  "recit": "Le phare des Hauts-Rouages n’éclairait pas la mer : il prévenait l’orage.\nChaque soir à neuf heures, une foudre bien élevée descendait dans le paratonnerre et remontait les horloges de toute la côte. Corentine graissait, réglait, notait.\nLe soir des onze minutes d’avance, trois villages ont brûlé, parce que personne n’avait encore fermé ses volets. Elle a pris une bouteille, un bouchon, et elle a attendu le lendemain sur le toit.\nDepuis, elle marche avec le temps qu’il fera. Quand on lui demande où elle va, elle regarde sa montre.",
+  "base": {
+    "pv": 590,
+    "mana": 480,
+    "mana_regen": 8,
+    "attaque": 51,
+    "armure": 22,
+    "resistance": 30,
+    "cadence": 0.64,
+    "vitesse": 335,
+    "portee": 550
+  },
+  "par_niveau": {
+    "pv": 98,
+    "mana": 28,
+    "attaque": 3,
+    "armure": 4.4,
+    "resistance": 1.3,
+    "cadence": 0.014
+  },
+  "passif": {
+    "nom": "Trois tours de clé",
+    "texte": "Vos sorts remontent leur cible. Au troisième, la foudre tombe : 30 dégâts magiques, plus 12 par niveau et 25 % de la puissance, et la cible est étourdie 0,6 seconde.",
+    "regles": [
+      {
+        "quand": "sort_touche",
+        "faire": [
+          {
+            "action": "marque",
+            "jusqu_a": 3,
+            "duree": 6,
+            "faire": [
+              {
+                "action": "effet",
+                "texte": "foudre",
+                "vers": "cible"
+              },
+              {
+                "action": "son",
+                "texte": "Boom",
+                "vers": "cible"
+              },
+              {
+                "action": "degats",
+                "valeur": 30,
+                "par_niveau": 12,
+                "puissance": 0.25,
+                "etourdit": 0.6
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "sorts": [
+    {
+      "nom": "Éclair en bouteille",
+      "texte": "Lance une bouteille en ligne droite. Elle éclate sur le premier ennemi et brûle ceux qui l’entourent.",
+      "type": "trait",
+      "recharge": [
+        7,
+        5
+      ],
+      "mana": 55,
+      "portee": 1000,
+      "rayon": 70,
+      "vitesse": 1500,
+      "degats": [
+        75,
+        235
+      ],
+      "puissance": 0.7,
+      "explosion": 210
+    },
+    {
+      "nom": "Girouette",
+      "texte": "Plante une girouette pendant 4 secondes : les ennemis proches sont ralentis de 30 % et piqués chaque seconde, les alliés vont plus vite.",
+      "type": "sol",
+      "recharge": [
+        16,
+        12
+      ],
+      "mana": 70,
+      "portee": 850,
+      "rayon": 280,
+      "delai": 0.35,
+      "degats": [
+        30,
+        90
+      ],
+      "puissance": 0.2,
+      "faire": [
+        {
+          "action": "zone",
+          "vers": "point",
+          "rayon": 280,
+          "duree": 4,
+          "periode": 1,
+          "faire": [
+            {
+              "action": "degats",
+              "valeur": [
+                18,
+                58
+              ],
+              "puissance": 0.12,
+              "ralentit": 0.3,
+              "ralentit_duree": 1.1
+            }
+          ],
+          "allies": [
+            {
+              "action": "vitesse",
+              "vers": "cible",
+              "valeur": 0.2,
+              "duree": 1.1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Saute-ruisseau",
+      "texte": "Une enjambée de foudre : vous foncez, puis un bouclier vous couvre 2,5 secondes.",
+      "type": "ruee",
+      "recharge": [
+        20,
+        14
+      ],
+      "mana": 60,
+      "portee": 480,
+      "rayon": 130,
+      "vitesse": 1700,
+      "degats": [
+        50,
+        170
+      ],
+      "puissance": 0.4,
+      "faire": [
+        {
+          "action": "bouclier",
+          "vers": "soi",
+          "valeur": [
+            60,
+            200
+          ],
+          "puissance": 0.35,
+          "duree": 2.5
+        }
+      ]
+    },
+    {
+      "nom": "Le grand orage",
+      "texte": "Après une seconde, l’orage s’abat sur une large zone, puis y revient quatre fois.",
+      "type": "sol",
+      "recharge": [
+        120,
+        80
+      ],
+      "mana": 100,
+      "portee": 1100,
+      "rayon": 420,
+      "delai": 1.0,
+      "degats": [
+        150,
+        400
+      ],
+      "puissance": 0.6,
+      "ralentit": 0.4,
+      "ralentit_duree": 1.5,
+      "faire": [
+        {
+          "action": "annonce",
+          "texte": "L’orage est à l’heure"
+        },
+        {
+          "action": "attends",
+          "duree": 1.6,
+          "faire": [
+            {
+              "action": "zone",
+              "vers": "point",
+              "rayon": 420,
+              "duree": 3,
+              "periode": 0.75,
+              "faire": [
+                {
+                  "action": "effet",
+                  "texte": "foudre",
+                  "vers": "cible"
+                },
+                {
+                  "action": "degats",
+                  "valeur": [
+                    35,
+                    85
+                  ],
+                  "puissance": 0.18
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "depart": "Anneau d’apprenti",
+  "objets": [
+    "Grimoire d’échos",
+    "Bottes de sorcier",
+    "Écho du chœur vide",
+    "Sceptre lunaire",
+    "Coiffe de l’archimage",
+    "Bâton de l’Envers"
+  ],
+  "images": {
+    "passif": "passif.png",
+    "sorts": [
+      "bouteille.png",
+      "girouette.png",
+      "bottes.png",
+      "orage.png"
+    ],
+    "_autres": "« affiche » (1920 × 1080), « carte » (432 × 704) et « portrait » (256 × 256) remplacent celles du modèle."
+  }
+}

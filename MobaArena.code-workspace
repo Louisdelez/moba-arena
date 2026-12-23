@@ -1,0 +1,7 @@
+{
+	"folders": [ { "name": "Moba Arena", "path": "." } ],
+	"settings": {
+		"files.exclude": { "Intermediate": true, "DerivedDataCache": true, "Binaries": true, "Saved": true },
+		"files.associations": { "*.uproject": "json" }
+	}
+}

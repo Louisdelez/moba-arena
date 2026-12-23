@@ -1,0 +1,11 @@
+"""Shizue, la Lame Silencieuse."""
+RECIT = ("""À Tsering, les monastères tiennent à la falaise par des poutres, et les moines par l'habitude. On y sonne la cloche pour se lever, pour manger, pour se taire. Shizue est arrivée à cinq ans, dans un panier de ravitaillement, entre le beurre et le sel. Elle parlait déjà beaucoup.
+
+Elle parlait en balayant, en priant, en dormant. Elle posait des questions aux drapeaux. À dix-neuf ans, elle a appris le sabre de la seule façon possible là-haut, en coupant la corde des paniers avant qu'ils ne remontent trop vite, et le maître du sabre a eu cette phrase : « Elle est excellente. On l'entend venir depuis la vallée. »
+
+Puis il y a eu l'hiver des pillards. Ils sont montés un soir de brouillard, en suivant la voix de quelqu'un qui racontait une histoire drôle aux cuisines. C'était la sienne. Le monastère a tenu, de justesse. Shizue y a gardé une marque sur l'œil gauche, et onze lits sont restés vides au dortoir. Le lendemain matin, elle est allée de clochette en clochette, avec une pince, et elle a retiré tous les battants. Ensuite elle a cessé de parler.
+
+Le premier mois, chacun a trouvé cela reposant. Le deuxième, on a commencé à se retourner dans les couloirs. Elle était là, derrière la porte, à côté du thé, assise à table depuis on ne sait combien de temps. L'abbé a proposé de lui remettre une clochette, une seule, pour la santé de tous. Elle s'est inclinée, elle a accepté la clochette, et elle est partie la nuit même, avec dix autres.
+
+Elle marche maintenant devant les montagnes, là où passent les bandes qui montent quand il y a du brouillard. Elles n'arrivent plus en haut. Le soir, elle s'assied, elle ferme les yeux, et elle raconte toute l'histoire dans sa tête, depuis le début, avec les voix. Il paraît que la fin est très drôle. Personne ne le saura.""",
+	[("Jinpa", "Il l'a entendue partir et n'a rien dit. C'est la chose la plus gentille qu'on lui ait dite depuis des années."), ("Ossian", "Il sonne, elle se tait. Il lui a offert un battant en argent ; elle lui a offert une heure de silence. Ils ont pleuré tous les deux."), ("Florimond", "Il a écrit sur elle une ballade de quarante couplets. Elle l'a écoutée jusqu'au bout, debout juste derrière lui."), ("Vesper", "Il l'a prise pour un accessoire du décor. Elle a trouvé cela flatteur.")])

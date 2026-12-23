@@ -1,0 +1,49 @@
+{
+  "nom": "Chasse au trésor",
+  "id": "tresor",
+  "carte": "BoisTordu",
+  "accueil": "Le trésor, c’est vous",
+  "format": "3 contre 3 · 5 minutes",
+  "texte": "Pas de sbires et cinq minutes. Chaque élimination rapporte gros ; à la fin, l’équipe qui en compte le plus l’emporte.",
+  "sans_sbires": true,
+  "victoire_temps": 300,
+  "niveau_depart": 5,
+  "or_depart": 1800,
+  "or_par_seconde": 5,
+  "experience_par_seconde": 10,
+  "attente_apres_la_mort": 0.6,
+  "regles": [
+    {
+      "quand": "elimination",
+      "faire": [
+        {
+          "action": "or",
+          "vers": "equipe",
+          "valeur": 200
+        },
+        {
+          "action": "effet",
+          "vers": "soi",
+          "texte": "colonne",
+          "rayon": 160,
+          "couleur": "#FFC850"
+        },
+        {
+          "action": "son",
+          "texte": "Gold"
+        }
+      ]
+    },
+    {
+      "quand": "apparait",
+      "faire": [
+        {
+          "action": "vitesse",
+          "vers": "soi",
+          "valeur": 0.5,
+          "duree": 6
+        }
+      ]
+    }
+  ]
+}

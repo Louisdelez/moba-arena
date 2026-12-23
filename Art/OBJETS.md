@@ -1,0 +1,181 @@
+> NOMS PÉRIMÉS : ce document a servi aux dessins des icônes. Les vrais noms des objets sont dans `Scripts/objets.py`.
+
+# Icones des objets
+
+Une image par objet : `Saved/Art/T_UI_I<numero>.png`, 256 x 256, pleine, sans bord. Les objets 0 a 38 existent deja (ne pas les refaire).
+
+- **39** Gourde de voyage (consommable) : gourde de cuir rapiecee a bouchon de laiton, liquide rouge qui brille a la couture
+- **40** Fiole trouble (consommable) : fiole triple en verre noir, liquide violet et vert qui se melangent mal
+- **41** Balise de contrôle (consommable) : balise trapue rose-rouge, pierre gravee et oeil de verre rubis
+- **42** Élixir de granit (consommable) : flacon carre gris acier, liquide orange, bouchon en ecrou
+- **43** Élixir de braise (consommable) : flacon rond bleu nuit, liquide azur etoile, col d'argent
+- **44** Élixir de fureur (consommable) : flacon en griffe, liquide rouge sang, pointes de cuivre
+- **45** Biscuit de route (consommable) : biscuit dore casse en deux avec empreinte de lune, miettes
+- **46** Montre arrêtée (avancé) : montre a gousset fendue, aiguilles figees, sable dore suspendu en l'air
+- **47** Œillet de guet (balise) : balise verte : piquet de bois a oeil de verre emeraude
+- **48** Lentille de vérité (balise) : lentille rouge cerclee de laiton, rayon qui balaie
+- **49** Longue-vue (balise) : longue-vue bleue deployee, lueur froide au bout
+- **50** Sceau de vanité (départ) : anneau noir a pierre violette, runes qui s'allument
+- **51** Larme de la Tisseuse (départ) : grande larme bleue sertie d'or qui goutte
+- **52** Faucille du glaneur (départ) : petite faucille de fer, manche entoure de paille, epis coupes
+- **53** Dague de passe-muraille (départ) : dague fine noire au pommeau en crochet, cape derriere
+- **54** Carnet des routes (départ) : carnet de voyage a fermoir, boussole incrustee, cartes qui depassent
+- **55** Œuf de braisille (départ) : oeuf a ecailles rouges fendille, petit museau de feu qui en sort
+- **56** Œuf de rafalin (départ) : oeuf bleu givre a plumes, petites ailes de vent
+- **57** Œuf de moussard (départ) : oeuf vert couvert de mousse et de champignons, deux yeux doux
+- **58** Bottes du sage (bottes) : bottes violettes a lacets d'or, petits sabliers au talon
+- **59** Bottes liées (bottes) : paire de bottes reliees par un lien de lumiere verte
+- **60** Galop de vent (bottes) : bottes de celerite ailees d'or, trainee de vent
+- **61** Pas du boucher (bottes) : bottes de bourreau a lames, eperons rouges
+- **62** Pas de l'archimage (bottes) : bottes de sorcier aux runes violettes ardentes
+- **63** Marche de citadelle (bottes) : solerets de pierre et de fer, tourelle sur la cheville
+- **64** Marche de l'éclipse (bottes) : bottes lunaires argentees, disque de lune noire
+- **65** Pas de l'oracle (bottes) : bottes du sage flottantes, anneaux de sabliers
+- **66** Perle de rosée (base) : perle rose nacree dans une griffe d'argent
+- **67** Porte-bonheur (base) : petite fee de verre bleu en pendentif
+- **68** Gant d'adresse (base) : gant de cuir rouge a oeillets d'or, doigts agiles
+- **69** Grande épée (base) : tres large epee a deux mains, acier brut et garde simple
+- **70** Bâton démesuré (base) : baton gigantesque noueux couronne d'un cristal violet
+- **71** Arc recourbé (avancé) : arc composite courbe a cornes, corde bleue
+- **72** Fléau de patrouille (avancé) : marteau d'armes a tete ronde cloutee, manche bleu
+- **73** Dirk cranté (avancé) : dague dentelee en scie, garde en griffes
+- **74** Souffle court (avancé) : arc noir brise dont s'echappe un souffle blanc
+- **75** Appel de la meute (avancé) : hachette rouge a tete de loup, traces de griffes
+- **76** Croissant de bûcheron (avancé) : hache en croissant de lune, eclats de bois
+- **77** Sceau de faille (avancé) : sceau rond bleu et or fendu, energie dans la fissure
+- **78** Carquois du zénith (avancé) : carquois dore plein de fleches solaires
+- **79** Buveuse de sorts (avancé) : epee courte au coeur violet qui aspire des filaments
+- **80** Ruban de vif-argent (avancé) : ruban de mercure liquide noue autour d'un anneau
+- **81** Éclat d'orage (avancé) : pointe de cristal jaune ou court la foudre
+- **82** Hache du foyer (avancé) : hache courte au tranchant rougeoyant, manche brule
+- **83** Fronde d'éclaireur (avancé) : fronde de cuir et pierre bleue qui part
+- **84** Sceau d'acier (avancé) : medaillon d'acier frappe d'une lame, clous
+- **85** Foreuse de Grom (avancé) : foret spirale de mineur, poussiere de roche
+- **86** Aileron de messager (avancé) : petite aile de metal rouge sur une sangle
+- **87** Brute de Cindrefer (avancé) : masse a engrenages et vapeur
+- **88** Masque hanté (avancé) : masque de bois blanc aux orbites violettes
+- **89** Alternateur de Cindrefer (avancé) : bobine de cuivre, arc bleu entre deux poles
+- **90** Joyau piqué (avancé) : gemme violette craquelee, fumee noire
+- **91** Feu follet en cage (avancé) : petite cage doree avec un feu follet blanc
+- **92** Chapitre arraché (avancé) : pages arrachees tenues par un sceau de cire bleue
+- **93** Orbe d'amnésie (avancé) : sphere noire ou nage un visage vert
+- **94** Brassard du chercheur (avancé) : brassard de cuir et de laiton a cadran solaire
+- **95** Rempart de lierre (avancé) : ecu de feuillage lumineux, tige d'argent
+- **96** Œil-de-faim (avancé) : oeil de metal rouge a paupiere d'ecailles
+- **97** Catalyseur d'époques (avancé) : prisme bleu et rouge dans trois anneaux de bronze
+- **98** Miroir de poche (avancé) : petit miroir a main turquoise, reflet etoile
+- **99** Idole défendue (avancé) : statuette d'ivoire aux yeux bleus
+- **100** Veste de mailles (avancé) : haubert epais plie, anneaux serres
+- **101** Cape inversée (avancé) : cape indigo retournee, doublure etoilee
+- **102** Gemme de braise (avancé) : gemme orange taillee en goutte, braise au centre
+- **103** Cotte de gardien (avancé) : plastron de garde raye de coups
+- **104** Targe de glace (avancé) : petit bouclier rond en glace cercle de fer
+- **105** Cendre de four (avancé) : motte de cendre rouge dans une louche de fer
+- **106** Plaque ailée (avancé) : petite plaque d'armure avec deux ailes d'argent
+- **107** Bracelet de cristal (avancé) : bracelet de quartz rose qui bat comme un coeur
+- **108** Cendres funestes (avancé) : urne ouverte, cendres incandescentes qui montent
+- **109** Danseuse d'ombre (majeur) : double sabre fin croise, silhouettes fantomes
+- **110** Canon du guetteur (majeur) : long canon a lunette, bobine jaune
+- **111** Ouragan de plumes (majeur) : arbalete a trois arcs, tourbillon de plumes blanches
+- **112** Percepteur (majeur) : pistolet ancien orne de pieces, crane d'or
+- **113** Œil du tyran (majeur) : grande arbalete d'acier a visee en oeil jaune
+- **114** Memento de fer (majeur) : fleche rouge a barbelures nouee d'un ruban noir
+- **115** Arc du survivant (majeur) : arc rouge et or avec bouclier de lumiere
+- **116** Voleuse de songes (majeur) : faux courte bleue qui aspire une essence azur
+- **117** Lames vives (majeur) : deux lames-pinceaux tenues dos a dos, trace d'encre bleue
+- **118** Flèches de la dame sauvage (majeur) : faisceau de fleches a plumes tigrees
+- **119** Lame du roi sans ombre (majeur) : epee spectrale verte a couronne brisee
+- **120** Fureur à deux mains (majeur) : lame-totem en bois et os, flammes roses
+- **121** Dernière borne (majeur) : longue vue de fusil-rail bleu nuit et or
+- **122** Bon sens perdu (majeur) : sabre courbe bleu translucide, esprit qui hurle
+- **123** Cimeterre de vif-argent (majeur) : cimeterre de mercure liquide
+- **124** Optique de Cindrefer (majeur) : lunette de tir a trois lentilles colorees
+- **125** Carreaux du chasseur (majeur) : trois carreaux noirs a pointe d'argent benis
+- **126** Fil de foudre (majeur) : fil de cuivre tresse ou court un eclair bleu
+- **127** Spectre du colporteur (majeur) : katana spectral dans un fourreau de brume
+- **128** Lauriers de l'arrogant (majeur) : couronne de lames autour d'une statue brisee
+- **129** Lisière du Bois (majeur) : epee noire bordee de lune, voile sombre
+- **130** Bonne fortune (majeur) : stylet courbe et masque de velours
+- **131** Lame profanée (majeur) : hache-hydre noire a trois gueules
+- **132** Croc de vouivre (majeur) : lame en croc de vipere, venin vert
+- **133** Rancune du greffier (majeur) : hache gelee enveloppee de chaines
+- **134** Épée-bourrasque (majeur) : epee large traversee de foudre rouge
+- **135** Arc de l'évidence (majeur) : arc de cercle grave de formules dorees
+- **136** Glaive éteint (majeur) : glaive violet double pointe, oeil ferme
+- **137** Ronge-rempart (majeur) : belier en tete de taureau, pierres qui volent
+- **138** Trois-serments (majeur) : trois lames entrelacees or, bleu et rouge
+- **139** Gage du lutteur (majeur) : poing de fer geant, sang et bouclier rouge
+- **140** Danse des dettes (majeur) : lame rouge dansant autour d'un crane
+- **141** Gueule de la malemort (majeur) : epee a gueule de demon violette
+- **142** Guivre vorace (majeur) : hydre rouge a trois tetes en hache
+- **143** Guivre colossale (majeur) : enorme hydre de pierre verte
+- **144** Entrave-marche (majeur) : hallebarde a lames tournantes
+- **145** Ciel entaillé (majeur) : epee qui fend un nuage dore
+- **146** Soleil occulté (majeur) : double lame et disque de soleil noir
+- **147** Lance du pèlerin (majeur) : lance de dragon bleue a pointe d'or
+- **148** Plaque de prototype (majeur) : plastron de cuivre a bobines rouges
+- **149** Perce-carène (majeur) : ancre de fer qui brise une coque de navire
+- **150** Lame-scie de Cindrefer (majeur) : tronconneuse a vapeur verte
+- **151** Cotte du grand-veneur (majeur) : cotte de mailles rouge sang a epaulieres de cornes
+- **152** Fringale (majeur) : machoire de loup en acier, langue rouge
+- **153** Harnais de survie (majeur) : harnais de sangles a fioles vertes
+- **154** Entre chien et loup (majeur) : deux dagues soleil et lune
+- **155** Poing de banquise (majeur) : gantelet d'acier couvert de glace
+- **156** Écho du chœur vide (majeur) : diapason de cristal bleu qui resonne
+- **157** Rancœur (majeur) : sceptre-serpent violet au sol fume
+- **158** Torche d'encre ardente (majeur) : torche de fer a flamme noire et mauve
+- **159** Flamme sans lueur (majeur) : flamme noire a coeur blanc dans une main de fer
+- **160** Grain d'orage (majeur) : nuage d'orage en flacon
+- **161** Fléau du tombeau (majeur) : fleau d'os a trois cranes bleus
+- **162** Dent d'aranéide (majeur) : grande dent de ver sculptee, runes roses
+- **163** Sceptre des neiges lentes (majeur) : sceptre de glace a fleur de cristal
+- **164** Ouvre-brèche (majeur) : dague-portail violette ouvrant une faille
+- **165** Mire d'horizon (majeur) : telescope bleu et or pointe vers l'horizon
+- **166** Élan des astres (majeur) : sphere de galaxie dans un anneau dore
+- **167** Voile de la pleureuse (majeur) : voile fantome vert pale sur un visage de pierre
+- **168** Sablier d'or arrêté (majeur) : grand sablier d'or au sable suspendu
+- **169** Livre noir d'Ombeline (majeur) : livre noir a machoire, langue marque-page
+- **170** Bâton de l'Envers (majeur) : baton creux dont la pointe avale la lumiere
+- **171** Fleur de caveau (majeur) : lys blanc pousse sur une tombe
+- **172** Malédiction de la sangsue (majeur) : poupee percee d'aiguilles rouges
+- **173** Bâton des mille hivers (majeur) : baton de pierre a trois anneaux qui tournent
+- **174** Bâton du séraphin de verre (majeur) : baton a ailes d'ange bleues
+- **175** Étreinte du vitrail (majeur) : grandes ailes blanches et bleues autour d'un baton
+- **176** Lame-marée (majeur) : katana bleu clair a garde en larme
+- **177** Haute-marée (majeur) : katana bleu incandescent, vague derriere
+- **178** Recueil des vanités (majeur) : grimoire violet a clous d'or, ames qui sortent
+- **179** Ceinture-fusée (majeur) : ceinture metallique a trois tuyeres
+- **180** Clé de l'accompli (majeur) : cube d'energie bleu aux aretes dorees
+- **181** Masque des profondeurs (majeur) : masque de poisson des profondeurs, bronze vert
+- **182** Cuirasse de ronces (majeur) : armure herissee de longues epines noires
+- **183** Cape de fournaise (majeur) : cape dorée en flammes de soleil
+- **184** Brasier muet (majeur) : lanterne fendue a lumiere blanche et verte
+- **185** Cœur de Skarn (majeur) : coeur de glace bleu dans une cuirasse
+- **186** Force du vieux bois (majeur) : cape de feuilles et d'ecorce en tempete
+- **187** Tour jumelle (majeur) : tour d'echecs verte en armure
+- **188** Plaque du noyé (majeur) : plastron rouille avec algues et ancre
+- **189** Carapace changeante (majeur) : armure changeante bronze et vert, formes mouvantes
+- **190** Cœur de forge (majeur) : coeur mecanique rouge en acier
+- **191** Long chagrin (majeur) : visage de pierre en pleurs, chaines violettes
+- **192** Veille d'hiver (majeur) : bouclier de neige et de fourrure
+- **193** Hiver sans fin (majeur) : grand bouclier de glace orne de loup
+- **194** Ouvreur de sentes (majeur) : botte et drapeau plantes sur une crete
+- **195** Seconde chance (majeur) : ange de pierre aux ailes repliees, aureole
+- **196** Pluie de grâce (majeur) : pilier de lumiere tombant sur un calice
+- **197** Calice lustral (majeur) : calice d'argent rempli d'eau pure
+- **198** Encensoir de braise (majeur) : encensoir dore, fumee rose, braises
+- **199** Bâton des eaux vives (majeur) : baton bleu d'ou coule une riviere
+- **200** Échos de la crypte (majeur) : statue de femme d'ou sortent deux ames bleues
+- **201** Chant de marche (majeur) : cor de bataille ivoire et rubans verts
+- **202** Mandat du régent (majeur) : sceau rouge et or, aigle imperial invente
+- **203** Serment partagé (majeur) : deux gantelets qui se serrent, ruban bleu
+- **204** Convergence des givres (majeur) : deux tornades de glace et de feu melees
+- **205** Cœur de l'aube (majeur) : soleil levant dans un coeur de verre
+- **206** Flûtes du bocage (majeur) : flute de pan en os et cuivre, notes
+- **207** Diadème du chœur (majeur) : diademe d'argent a harpe miniature
+- **208** Pierre de veille (majeur) : pierre bleue gravee d'un oeil ouvert
+- **209** Chant de la plaie (majeur) : lame fine rouge entouree de notes
+- **210** Contre-astre (majeur) : deux astres opposes sur un ecu
+- **211** Tisse-rêves (majeur) : attrape-reves bleu et rose, bulles
+- **212** Traîneau des neiges (majeur) : petit traineau de bois sculpte, neige
+- **213** Pique du domaine (majeur) : pique tordue violette, petit chien de l'ombre

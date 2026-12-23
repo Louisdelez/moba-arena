@@ -1,0 +1,11 @@
+"""Sigebert, le Roi Sanglier."""
+RECIT = ("""Il y a vingt ans, le roi des terres basses est entré dans le Vieux-Rouvre pour chasser le sanglier. Il avait quarante chiens, un manteau d'hermine et un cor en argent. Le sanglier s'appelait Sigebert. Il avait faim, et il n'aimait pas la musique.
+
+On ne sait pas bien ce qui s'est passé. On a retrouvé le roi le soir même, à trois lieues de là, en chemise, dans un arbre. Il a déclaré qu'il abdiquait, qu'il avait toujours voulu élever des abeilles, et qu'on le laisse descendre tranquille. La couronne, elle, était restée sur la tête de Sigebert. Il avait essayé de l'enlever contre un tronc. Elle s'était tordue, et elle tenait encore mieux.
+
+Il a donc fallu régner. Sigebert s'est assis sur une souche et il a attendu les affaires du royaume. Un blaireau est venu se plaindre d'un voisin. Sigebert a mangé la récolte dont on se disputait le partage, et la dispute s'est arrêtée. On a trouvé cela juste. Le lendemain, il y avait la queue jusqu'au ruisseau.
+
+Il a promulgué quatre lois. La première protège les glands. La deuxième interdit la musique avant midi. La troisième dit que le roi passe d'abord, surtout dans les portes étroites. La quatrième punit ceux qui demandent si c'est la couronne qui est trop petite ou la tête qui est trop grosse. Il l'a écrite lui-même, à coups de défense, dans l'écorce d'un hêtre.
+
+Il porte encore le manteau de l'autre, qui n'a plus jamais été blanc. Il a mis une chaîne à la boule de pierre du perron royal, et il l'emmène partout, pour la solennité. Les soirs de gel, quand il croit que personne ne regarde, il se couche en travers du terrier des marcassins, du côté du vent, et il fait semblant de rendre la justice.""",
+	[("Gwenael", "L'autre roi de la forêt. Ils ont tracé une frontière. Chacun a planté les piquets de son côté, et il en manque la moitié."), ("Basile", "Le garde-chasse lui dresse un procès-verbal par semaine. Sigebert les mange. Ils jouent aux dames le dimanche."), ("Boniface", "Le brasseur lui livre un tonneau à chaque lune, au titre de l'impôt. C'est Boniface qui a inventé l'impôt."), ("Kaldor", "Un vrai roi, lui a-t-on expliqué. Sigebert a regardé la couronne de Kaldor et demandé où il l'avait trouvée.")])

@@ -1,0 +1,11 @@
+"""Zéphyrine, la Marionnettiste."""
+RECIT = ("""L'affiche disait « PANTIN », en lettres hautes comme une porte. En bas, tout petit, à côté du nom de l'imprimeur, on pouvait lire que les fils étaient tenus par Zéphyrine. À Noctaine, ce théâtre-là affichait complet onze mois sur douze.
+
+Pantin avait une loge avec un miroir, des fleurs et un fauteuil à sa taille. Il recevait du courrier. Zéphyrine y répondait le soir, de la main gauche, en faisant des fautes, parce qu'une poupée de bois ne peut pas avoir une belle écriture. Une dame de la rue Basse lui a écrit pendant six ans. Elle racontait sa vie, et elle terminait toujours par « et vous, êtes-vous heureux ? » Cette question-là, Zéphyrine la laissait pour le lendemain.
+
+Le soir de la millième, toute la salle s'est levée. Zéphyrine a posé la croix d'attelle, elle a lissé sa robe, et elle est entrée sur la scène pour saluer. Un monsieur du troisième rang a crié : « Madame, poussez-vous, on ne voit plus Pantin ! » Elle s'est poussée. Elle a coupé les fils proprement, elle a pris son manteau, et elle est sortie par la porte des décors.
+
+Il neigeait. Au bout de la rue, elle a entendu derrière elle de petits pas de bois. Elle ne s'est pas retournée tout de suite. Pantin l'a rattrapée, il s'est assis sur sa valise, et il a tendu les poignets.
+
+Chaque soir, depuis, elle renoue les fils, un par un, avec beaucoup de soin. Elle ne lui a jamais demandé comment il avait marché. Il ne lui a jamais demandé pourquoi elle continuait à les nouer. Ils jouent en duo maintenant, dans des endroits plus dangereux. Sur l'affiche, les deux noms ont la même taille : elle a mesuré.""",
+	[("Balthazar", "Ils ont monté un spectacle ensemble. L'ordre des noms sur l'affiche n'est toujours pas réglé, et l'affiche n'est toujours pas imprimée."), ("Dorian", "Il hantait le théâtre pendant la millième. C'est lui qui a renversé un seau sur le monsieur du troisième rang."), ("Arlo", "Il jongle avec tout. Une fois, il a jonglé avec Pantin. Ils n'en parlent jamais non plus."), ("Odile", "Elle a recousu le costume de Pantin. Elle a trouvé une lettre dans la doublure, et elle l'a recousue avec.")])

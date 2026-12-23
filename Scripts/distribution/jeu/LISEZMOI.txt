@@ -1,0 +1,10 @@
+﻿MOBA ARENA
+==========
+
+Lancez MobaArena.exe. Il faut un Windows 64 bits et une carte graphique compatible DirectX 12.
+
+Jouer à plusieurs : Jouer, En ligne. Vous pouvez y héberger une partie ou un monde survie sans rien installer d'autre.
+Pour des amis hors de chez vous, redirigez le port UDP 7780 de votre box vers votre ordinateur.
+
+Mods : déposez-les dans le dossier Mods, puis activez-les dans le jeu. Pour en créer, ouvrez Mods\GUIDE.html.
+Vos mondes sont dans MobaArena\Saved\Mondes.

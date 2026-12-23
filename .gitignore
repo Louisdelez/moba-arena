@@ -1,0 +1,59 @@
+# --- Unreal : tout ce que le moteur refabrique ---
+/Binaries/
+/Build/
+/DerivedDataCache/
+/Intermediate/
+/Saved/
+/Distribution/
+*.sln
+*.slnx
+*.suo
+*.sdf
+*.VC.db
+*.opensdf
+.vs/
+.vsconfig
+
+# --- Contenu d'Epic Games : ne peut pas être redistribué dans un dépôt public ---
+# A reprendre du modèle « Third Person » d'Unreal, voir docs/INSTALLATION.md
+/Content/Characters/
+/Content/Collections/
+/Content/Developers/
+
+# --- Graphismes compilés, environ 11 Go : trop lourds pour git ---
+# Fabriqués par Art/ et Scripts/, voir docs/ATELIER.md
+/Content/Moba/Art/
+/Content/Moba/Betes/
+/Content/Moba/Meshes/
+/Content/Moba/Textures/
+
+# --- Images de travail ---
+/Captures/
+/Art/affiches/avant/
+/Art/affiches/apres/
+
+# --- Corps de base de Blender Studio (CC0), à télécharger, voir docs/INSTALLATION.md ---
+/Art/base_blender/
+
+# --- Python, outils et réglages propres à une machine ---
+__pycache__/
+*.pyc
+.venv/
+.mcp.json
+.claude/
+.vscode/
+.idea/
+
+# --- Système et fichiers temporaires ---
+Thumbs.db
+desktop.ini
+.DS_Store
+*.tmp
+*.log
+*.blend1
+
+# --- Secrets ---
+.env
+.env.*
+*.pem
+*.key

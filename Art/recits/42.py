@@ -1,0 +1,11 @@
+"""Ferreol, le Chasseur de Trains."""
+RECIT = ("""On dit que Ferreol chasse les trains. C'est exagéré. Il n'en chasse qu'un.
+
+Pendant vingt-six ans, il a été garde-voie à Sainte-Rouille, une gare des Marches si petite que l'on y vendait les billets à la fenêtre de la cuisine. Il levait la lanterne, le train s'arrêtait. Il baissait la lanterne, le train partait. C'était un métier reposant, à condition que les trains sachent lire.
+
+Une nuit de novembre, il en est venu un qui n'était pas sur l'horaire. Toutes les fenêtres éclairées, personne aux commandes, et des voyageurs assis bien droits, qui regardaient dehors comme des gens qui ont raté leur arrêt. Il y avait sa femme, à la troisième voiture. Elle était partie voir sa sœur huit ans plus tôt, par un train ordinaire, qui n'était jamais arrivé non plus. Ferreol a levé la lanterne. Le train n'a pas ralenti. Alors il a coincé l'aiguille avec ce qu'il avait sous la main, c'est-à-dire sa jambe.
+
+La compagnie lui a envoyé une lettre d'excuses, une facture pour l'aiguille, et une locomotive hors d'usage en guise de pension. Il a tout gardé. De la chaudière, il a fait un fusil ; des bielles, une jambe droite ; de la lettre, rien, le papier était trop dur. Depuis, il suit les rails, dort dans les salles d'attente et pose ses pièges aux endroits où la voie tourne sans raison. On lui paie des primes pour les pilleurs de wagons. Cela couvre les cartouches.
+
+Il a un ticket glissé dans le ruban de son chapeau, à côté du trou laissé par quelqu'un qui visait mal. On croit que c'est un souvenir. C'est un aller simple, déjà poinçonné. Le jour où il arrêtera ce train, il ne tirera pas dessus. Il montera.""",
+	[("Sylve", "Elle a remonté la piste du train avec lui pendant trois jours. Le renard n'a pas voulu traverser la dernière voie."), ("Tobrek", "Il a réglé les bielles de sa jambe. Elle siffle encore un peu dans les montées, et Ferreol a demandé qu'on n'y touche pas."), ("Silas", "Il a cherché, dans tous ses registres, les voyageurs de la troisième voiture. Aucun n'y est. C'est la meilleure nouvelle que Ferreol ait reçue."), ("Sixtine", "Elle prend toujours le wagon-restaurant et n'a jamais de billet. Il la fait descendre à chaque fois, avec beaucoup de politesse.")])

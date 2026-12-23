@@ -1,0 +1,11 @@
+"""Vipérine, la Fiole Noire."""
+RECIT = ("""À Sel-Morne, l'eau rend malade, l'air aussi, et les moustiques font le lien. Le marais a pourtant toujours eu une apothicaire. La dernière s'appelait Hortense, elle avait quatre-vingts ans, trois remèdes et une nièce qui lisait trop.
+
+L'été où la fièvre verte est montée des tourbières, les trois remèdes n'ont servi à rien. Vipérine avait dix-neuf ans. Elle savait lire, donc elle savait qu'un contrepoison commence par un poison, et qu'il faut bien quelqu'un pour goûter. Les malades étaient trop faibles. Les chiens n'avaient rien demandé. Elle s'est assise devant l'évier, elle a numéroté les fioles, et elle a commencé par la une.
+
+La vingt-troisième était la bonne. Le village entier s'est levé de son lit en une semaine, un peu vexé d'avoir fait des adieux. Vipérine, elle, avait changé. Ses cheveux avaient pris la couleur de la quatorzième. Les araignées qui la mordaient tombaient à la renverse. Et la sage raison qu'elle avait eue de boire tout cela s'était dissoute quelque part entre la dix-huitième et la vingtième. Elle l'a cherchée dans ses notes. La page était tachée.
+
+Alors elle continue, au cas où cela lui reviendrait. Elle en est à la fiole quatre mille trois cent sept. Elle goûte, elle attend, elle note : « Picote. Vois les sons. Très bon avec du pain. » Ce qui se passe quand les autres goûtent est noté dans un second carnet, beaucoup plus court. On y trouve surtout les hommes qui achètent les marais pour y vider leurs cuves.
+
+Le village lui laisse du lait devant la porte, et recule de dix pas. Les enfants savent encore pourquoi. Ils ne le lui disent pas, parce que leurs parents leur ont demandé d'être polis, et parce qu'ils ont peur qu'elle s'arrête.""",
+	[("Grimald", "Il lui vend des champignons en précisant lesquels il ne faut pas manger. Elle entoure ceux-là en vert, avec un cœur."), ("Oubok", "Son venin porte le numéro six cent deux. Elle dit que c'est un goût d'enfance."), ("Brannoc", "Il l'a passée d'une rive à l'autre le soir de la vingt-troisième fiole. Il lui a dit de tenir bon. C'est la seule chose dont elle se souvienne."), ("Silas", "Il a creusé pour elle par précaution, il y a douze ans. Elle passe de temps en temps voir si le trou est toujours propre.")])

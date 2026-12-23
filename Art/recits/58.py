@@ -1,0 +1,11 @@
+"""Dorian, le Spectre des Coulisses."""
+RECIT = ("""Le Prince de Minuit est une pièce en quatre actes. Au troisième, le prince reçoit un coup d'épée. Au quatrième, il revient. C'est tout l'intérêt de la pièce.
+
+Dorian avait trente ans, une belle voix, un beau visage, et il ne supportait pas qu'on regarde quelqu'un d'autre. Le soir de la première, au Théâtre des Cendres, il a trouvé que l'épée pesait lourd. Il l'a dit à l'accessoiriste, qui n'était pas l'accessoiriste. Au troisième acte il a reçu le coup, il a mis la main sur son costume, il a regardé ses doigts, et il est tombé avec un naturel dont on parle encore. La salle s'est levée. On a applaudi neuf minutes. Personne n'est venu voir avant la sixième.
+
+La direction a rendu la moitié du prix des places, pour l'acte manquant. Le lendemain on jouait une comédie. Mais à l'heure du quatrième acte, les lampes ont baissé toutes seules, et un prince au visage de plâtre est entré côté jardin, avec une couronne de carton et l'épée dans la main. Il a dit sa réplique. Il a attendu qu'on lui réponde. Les comédiens étaient partis par les fenêtres.
+
+Cela fait vingt ans. Il a hanté onze théâtres, dont trois ont fermé et deux affichent complet. Il connaît le nom du faux accessoiriste, et le nom de ceux qui l'avaient payé, et il est allé leur donner la réplique un par un, très poliment, en éteignant la salle avant d'entrer. Aucun ne savait son texte.
+
+L'épée de carton est devenue noire, on voit à travers, et elle coupe. Il trouve que c'est une amélioration. Pour le reste, il cherche toujours quelqu'un qui sache le quatrième acte. Il n'en existait qu'un manuscrit, et l'auteur, qui était prudent, a écrit sur la dernière page : à finir selon l'accueil.""",
+	[("Vesper", "Il a repris le rôle pendant une saison, et il l'a joué mieux. Dorian lui a fait tomber un rideau dessus, puis il est resté jusqu'au salut."), ("Zéphyrine", "Un théâtre où l'on ne meurt que pour de faux. Il y a passé mille représentations, et il a pris ses habitudes au troisième rang."), ("Balthazar", "Il lui a proposé un rôle d'ombre. Dorian a demandé à voir la taille du nom sur l'affiche."), ("Cassien", "Il y avait un homme masqué, dans la salle, le soir de la première. Dorian aimerait lui poser une question.")])

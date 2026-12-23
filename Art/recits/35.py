@@ -1,0 +1,11 @@
+"""Perle, la Souffleuse de Bulles."""
+RECIT = ("""À Lys-Profonde, les fours des verriers n'ont pas coulé avec la ville : ils y étaient déjà. Ils marchent au feu de la terre, au fond d'une rue où il y a maintenant douze mètres d'eau. Pour apprendre le métier, il faut donc descendre, et tenir dans une seule respiration la prière, le tour de main et la bulle. Les apprentis pressés font de très petites bulles.
+
+Perle a mis quatre ans à réussir la sienne. En remontant, elle l'a cassée contre le bord du quai, et elle a entendu ce qu'elle pensait au moment de souffler : « Pourvu que ce soit rond. » C'est ainsi qu'elle a découvert que le verre des profondeurs garde les mots.
+
+Elle est retournée fouiller les ateliers. Les vieux verriers le savaient, eux. La nuit où la mer est entrée, ils ont soufflé jusqu'au dernier moment, et chaque habitant est passé dire une phrase. Il y a des milliers de boules sous la vase. Perle les remonte une à une, elle cherche à qui elles sont, puis elle les casse doucement près de la bonne oreille. On s'attend à des adieux. Le plus souvent, c'est « As-tu fermé la porte ? » Les gens pleurent quand même.
+
+Elle porte son casque dans le dos, parce qu'il est occupé. Un poisson rouge s'y est installé un jour de grande marée, et elle n'a pas trouvé la manière polie de lui en parler. Elle descend donc tête nue, avec une seule respiration, comme les anciens.
+
+Une boule reste sur son étagère. Elle est rose, un peu de travers, et son prénom est gravé dessus, dans l'écriture de sa grand-mère. Perle ne l'a pas cassée. Tant qu'elle ne l'a pas cassée, sa grand-mère a encore quelque chose à lui dire.""",
+	[("Théodule", "Elle lui apporte de l'air neuf une fois par semaine. Elle sait très bien qu'il n'en a pas besoin. Elle ne le lui a pas dit non plus."), ("Isaure", "L'une fait du verre pour la lumière, l'autre pour la voix. Elles s'envoient leurs ratés, et se les gardent précieusement."), ("Ormond", "Sa boule à lui, elle l'a retrouvée la première. Il lui a demandé d'attendre un peu. Cela fait six ans."), ("Nacre", "La tortue lui montre où fouiller. En échange, Perle lui raconte la suite des histoires.")])

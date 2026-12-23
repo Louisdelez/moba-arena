@@ -1,0 +1,11 @@
+"""Sixtine, la Joueuse de Dés."""
+RECIT = ("""Dans les Marches, il y a trois façons de perdre une ferme : la sécheresse, le chemin de fer, et une paire de sept. Le père de Sixtine a choisi la troisième. Il a misé la maison un mardi, les chevaux un mercredi, et le jeudi il a regardé autour de lui ce qui restait. Il restait une fille de onze ans qui comptait les cartes tout bas.
+
+Elle a demandé à jouer elle-même. Cela a fait rire toute la table. On lui a donné trois dés d'ivoire et une caisse pour monter dessus. Elle avait remarqué une chose, à force de regarder de sous les tabourets : la chance s'ennuie. On lui demande toujours les mêmes choses, sur le même ton. Alors Sixtine n'a rien demandé. Elle a parié contre elle-même, en souriant, et elle a jeté les dés sans regarder. Ils sont montés, ils ont tourné, et ils ne sont pas redescendus.
+
+Elle a repris la maison, les chevaux, puis le saloon. L'homme d'en face a mal supporté le saloon. Il a renversé une lampe sur la table et sur la main gauche de la petite. Elle a gardé la cicatrice, le chapeau de l'homme, et une règle : ne jamais s'asseoir dos à une porte, ni jouer contre quelqu'un qui en a besoin.
+
+Vingt-trois ans plus tard, elle voyage. Elle descend d'un train où personne ne l'a vue monter, elle s'assoit à la table de celui qui possède la ville, et elle propose un prix. Les titres de propriété, d'habitude. Quand il perd, elle rend les fermes aux gens, garde l'or, et laisse un pourboire. Quand il sort une arme, elle lui fait remarquer que c'est aussi un pari.
+
+On l'accuse souvent de tricher. On a pesé les dés, scié les dés, bénit les dés. Ils sont honnêtes. Une seule fois ils lui ont donné tort, un soir de pluie, et elle a perdu tout ce qu'elle avait en éclatant de rire. Elle dit que c'était la moindre des politesses, et que la chance, depuis, ne la quitte plus.""",
+	[("Lior", "Il triche, elle non. Ils ont joué toute une nuit, et au matin chacun avait le manteau de l'autre."), ("Ferréol", "Il la fait descendre à chaque gare. Elle remonte par l'autre porte, et lui garde une part de tarte au wagon-restaurant."), ("Sylve", "Elle a parié que la vingt-quatrième encoche ne serait jamais taillée. Sylve n'a pas pris le pari, et c'est la réponse qu'elle attendait."), ("Marla", "Elle lui a gagné un navire, un mardi. Elle le lui a rendu le mercredi, avec les trous.")])

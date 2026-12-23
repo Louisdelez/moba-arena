@@ -1,0 +1,11 @@
+"""Kahiko, le Volcan Endormi."""
+RECIT = ("""À Kaimana, chaque île a son volcan, et chaque volcan a sa personne. C'est un métier. On lui apporte des fruits, on lui raconte les nouvelles, on lui demande poliment de rester couché. La personne de Kahiko s'appelait Tama, et elle avait neuf ans.
+
+Elle ne savait pas les prières. Elle s'asseyait au bord du cratère, les pieds dans le vide, et elle lui racontait sa journée : le poisson trop petit, le cousin qui triche aux osselets, la dent qui bouge. Kahiko dormait depuis six cents ans. Il s'est mis à dormir d'une oreille.
+
+Le jour où la dent est tombée, Tama la lui a jetée, pour qu'il la garde. Kahiko a voulu voir ce que c'était. Il s'est levé. Il faut comprendre qu'un volcan n'a pas l'habitude de se lever, et qu'il n'avait pas regardé derrière lui. La moitié de la plage est partie, sans blesser personne, parce que Tama avait eu le temps de crier à tout le monde de monter dans les pirogues. Elle avait une voix qui porte.
+
+Il s'est trouvé tout honteux, large comme deux hommes, avec de la fumée à la place des cheveux et une dent de lait dans la paume. Les anciens ont délibéré. On l'a tatoué, comme tous ceux qui prennent la mer, et on lui a demandé de rapporter une plage.
+
+Il cherche. Il a cousu la dent au milieu d'un collier d'autres, plus grandes, pour qu'elle ne s'ennuie pas. Il marche doucement et s'excuse auprès des ponts. Quand la colère monte, il pense au cousin qui triche, il compte jusqu'à dix, et la croûte se referme. Le plus souvent. Tama a maintenant vingt ans. Elle lui écrit, et lui répète de ne pas courir.""",
+	[("Naïma", "Ses lames sont taillées dans l'obsidienne qu'il a laissée en partant. Il lui demande chaque fois si elles coupent assez."), ("Maëlle", "Elle lui chante la marée du soir. C'est la seule chanson qui l'endorme, et elle a grand soin de ne pas la finir."), ("Ignara", "Elle brûle vite, il brûle lentement. Ils ont essayé de cuire un œuf ensemble. On cherche encore la poêle."), ("Cheneval", "L'arbre et le volcan ne se touchent pas. Ils se parlent d'un bord à l'autre de la clairière, et se comprennent très bien.")])

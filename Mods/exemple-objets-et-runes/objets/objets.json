@@ -1,0 +1,146 @@
+[
+  {
+    "nom": "Pierre à sel",
+    "texte": "",
+    "image": "sel.png",
+    "prix": 450,
+    "rang": "base",
+    "stats": {
+      "pv": 120,
+      "hate": 5
+    }
+  },
+  {
+    "nom": "Lanterne du passeur",
+    "image": "lanterne.png",
+    "prix": 2600,
+    "rang": "majeur",
+    "composants": [
+      "Pierre à sel",
+      "Grimoire d’échos"
+    ],
+    "texte": "Actif — Rappel des braises : soigne et accélère les alliés autour de vous, et révèle les environs.",
+    "stats": {
+      "puissance": 55,
+      "pv": 250,
+      "hate": 15,
+      "force_des_soins": 0.1
+    },
+    "actif": {
+      "nom": "Rappel des braises",
+      "recharge": 60,
+      "cible": "soi",
+      "faire": [
+        {
+          "action": "soin",
+          "vers": "allies",
+          "rayon": 700,
+          "valeur": 80,
+          "par_niveau": 12,
+          "puissance": 0.25
+        },
+        {
+          "action": "vitesse",
+          "vers": "allies",
+          "rayon": 700,
+          "valeur": 0.3,
+          "duree": 2.5
+        },
+        {
+          "action": "revele",
+          "vers": "soi",
+          "rayon": 1200,
+          "duree": 3
+        },
+        {
+          "action": "effet",
+          "vers": "soi",
+          "texte": "onde",
+          "rayon": 700,
+          "couleur": "#FFB050"
+        },
+        {
+          "action": "son",
+          "texte": "Buff"
+        }
+      ]
+    }
+  },
+  {
+    "nom": "Crochet du ferrailleur",
+    "image": "crochet.png",
+    "prix": 2900,
+    "rang": "majeur",
+    "composants": [
+      "Pioche de guerre",
+      "Rubis brut"
+    ],
+    "texte": "Une attaque sur trois accroche : 6 % des PV maximum en dégâts, et la cible est ralentie. À chaque élimination, vous gagnez 5 attaque pendant une minute, jusqu’à 25.",
+    "stats": {
+      "attaque": 45,
+      "pv": 300,
+      "cadence": 0.2
+    },
+    "regles": [
+      {
+        "quand": "touche",
+        "un_sur": 3,
+        "faire": [
+          {
+            "action": "degats",
+            "ses_pv": 0.06,
+            "magie": false,
+            "ralentit": 0.35,
+            "ralentit_duree": 1
+          },
+          {
+            "action": "effet",
+            "vers": "cible",
+            "texte": "eclat",
+            "couleur": "#C8D8E8"
+          }
+        ]
+      },
+      {
+        "quand": "elimination",
+        "faire": [
+          {
+            "action": "stats",
+            "stats": {
+              "attaque": 5
+            },
+            "duree": 60,
+            "jusqu_a": 5
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "nom": "Poignée de sel",
+    "image": "sel.png",
+    "prix": 40,
+    "rang": "consommable",
+    "texte": "Jeter : aveugle une seconde les ennemis de la zone.",
+    "actif": {
+      "nom": "Jeter",
+      "recharge": 1,
+      "portee": 500,
+      "cible": "sol",
+      "faire": [
+        {
+          "action": "etat",
+          "vers": "ennemis",
+          "rayon": 200,
+          "aveugle": 1
+        },
+        {
+          "action": "effet",
+          "vers": "point",
+          "rayon": 200,
+          "couleur": "#DDF4F4"
+        }
+      ]
+    }
+  }
+]

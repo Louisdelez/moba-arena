@@ -1,0 +1,173 @@
+{
+  "nom": "Voie du Sel",
+  "devise": "Tenir, ronger, conserver",
+  "couleur": "#8FE0DC",
+  "_ordre": "D’abord les trois runes majeures, puis trois rangs de trois.",
+  "runes": [
+    {
+      "nom": "Croûte blanche",
+      "texte": "Quand un champion vous blesse, un bouclier de 40, plus 8 par niveau, vous couvre 3 secondes. Recharge : 20 secondes.",
+      "regles": [
+        {
+          "quand": "recu",
+          "champions_seulement": true,
+          "recharge": 20,
+          "faire": [
+            {
+              "action": "bouclier",
+              "vers": "soi",
+              "valeur": 40,
+              "par_niveau": 8,
+              "duree": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Sel sur la plaie",
+      "texte": "Vos sorts brûlent les champions : 4 % de leurs PV maximum en 3 secondes. Recharge : 8 secondes.",
+      "regles": [
+        {
+          "quand": "sort_touche",
+          "champions_seulement": true,
+          "recharge": 8,
+          "faire": [
+            {
+              "action": "brulure",
+              "ses_pv": 0.04,
+              "duree": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Marée basse",
+      "texte": "Une élimination rend 15 % de vos PV et retire 5 secondes aux recharges.",
+      "regles": [
+        {
+          "quand": "elimination",
+          "faire": [
+            {
+              "action": "soin",
+              "vers": "soi",
+              "mes_pv": 0.15
+            },
+            {
+              "action": "recharge",
+              "valeur": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Peau tannée",
+      "texte": "+8 armure.",
+      "stats": {
+        "armure": 8
+      }
+    },
+    {
+      "nom": "Gorge sèche",
+      "texte": "+8 résistance magique.",
+      "stats": {
+        "resistance": 8
+      }
+    },
+    {
+      "nom": "Os poli",
+      "texte": "+90 PV.",
+      "stats": {
+        "pv": 90
+      }
+    },
+    {
+      "nom": "Pas crissant",
+      "texte": "+2 % de vitesse.",
+      "stats": {
+        "vitesse_part": 0.02
+      }
+    },
+    {
+      "nom": "Main sûre",
+      "texte": "+6 % de vitesse d’attaque.",
+      "stats": {
+        "cadence": 0.06
+      }
+    },
+    {
+      "nom": "Tête froide",
+      "texte": "+6 hâte.",
+      "stats": {
+        "hate": 6
+      }
+    },
+    {
+      "nom": "Provision",
+      "texte": "Toutes les 10 secondes hors combat, rend 3 % des PV.",
+      "regles": [
+        {
+          "quand": "chaque",
+          "secondes": 10,
+          "faire": [
+            {
+              "action": "si",
+              "test": "hors_combat",
+              "vers": "soi",
+              "faire": [
+                {
+                  "action": "soin",
+                  "vers": "soi",
+                  "mes_pv": 0.03
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Saumure",
+      "texte": "Achever un sbire rend 6 PV.",
+      "regles": [
+        {
+          "quand": "acheve",
+          "faire": [
+            {
+              "action": "soin",
+              "vers": "soi",
+              "valeur": 6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Dernier grain",
+      "texte": "Sous 30 % de PV, vos attaques vous soignent de 12. Recharge : 1 seconde.",
+      "regles": [
+        {
+          "quand": "touche",
+          "recharge": 1,
+          "faire": [
+            {
+              "action": "si",
+              "test": "pv_sous",
+              "vers": "soi",
+              "valeur": 0.3,
+              "faire": [
+                {
+                  "action": "soin",
+                  "vers": "soi",
+                  "valeur": 12
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

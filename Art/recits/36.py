@@ -1,0 +1,11 @@
+"""Grimald, le Mycologue."""
+RECIT = ("""Avant les champignons, Grimald était greffier au tribunal de Sel-Morne. Il écrivait tout : les bornes déplacées, les vaches prêtées, les serments. Le marais montait d'un doigt par an, et le tribunal délibérait. Un matin, la salle des archives est partie dans la boue avec deux siècles de procès, et Grimald est resté sur le seuil, sa plume à la main.
+
+Il y est retourné tous les jours, par habitude. À l'automne, des champignons ont poussé sur les dossiers. Il s'est assis à côté d'eux, et il leur a demandé, sans y croire, à qui appartenait le pré des Trois-Saules. Le lendemain, une rangée de petits chapeaux orange suivait exactement la limite.
+
+C'est ainsi que l'audience a repris. Sous le marais, un seul fil blanc court d'un village à l'autre, et il touche à tout ce qu'on enterre : les os, les bouteilles, les secrets. Grimald pose les questions. Les champignons répondent quand ils ont le temps, c'est-à-dire au bout de trois semaines. Il a appris à attendre sans bouger. Les merles ont fait deux nichées dans son chapeau, et un percepteur s'est assis sur lui pour déjeuner.
+
+On vient de loin pour le consulter. Il retrouve les alliances, les bornes et les menteurs. Aux gens qui veulent brûler le marais, il explique calmement qu'il ne faut pas. Il n'explique qu'une fois, ensuite ce sont les champignons qui s'en chargent.
+
+Ils prennent des notes sur lui aussi. L'autre jour, au pied d'un aulne, il a trouvé un rond de mousse à sa taille, bien drainé, à mi-ombre. L'emplacement est excellent. Il a fait semblant de ne pas comprendre, et il a repris sa hotte.""",
+	[("Vipérine", "Elle lui achète ses champignons les plus dangereux. Il lui vend les autres, et note soigneusement les réclamations."), ("Oubok", "Ses grenouilles dorment dans la hotte de Grimald. Personne ne sait qui a invité l'autre."), ("Brannoc", "Il le fait passer d'une rive à l'autre depuis trente ans. Ils ont échangé onze mots, dont deux bonjours."), ("Silas", "Un fossoyeur et un homme qui sait ce qu'il y a dessous. Ils comparent leurs registres une fois l'an, et corrigent les erreurs.")])

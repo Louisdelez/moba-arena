@@ -1,0 +1,170 @@
+# Icones des Terres Decousues (166 objets)
+
+Ecrit par Scripts/terres.py. Une image par ligne : `Saved/Art/T_UI_TR_<cle>.png`.
+
+- `bois` (matière) : Bois. Les arbres en donnent. La base de tout.
+- `boisfer` (matière) : Bois-de-fer. Coupé sur les plus vieux arbres, avec une hache de fer.
+- `resine` (matière) : Résine. Coule parfois d'un arbre abattu. Elle fait brûler les torches.
+- `fibre` (matière) : Fibre. Hautes herbes coupées.
+- `pierre` (matière) : Pierre. Se casse à la pioche dans tous les massifs.
+- `silex` (matière) : Silex. Éclat coupant, trouvé au sol ou en cassant la roche.
+- `argile` (matière) : Argile. Au bord de l'eau et dans les marais.
+- `sable` (matière) : Sable. Fondu au four, il devient du verre.
+- `charbon` (matière) : Charbon. Nourrit les fours.
+- `m_cuivre` (matière) : Minerai de cuivre. Affleure dans les massifs.
+- `m_fer` (matière) : Minerai de fer. Dès les premières grottes. Demande une pioche de cuivre.
+- `m_lune` (matière) : Minerai de lunargent. Dans les grottes profondes. Demande une pioche de fer.
+- `m_etoile` (matière) : Fragment d'étoilite. Tout au fond, ou dans les terres effilochées. Demande une pioche de lunargent.
+- `gemme` (matière) : Gemme brute. Elle luit encore un peu.
+- `cuivre` (matière) : Lingot de cuivre. Fondu au four.
+- `fer` (matière) : Lingot de fer. Fondu au four, avec le fil du Colosse dans l'âtre.
+- `lune` (matière) : Lingot de lunargent. Fondu au four, avec le fil de la Filandière dans l'âtre.
+- `etoile` (matière) : Lingot d'étoilite. Fondu au four, avec les fils de l'eau et du ciel dans l'âtre.
+- `planche` (matière) : Planche. Bois débité à l'établi.
+- `bloc` (matière) : Pierre taillée. Pierre équarrie à l'établi.
+- `brique` (matière) : Brique. Argile cuite.
+- `verre` (matière) : Verre. Sable fondu.
+- `corde` (matière) : Corde. Fibres tressées.
+- `lin` (matière) : Lin. Se cultive. Il devient du tissu.
+- `tissu` (matière) : Tissu. Laine ou lin, passé au métier.
+- `peau` (matière) : Peau. À tanner.
+- `cuir` (matière) : Cuir. Peau tannée.
+- `laine` (matière) : Laine. Se tond sur les lainiers, sans leur faire de mal.
+- `plume` (matière) : Plume. Les caquets en laissent partout.
+- `os` (matière) : Os. Reste des Décousus.
+- `soie` (matière) : Soie. Fil des tisserelles.
+- `venin` (matière) : Venin. Glande de tisserelle.
+- `gelee` (matière) : Gelée. Ce qui reste d'un suintant.
+- `essence` (matière) : Essence. Lumière tirée d'un feu follet.
+- `ecaille` (matière) : Écaille de Vouivre. Plus dure que le fer.
+- `perle` (matière) : Perle du Silure. Froide, même au soleil.
+- `engrais` (matière) : Engrais. Fait pousser une culture d'un cran.
+- `fil_meule` (spécial) : Fil du Colosse. Premier fil. Dans l'âtre d'un four, il permet de fondre le fer.
+- `fil_soie` (spécial) : Fil de la Filandière. Deuxième fil. Il permet de fondre le lunargent.
+- `fil_eau` (spécial) : Fil du Silure. Troisième fil. Avec celui de la Vouivre, il permet de fondre l'étoilite.
+- `fil_ciel` (spécial) : Fil de la Vouivre. Quatrième fil. Avec celui du Silure, il permet de fondre l'étoilite.
+- `fil_aube` (spécial) : Fil d'aube. Le dernier. Il recoud le monde.
+- `hache_pierre` (outil) : Hache de pierre. Coupe les arbres.
+- `pioche_pierre` (outil) : Pioche de pierre. Casse la roche et les minerais.
+- `houe_pierre` (outil) : Houe de pierre. Laboure la terre.
+- `hache_cuivre` (outil) : Hache de cuivre. Coupe les arbres.
+- `pioche_cuivre` (outil) : Pioche de cuivre. Casse la roche et les minerais.
+- `houe_cuivre` (outil) : Houe de cuivre. Laboure la terre.
+- `hache_fer` (outil) : Hache de fer. Coupe les arbres.
+- `pioche_fer` (outil) : Pioche de fer. Casse la roche et les minerais.
+- `houe_fer` (outil) : Houe de fer. Laboure la terre, trois cases à la fois.
+- `hache_lune` (outil) : Hache de lunargent. Coupe les arbres.
+- `pioche_lune` (outil) : Pioche de lunargent. Casse la roche et les minerais.
+- `houe_lune` (outil) : Houe de lunargent. Laboure la terre, trois cases à la fois.
+- `hache_etoile` (outil) : Hache d'étoilite. Coupe les arbres.
+- `pioche_etoile` (outil) : Pioche d'étoilite. Casse la roche et les minerais.
+- `houe_etoile` (outil) : Houe d'étoilite. Laboure la terre, neuf cases à la fois.
+- `ciseaux` (outil) : Ciseaux. Tond la laine sans blesser la bête.
+- `seau` (outil) : Seau. Pour traire, et pour arroser une culture.
+- `canne` (outil) : Canne à pêche. Clic sur l'eau, puis de la patience.
+- `arme_pierre` (arme) : Tranchant de pierre. Se fixe à l'arme de votre champion, quelle qu'elle soit.
+- `arme_cuivre` (arme) : Tranchant de cuivre. Se fixe à l'arme de votre champion, quelle qu'elle soit.
+- `arme_fer` (arme) : Tranchant de fer. Se fixe à l'arme de votre champion, quelle qu'elle soit.
+- `arme_lune` (arme) : Tranchant de lunargent. Se fixe à l'arme de votre champion, quelle qu'elle soit.
+- `arme_etoile` (arme) : Tranchant d'étoilite. Se fixe à l'arme de votre champion, quelle qu'elle soit.
+- `tete_cuir` (casque) : Casque de cuir. 
+- `corps_cuir` (plastron) : Plastron de cuir. 
+- `bottes_cuir` (bottes) : Bottes de cuir. 
+- `tete_cuivre` (casque) : Casque de cuivre. 
+- `corps_cuivre` (plastron) : Plastron de cuivre. 
+- `bottes_cuivre` (bottes) : Bottes de cuivre. 
+- `tete_fer` (casque) : Casque de fer. 
+- `corps_fer` (plastron) : Plastron de fer. 
+- `bottes_fer` (bottes) : Bottes de fer. 
+- `tete_lune` (casque) : Casque de lunargent. 
+- `corps_lune` (plastron) : Plastron de lunargent. 
+- `bottes_lune` (bottes) : Bottes de lunargent. 
+- `tete_etoile` (casque) : Casque d'étoilite. 
+- `corps_etoile` (plastron) : Plastron d'étoilite. 
+- `bottes_etoile` (bottes) : Bottes d'étoilite. 
+- `arme_colosse` (arme) : Meule fendue. Vos coups contre la roche et les bâtiments ennemis comptent double.
+- `arme_filandiere` (arme) : Croc de la Filandière. Vos attaques empoisonnent : 30 dégâts en 3 secondes.
+- `arme_silure` (arme) : Harpon noyé. Vos attaques ralentissent de 25 %.
+- `arme_vouivre` (arme) : Dent de Vouivre. Vos attaques brûlent : 4 % de la vie de la cible en 3 secondes.
+- `tal_racine` (talisman) : Talisman de racine. Rend 1 % de la vie par seconde hors combat.
+- `tal_braise` (talisman) : Talisman de braise. Une chaleur qui pousse à frapper.
+- `tal_plume` (talisman) : Talisman de plume. Le pas léger.
+- `tal_roc` (talisman) : Talisman de roc. Lourd comme il faut.
+- `tal_ventre` (talisman) : Talisman du ventre plein. La faim vient deux fois moins vite.
+- `tal_mineur` (talisman) : Talisman du mineur. Outils 30 % plus rapides.
+- `tal_bourse` (talisman) : Talisman de la bourse. Deux fois plus d'or sur les monstres.
+- `tal_aube` (talisman) : Talisman de l'aube. Vous voyez plus loin la nuit et sous terre.
+- `lanterne` (spécial) : Lanterne de ceinture. Dans le sac, elle éclaire autour de vous la nuit et sous terre.
+- `selle` (spécial) : Selle. Dans le sac, elle permet de monter la grande bête recousue (touche de rappel).
+- `carte` (spécial) : Fil d'Ariane. Ramène tout de suite à votre lit, avec le sac.
+- `baies` (nourriture) : Baies. Cueillies sur les buissons. On peut les replanter.
+- `champignon` (nourriture) : Champignon. Pousse à l'ombre.
+- `carotte` (nourriture) : Carotte. Se mange crue, se replante, et plaît aux fouissons.
+- `courge` (nourriture) : Courge. Meilleure en soupe.
+- `ble` (nourriture) : Blé. Pour le pain, et pour nourrir lainiers et cornebrousses.
+- `lait` (nourriture) : Lait. Efface les poisons.
+- `oeuf` (nourriture) : Œuf. Trouvé dans les nids.
+- `viande` (nourriture) : Viande crue. À cuire, si possible.
+- `viande_cuite` (nourriture) : Viande grillée. Tient au corps.
+- `poisson` (nourriture) : Poisson. Pêché à la canne.
+- `poisson_cuit` (nourriture) : Poisson grillé. 
+- `pain` (nourriture) : Pain. Trois gerbes de blé.
+- `omelette` (nourriture) : Omelette aux champignons. +8 % de vitesse pendant 5 minutes.
+- `soupe` (nourriture) : Soupe de courge. +15 % de vie maximale pendant 5 minutes.
+- `ragout` (nourriture) : Ragoût. +12 % de dégâts pendant 6 minutes.
+- `tarte` (nourriture) : Tarte aux baies. Récolte 25 % plus rapide pendant 6 minutes.
+- `fromage` (nourriture) : Fromage. Se garde longtemps.
+- `festin` (nourriture) : Festin de l'aube. +12 % de dégâts, de vie et de vitesse pendant 10 minutes.
+- `p_vie` (potion) : Potion de vie. Rend 45 % de la vie en 4 secondes.
+- `p_mana` (potion) : Potion d'esprit. Rend 60 % de la ressource de votre champion.
+- `p_vitesse` (potion) : Potion de vent. +30 % de vitesse pendant 60 secondes.
+- `p_nuit` (potion) : Potion de chat. On y voit la nuit comme en plein jour, 5 minutes.
+- `p_force` (potion) : Potion de colère. +20 % de dégâts pendant 90 secondes.
+- `p_garde` (potion) : Potion d'écorce. 25 % de dégâts en moins pendant 60 secondes.
+- `g_ble` (graine) : Graines de blé. Se plantent sur la terre labourée. Les caquets en raffolent.
+- `g_courge` (graine) : Graines de courge. Se plantent sur la terre labourée.
+- `g_lin` (graine) : Graines de lin. Se plantent sur la terre labourée.
+- `pousse` (graine) : Pousse d'arbre. Se replante partout où il y a de la terre.
+- `mur_bois` (à poser) : Mur de bois. Se raccorde tout seul à ses voisins.
+- `mur_pierre` (à poser) : Mur de pierre. Trois fois plus solide que le bois.
+- `mur_fort` (à poser) : Mur cousu d'étoile. Pierre et étoilite. Presque rien ne passe.
+- `cloture` (à poser) : Clôture. Arrête les bêtes, pas la vue.
+- `porte_bois` (à poser) : Porte de bois. S'ouvre devant vous et vos amis.
+- `porte_pierre` (à poser) : Porte de pierre. S'ouvre devant vous et vos amis.
+- `portillon` (à poser) : Portillon. Les bêtes n'ouvrent pas les portillons.
+- `sol_bois` (à poser) : Plancher. On y marche un peu plus vite.
+- `sol_pierre` (à poser) : Dallage. On y marche un peu plus vite.
+- `chemin` (à poser) : Chemin. +15 % de vitesse en le suivant.
+- `passerelle` (à poser) : Passerelle. Se pose sur l'eau.
+- `tapis` (à poser) : Tapis. Pour les pieds et pour les yeux.
+- `feu` (à poser) : Feu de camp. Éclaire, réchauffe et grille la viande.
+- `etabli` (à poser) : Établi. Outils, bois débité, pierre taillée.
+- `four` (à poser) : Four. Fond le minerai. Il lui faut du charbon ou du bois.
+- `enclume` (à poser) : Enclume. Armes, armures et outils de métal.
+- `marmite` (à poser) : Marmite. Les vrais repas.
+- `alambic` (à poser) : Alambic. Potions et engrais.
+- `metier` (à poser) : Métier à tisser. Tissu, cuir et talismans.
+- `coffre` (à poser) : Coffre. 24 places.
+- `grand_coffre` (à poser) : Grand coffre. 48 places.
+- `lit` (à poser) : Lit. On y revient après la mort. La nuit passe si tout le monde dort.
+- `torche` (à poser) : Torche. Les monstres n'apparaissent pas dans la lumière.
+- `lampadaire` (à poser) : Lanterne sur pied. Éclaire loin.
+- `brasero` (à poser) : Brasero. Éclaire et tient la nuit à distance.
+- `mangeoire` (à poser) : Mangeoire. Les bêtes y mangent et se reproduisent seules.
+- `nid` (à poser) : Nid de paille. Les caquets y pondent.
+- `puits` (à poser) : Puits. La terre labourée reste humide autour de lui.
+- `epouvantail` (à poser) : Épouvantail. Aucun nuisible n'approche des cultures.
+- `pics` (à poser) : Pics. Blessent les monstres qui marchent dessus.
+- `tour_bois` (à poser) : Tourelle de guet. Tire sur ce qui menace votre base.
+- `tour_pierre` (à poser) : Tourelle de pierre. Plus haute, plus dure, plus forte.
+- `tour_etoile` (à poser) : Tourelle d'étoile. La même magie que celles des grandes arènes.
+- `foyer` (à poser) : Cœur du foyer. Aucun monstre ne naît à moins de 24 cases, et la boutique s'y ouvre. Un seul par personne.
+- `balise` (à poser) : Balise de couture. On voyage de l'une à l'autre.
+- `autel_fils` (à poser) : Autel des fils. On y change de champion, et on y appelle ce qui dort.
+- `table` (à poser) : Table. 
+- `chaise` (à poser) : Tabouret. 
+- `tonneau` (à poser) : Tonneau. 12 places.
+- `etagere` (à poser) : Étagère. 
+- `statue` (à poser) : Statue. Personne ne sait plus de qui.
+- `pot` (à poser) : Pot fleuri. 
+- `banniere` (à poser) : Bannière. Aux couleurs de votre foyer.

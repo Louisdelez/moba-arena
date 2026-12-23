@@ -1,0 +1,11 @@
+"""Bram, le Cantinier."""
+RECIT = ("""À Grom, on taille la pierre toute la journée et l'on mange debout, très vite, parce que les bancs sont en pierre et qu'on en a assez vu. Bram trouvait cela triste. À quatorze ans, il a emprunté la marmite de sa mère et fait fondre des oignons toute une nuit au pied de la carrière. À l'aube, deux cents hommes étaient assis. Le contremaître a noté l'incident dans son registre, puis il s'est resservi.
+
+Une armée est passée, et elle a pris Bram avec la marmite. Il a servi sous trois drapeaux, sans toujours savoir lequel. Vues depuis un chaudron, toutes les armées se ressemblent : elles ont froid aux pieds, et elles demandent s'il en reste.
+
+Un matin de brouillard, deux d'entre elles se sont trouvées face à face au col des Enclumes. Chacune croyait que le cantinier était de son côté, et chacune avait raison. Bram n'avait de bois que pour un seul feu. Il l'a fait au milieu. Les capitaines sont venus protester, et comme il leur avait mis un bol dans les mains, ils ont protesté assis. À midi, on avait échangé les prisonniers, les recettes et quelques adresses. Les généraux ont tout de même fait écrire que la bataille avait eu lieu.
+
+On l'a jugé pour cela, et condamné à rendre la marmite. Il a refusé. Elle avait reçu à sa place une flèche, deux balles et un cheval. Il l'a mise sur son dos et il est parti, ce qui lui donne de loin l'air d'une tortue de mauvaise humeur. Personne n'a couru après. C'était l'heure du dîner.
+
+Depuis, il suit les guerres, et il tâche d'arriver un peu avant. Sa poêle a été fondue dans un canon. Elle sert à cuire pour quarante personnes, et à faire patienter la quarante et unième. À sa table, on n'a jamais perdu un seul convive. Il ne sait pas comment cela se fait. Il pense que c'est le laurier.""",
+	[("Gudrun", "Il s'installe derrière sa porte, du côté sans vent. Elle assure ne pas l'avoir remarqué. Son bol est toujours propre."), ("Magda", "Elle a fondu un canon pour lui faire sa poêle. Elle passe parfois vérifier qu'il ne s'en sert pas comme d'un canon."), ("Boniface", "Ils ont tenu une auberge le temps d'une nuit. Chacun accuse l'autre pour le toit."), ("Olga", "Elle sale au jugé, lui aussi. Ils ne jugent pas pareil.")])

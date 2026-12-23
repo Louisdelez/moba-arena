@@ -1,0 +1,25 @@
+{
+  "nom": "Mon premier objet",
+  "texte": "Une attaque sur quatre soigne.",
+  "prix": 1200,
+  "rang": "avance",
+  "composants": [
+    "Épée longue"
+  ],
+  "stats": {
+    "attaque": 25
+  },
+  "regles": [
+    {
+      "quand": "touche",
+      "un_sur": 4,
+      "faire": [
+        {
+          "action": "soin",
+          "vers": "soi",
+          "valeur": 30
+        }
+      ]
+    }
+  ]
+}

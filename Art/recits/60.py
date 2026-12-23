@@ -1,0 +1,11 @@
+"""Hagen, le Bourreau Repenti."""
+RECIT = ("""À Hautegarde, le boulanger pose chaque matin un pain à l'envers au bout de l'étagère. C'est celui du bourreau : personne d'autre n'y touche. Hagen l'a mangé pendant vingt-six ans, seul à sa table, dans la petite maison que les gens contournent même quand il pleut.
+
+Il avait hérité de son père la hache, la cagoule et une règle : ne jamais écouter. Hagen écoutait. Les condamnés parlent beaucoup, le matin, et de choses simples : un chien à nourrir, une lettre à finir, un toit qui fuit au-dessus du lit des enfants. Il faisait son travail, puis il allait nourrir le chien. Il s'est mis à tracer des traits sur son bras, pour n'oublier personne.
+
+Un jour d'avril, on lui a amené un garçon de seize ans qui avait volé un cheval. Le cheval, entre-temps, était rentré tout seul. Hagen l'a fait remarquer. Le greffier a répondu que la sentence était déjà recopiée au propre. Hagen a regardé la belle écriture, il a levé la hache, et il l'a abattue sur la chaîne. Le fer y a laissé un morceau. La chaîne aussi. On dit que le bruit a réveillé le roi.
+
+On lui a mis les fers à son tour, par habitude. Il les a cassés, par habitude également. Depuis, il porte à la ceinture toutes les sentences qu'il a exécutées, et il va de porte en porte réparer ce qui se répare : les toits, les dettes, les noms. Certains lui claquent la porte au nez. Il revient le lendemain, et il répare la porte.
+
+Quelque chose rougeoie maintenant dans la brèche de la hache. Cela chauffe devant les gens qui condamnent un peu vite. Hagen a suivi cette chaleur jusqu'au Bois-sans-Aube, où elle ne le quitte plus. Il s'est laissé pousser la barbe en chemin. Un bourreau doit être rasé de près : c'est écrit dans le règlement, à la première page.""",
+	[("Ossian", "L'un travaillait le matin, l'autre sonnait à midi. C'est le seul homme de Hautegarde qui lui ait toujours dit bonjour."), ("Kaldor", "Le roi voulait sa tête. Hagen a cherché sa pierre à aiguiser pendant onze jours, et on a fini par le bannir."), ("Absalon", "Il garde des âmes que Hagen lui a envoyées. Hagen passe prendre de leurs nouvelles, et regarde beaucoup les clés."), ("Octave", "Le chat lui a déposé un pain sur la fenêtre. Volé, mais à l'endroit.")])

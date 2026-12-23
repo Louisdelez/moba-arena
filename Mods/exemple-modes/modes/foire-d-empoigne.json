@@ -1,0 +1,51 @@
+{
+  "nom": "Foire d’empoigne",
+  "id": "foire",
+  "carte": "Pont",
+  "accueil": "Que la foire commence",
+  "format": "5 contre 5 · 30 éliminations",
+  "texte": "Champions au hasard, sorts presque sans recharge, retour immédiat. La première équipe à 30 éliminations gagne.",
+  "par_equipe": 5,
+  "champions_au_hasard": true,
+  "niveau_depart": 6,
+  "or_depart": 3500,
+  "or_par_seconde": 8,
+  "experience_par_seconde": 14,
+  "recharge_des_sorts": 0.3,
+  "attente_apres_la_mort": 0.35,
+  "degats": 0.9,
+  "vitesse": 1.1,
+  "entre_les_vagues": 20,
+  "victoire_eliminations": 30,
+  "regles": [
+    {
+      "_note": "Tout le monde a du mana.",
+      "quand": "chaque",
+      "secondes": 2,
+      "faire": [
+        {
+          "action": "mana",
+          "vers": "soi",
+          "valeur": 60
+        }
+      ]
+    },
+    {
+      "_note": "Une élimination remet d’aplomb.",
+      "quand": "elimination",
+      "faire": [
+        {
+          "action": "soin",
+          "vers": "soi",
+          "mes_pv": 0.2
+        },
+        {
+          "action": "vitesse",
+          "vers": "soi",
+          "valeur": 0.4,
+          "duree": 3
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+"""Boniface, le Brasseur."""
+RECIT = ("""Le Val d'Orsombre a deux rivières, et l'on s'y bat pour l'eau depuis quatre cents ans. L'abbaye de Boniface se trouve entre les deux. Les moines y ont donc très tôt appris à fabriquer autre chose.
+
+Frère Boniface est entré au noviciat à quinze ans, pour le silence. Il a tenu onze jours. On l'a mis au cellier, où il pouvait parler aux tonneaux, et l'on a découvert que la bière était meilleure quand il leur racontait des histoires. Au bout de trente ans, il était très gros, très gai, et il connaissait chaque douve par son prénom.
+
+Une année de grande sécheresse, les gens des deux rives se sont retrouvés devant l'abbaye avec des fourches. Boniface a fait ouvrir le portail, sorti les bancs, et mis quarante tonneaux en perce. À minuit, les deux camps chantaient. À l'aube, ils avaient signé une trêve sur une nappe. On conserve la nappe. La signature du meunier est dans la sauce.
+
+La trêve a duré tant qu'il y a eu à boire. Boniface a donc cherché une bière qui ne finisse jamais. Il a essayé le miel, le seigle, l'eau d'orage, et enfin un reste de foudre que l'on gardait au grenier. Le tonneau s'est mis à luire. Il s'est mis aussi à explorer la cave, à travers les murs. L'abbé a parlé de miracle, puis de maçonnerie, puis de voyage.
+
+Boniface est parti avec le tonneau sous le bras, le maillet sur l'épaule et la bénédiction un peu rapide de toute la communauté. Il goûte la recette à chaque étape. Il pense qu'il y manque quelque chose, sans doute une pincée de patience. Il recommence demain.""",
+	[("Célestine", "Elle fournit le miel, il fournit la cire de ses bouchons. Ils se vouvoient depuis vingt ans, et se disputent sur les abeilles ivres."), ("Ulrike", "Elle lui a vendu son seigle le plus noir. Il a promis de la rembourser en bouteilles, elle a demandé à être payée d'avance."), ("Hector", "Boniface trinque avec l'épouvantail chaque fois qu'il passe. Il assure que le verre se vide."), ("Bram", "La cuisine de l'un, la cave de l'autre : ils ont ouvert une auberge pendant une nuit. Il n'en reste que l'enseigne.")])

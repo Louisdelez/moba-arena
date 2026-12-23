@@ -1,0 +1,11 @@
+"""Anouk, la Dame des Glaces Bleues."""
+RECIT = ("""La glace blanche est jeune et bavarde. Elle craque pour un rien. La glace bleue a mille ans, elle est au fond, et elle ne parle qu'à ceux qui se couchent dessus. Dans la famille d'Anouk, on se couche sur la glace depuis onze générations. C'est mauvais pour les hanches.
+
+À neuf ans, elle a entendu sa première phrase. Elle a couru la répéter aux chasseurs : « Elle dit de ne pas marcher là. » Ils ont ri, ils ont marché là, et ils sont rentrés mouillés. Depuis, la glace lui dit à peu près la même chose tous les matins, en changeant d'endroit.
+
+Un hiver, elle a parlé en pleine nuit, et elle a dit : « Maintenant. » Anouk a réveillé tout le camp. Trente-huit tentes, les vieux, les chiens et la marmite commune ont traversé le fjord dans le noir, et tout le monde se plaignait. Au lever du jour, derrière eux, il n'y avait plus de fjord : une eau noire fumait à la place du village. On a gardé un long silence, puis quelqu'un a demandé qui avait oublié le couvercle de la marmite.
+
+Le harpon vient d'un narval. L'eau se refermait autour de lui, et pendant neuf nuits elle a cassé la glace pour qu'il puisse respirer. Elle ne sentait plus ses mains, et le givre ne les a jamais quittées. Des années plus tard, un très vieux narval est venu mourir devant sa tente. Il aurait pu choisir une autre plage.
+
+La glace parle moins qu'avant. Certains matins, elle ne dit rien du tout, et Anouk reste allongée un moment, l'oreille contre le bleu. Alors c'est elle qui raconte. Elle dit ce que font les enfants, qui s'est marié, ce qu'il y a dans la marmite. Elle pense que la glace a peur, et qu'il faut lui tenir compagnie.""",
+	[("Hilda", "Elle casse la glace pour passer. Anouk lui indique poliment où frapper, et surtout où ne pas frapper."), ("Aldrun", "L'une lit le ciel, l'autre lit le sol. Entre les deux, le clan n'a plus d'excuse pour se perdre."), ("Olga", "Elles se sont disputé un saumon il y a vingt ans. Elles le partagent encore chaque hiver, par principe."), ("Solveig", "Elle porte le feu du clan. Anouk marche dix pas devant elle, jamais moins : la glace a ses pudeurs.")])

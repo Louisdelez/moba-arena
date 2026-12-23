@@ -1,0 +1,11 @@
+"""Gudrun, la Porteuse de Murs."""
+RECIT = ("""La forteresse de Grom avait des murs de douze pieds et une seule porte. Gudrun avait taillé les pierres du bas, celles que personne ne regarde. Elle les reconnaissait à la main, dans le noir. Quand elle rentrait le soir, elle donnait une petite tape au mur, comme à un cheval.
+
+Le siège a duré un hiver. Au printemps, les murs sont tombés tous ensemble, un matin, avec un grand soupir : on avait oublié de payer le maçon qui devait refaire les joints. La poussière est retombée. Au milieu du champ, il restait la porte, debout dans son cadre, fermée à clé, et Gudrun qui la tenait par la poignée.
+
+Les assiégeants auraient pu faire le tour. Ils étaient trois mille et il y avait de la place des deux côtés. Mais ils avaient appris à prendre une porte, et celle-là était bien tenue. Ils ont cogné dessus pendant trois jours. Gudrun répondait que c'était occupé. Pendant ce temps, derrière elle, tout le monde s'en allait, les vieux, les chèvres et le boulanger avec son four. Le quatrième jour, elle a ouvert. Il n'y avait plus rien à prendre. Le général a essuyé ses pieds, par réflexe.
+
+Elle a décroché la porte de ses gonds et elle l'a emportée. Elle dit qu'on ne sait jamais où l'on aura besoin d'entrer. Elle l'a posée contre le vent, au-dessus des berceaux, en travers d'une rivière. Une fois, elle l'a plantée au bord d'un champ de bataille, et deux armées ont fait la queue.
+
+Les runes du bois sont venues toutes seules, une par nuit d'hiver, à l'endroit où l'on frappait. Elles s'allument quand quelqu'un se met à l'abri derrière. Gudrun ne sait pas les lire. Elle pense que ce sont des noms, et elle a gardé une place en bas à droite pour le sien.""",
+	[("Bodil", "Elle a cassé tous les boucliers de Skarn. Devant la porte, elle a frappé trois petits coups, et elle a attendu."), ("Gorn", "Ils ont taillé dans la même carrière. Lui a gardé la pierre, elle a gardé la porte. Ils se partagent le casse-croûte."), ("Bram", "Il pose sa marmite derrière la porte, du côté sans vent. C'est la seule adresse fixe de la cantine."), ("Ormond", "Un autre qui se promène avec une porte. Ils se sont salués longuement, chacun attendant que l'autre passe le premier.")])

@@ -1,0 +1,98 @@
+{
+  "nom": "Vieille-Écorce",
+  "id": "vieille-ecorce",
+  "modele": "ours",
+  "couleur": "#7FB050",
+  "taille": 1.25,
+  "rayon": 95,
+  "hauteur": 260,
+  "force_des_petits": 0.25,
+  "base": {
+    "pv": 2100,
+    "attaque": 60,
+    "armure": 25,
+    "resistance": 20,
+    "cadence": 0.55,
+    "portee": 160,
+    "vitesse": 340
+  },
+  "par_niveau": {
+    "pv": 170,
+    "attaque": 5
+  },
+  "or": 110,
+  "experience": 260,
+  "regles": [
+    {
+      "_note": "Une fois sur quatre, elle frappe le sol.",
+      "quand": "attaque",
+      "un_sur": 4,
+      "faire": [
+        {
+          "action": "effet",
+          "vers": "soi",
+          "texte": "onde",
+          "rayon": 300,
+          "couleur": "#8FC060"
+        },
+        {
+          "action": "degats",
+          "vers": "ennemis",
+          "autour_de_moi": true,
+          "rayon": 300,
+          "valeur": 45,
+          "par_niveau": 6,
+          "projete": 0.5
+        }
+      ]
+    },
+    {
+      "_note": "Sous la moitié de ses PV, elle durcit.",
+      "quand": "recu",
+      "recharge": 12,
+      "faire": [
+        {
+          "action": "si",
+          "test": "pv_sous",
+          "vers": "soi",
+          "valeur": 0.5,
+          "faire": [
+            {
+              "action": "bouclier",
+              "vers": "soi",
+              "mes_pv": 0.12,
+              "duree": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "_note": "Qui l’abat repart en courant.",
+      "quand": "mort",
+      "faire": [
+        {
+          "action": "effet",
+          "vers": "soi",
+          "texte": "colonne",
+          "rayon": 180,
+          "couleur": "#8FC060"
+        }
+      ]
+    }
+  ],
+  "_camps": "« carte » : BoisTordu, Val, Pont, Cratere ou Ile. « ou » : la position en centimètres, x vers l’est, y vers le sud.",
+  "camps": [
+    {
+      "carte": "BoisTordu",
+      "ou": [
+        0,
+        900
+      ],
+      "angle": 90,
+      "premier": 60,
+      "retour": 120,
+      "petits": 2
+    }
+  ]
+}

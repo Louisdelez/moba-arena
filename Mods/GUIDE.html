@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moba Arena : créer un mod</title>
+<style>
+:root{--fond:#0d1218;--carte:#141b23;--trait:#2b3642;--texte:#d9d4c6;--doux:#9aa3a8;--or:#d9b46a;--bleu:#7fd8e8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fond);color:var(--texte);font:17px/1.6 "Segoe UI",system-ui,sans-serif}
+main{max-width:940px;margin:0 auto;padding:48px 24px 96px}
+h1{font-size:38px;line-height:1.15;color:#f2dfb0;margin:0 0 8px;font-weight:600}
+h2{font-size:26px;color:var(--or);margin:56px 0 12px;padding-top:12px;border-top:1px solid var(--trait);font-weight:600}
+h3{font-size:19px;color:var(--bleu);margin:28px 0 6px;font-weight:600}
+p{margin:10px 0}.doux{color:var(--doux)}
+a{color:var(--bleu)}
+nav{margin:24px 0;display:flex;flex-wrap:wrap;gap:6px 18px}
+code{font:15px/1.5 Consolas,monospace;color:#f0d9a0}
+pre{background:var(--carte);border:1px solid var(--trait);border-radius:6px;padding:16px 18px;overflow-x:auto;margin:14px 0}
+pre code{color:#d5dde2}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:16px}
+td,th{text-align:left;vertical-align:top;padding:7px 14px 7px 0;border-bottom:1px solid var(--trait)}
+th{color:var(--doux);font-weight:600}
+td:first-child{white-space:nowrap}
+@media(max-width:640px){td:first-child{white-space:normal}}
+.pastille{display:inline-block;width:16px;height:16px;border-radius:3px;border:1px solid #556;vertical-align:-3px;margin-right:8px}
+ol li,ul li{margin:6px 0}
+</style>
+</head>
+<body><main>
+<h1>Créer un mod</h1>
+<p class="doux">Champions, objets, runes, monstres, cartes, modes de jeu : tout s’écrit avec le Bloc-notes et des images. Aucune ligne de programme.</p>
+<nav><a href="#premier">Votre premier mod</a><a href="#dossier">Le dossier</a><a href="#stats">Statistiques</a><a href="#actions">Actions et règles</a><a href="#champion">Champion</a><a href="#objet">Objet</a><a href="#rune">Runes</a><a href="#monstre">Monstre</a><a href="#carte">Carte</a><a href="#mode">Mode de jeu</a><a href="#partager">Partager et jouer en ligne</a></nav>
+
+<h2 id="premier">Votre premier mod en cinq minutes</h2>
+<ol>
+<li>Dans le jeu, page <b>Mods</b>, cliquez sur <b>Ouvrir le dossier</b>.</li>
+<li>Copiez le dossier <code>_mon-mod</code>, renommez la copie sans le trait bas, par exemple <code>chez-lea</code>.</li>
+<li>Ouvrez <code>objets/mon-objet.json</code> avec le Bloc-notes et changez le nom, le prix, ce que vous voulez.</li>
+<li>Dans le jeu, <b>Relire</b>, puis cochez votre mod. L’objet est dans la boutique.</li>
+</ol>
+<p>Si quelque chose cloche, la page <b>Mods</b> dit quel fichier, quelle ligne de votre mod, et souvent ce que vous vouliez sans doute écrire.</p>
+
+<h2 id="dossier">Le dossier d’un mod</h2>
+<pre><code>Mods/
+  chez-lea/            le nom du dossier : lettres, chiffres et tirets
+    mod.json           nom, auteur, version, description
+    champions/         un fichier .json par champion, et ses images
+    objets/
+    runes/
+    monstres/
+    cartes/
+    modes/</code></pre>
+<p>Un fichier contient un bloc <code>{ … }</code>, ou plusieurs dans une liste <code>[ {…}, {…} ]</code>. Une clé qui commence par <code>_</code> est une note pour vous : le jeu ne la lit pas. Les images sont des <code>.png</code>, les modèles des <code>.obj</code>. Un mod pèse 48 Mo au plus, 400 fichiers, 8 Mo par fichier.</p>
+<p>Les dossiers <code>exemple-…</code> montrent chaque sorte de mod en entier. Le plus simple est d’en copier un et de le modifier.</p>
+
+<h2 id="stats">Les statistiques</h2>
+<p>Les mêmes mots servent partout : <code>base</code> et <code>par_niveau</code> d’un champion ou d’un monstre, <code>stats</code> d’un objet, d’une rune ou d’une action.</p>
+<table>
+<tr><th>Clé</th><th>Ce que c’est</th></tr>
+<tr><td><code>pv</code>, <code>pv_regen</code></td><td>points de vie, et points de vie rendus par seconde</td></tr>
+<tr><td><code>mana</code>, <code>mana_regen</code></td><td>mana, et mana par seconde</td></tr>
+<tr><td><code>attaque</code>, <code>puissance</code></td><td>dégâts d’attaque, puissance magique</td></tr>
+<tr><td><code>armure</code>, <code>resistance</code></td><td>défenses contre les dégâts physiques et magiques</td></tr>
+<tr><td><code>cadence</code></td><td>attaques par seconde pour <code>base</code> ; ailleurs une part : <code>0.2</code> vaut 20 % de plus</td></tr>
+<tr><td><code>vitesse</code>, <code>vitesse_part</code></td><td>vitesse de marche ; en part (<code>0.05</code> vaut 5 %)</td></tr>
+<tr><td><code>portee</code></td><td>portée des attaques : 125 au corps à corps, 550 pour un tireur</td></tr>
+<tr><td><code>critique</code>, <code>degats_critiques</code></td><td>chance de critique (0 à 1), dégâts critiques en plus</td></tr>
+<tr><td><code>vol_de_vie</code>, <code>soin_sur_degats</code></td><td>part des dégâts d’attaque, ou de tous les dégâts, rendue en vie</td></tr>
+<tr><td><code>hate</code></td><td>hâte : 100 divise les recharges par deux</td></tr>
+<tr><td><code>letalite</code>, <code>perce_armure</code></td><td>armure ignorée : un nombre, une part</td></tr>
+<tr><td><code>perce_magie</code>, <code>perce_magie_part</code></td><td>résistance magique ignorée : un nombre, une part</td></tr>
+<tr><td><code>force_des_soins</code></td><td>soins et boucliers donnés en plus, en part</td></tr>
+<tr><td><code>tenacite</code>, <code>contre_ralentissement</code></td><td>part retirée à la durée des contrôles, à la force des ralentissements</td></tr>
+</table>
+
+<h2 id="actions">Actions et règles</h2>
+<p>Une <b>action</b> fait une chose : blesser, soigner, faire apparaître une créature. Une <b>règle</b> dit quand la faire.</p>
+<pre><code>"regles": [
+  { "quand": "touche", "un_sur": 3, "faire": [
+      { "action": "degats", "ses_pv": 0.06, "magie": false },
+      { "action": "effet", "vers": "cible", "texte": "eclat" } ] } ]</code></pre>
+<p class="doux">« Une attaque sur trois inflige 6 % des PV maximum de la cible. »</p>
+
+<h3>Quand</h3>
+<table>
+<tr><td><code>attaque</code></td><td>une attaque part</td></tr>
+<tr><td><code>touche</code></td><td>une attaque touche</td></tr>
+<tr><td><code>sort</code>, <code>sort_touche</code></td><td>un sort est lancé, un sort touche un ennemi ; <code>"numero": 0</code> à <code>3</code> pour un seul</td></tr>
+<tr><td><code>recu</code></td><td>un ennemi vous blesse</td></tr>
+<tr><td><code>acheve</code></td><td>vous achevez une unité</td></tr>
+<tr><td><code>elimination</code></td><td>un champion tombe avec votre aide</td></tr>
+<tr><td><code>mort</code>, <code>apparait</code></td><td>à la mort ; en arrivant en jeu et après chaque retour</td></tr>
+<tr><td><code>chaque</code></td><td>toutes les <code>secondes</code></td></tr>
+</table>
+<p>À ajouter au besoin : <code>recharge</code> (secondes), <code>chance</code> (0 à 1), <code>un_sur</code>, <code>champions_seulement</code>.</p>
+
+<h3>Vers qui</h3>
+<p><code>"vers"</code> : <code>soi</code>, <code>cible</code>, <code>point</code> (là où le sort est lancé), <code>equipe</code>, ou dans un <code>rayon</code> : <code>allies</code>, <code>ennemis</code>, <code>champions_ennemis</code>. Le rayon part du point visé ; <code>"autour_de_moi": true</code> le ramène sur vous.</p>
+
+<h3>Combien</h3>
+<p><code>valeur</code> est un nombre, ou une liste <code>[du rang 1, au dernier rang]</code>. S’y ajoutent <code>par_niveau</code>, <code>puissance</code> et <code>attaque</code> (parts de vos statistiques), <code>mes_pv</code>, <code>ses_pv</code>, <code>pv_manquants</code> (parts de points de vie).</p>
+
+<h3>Toutes les actions</h3>
+<table>
+<tr><td><code>degats</code></td><td>blesse. <code>magie</code> : true ou false ; <code>brut</code> : ignore les défenses. Accepte les contrôles ci-dessous</td></tr>
+<tr><td><code>brulure</code></td><td>les mêmes dégâts, étalés sur <code>duree</code></td></tr>
+<tr><td><code>etat</code></td><td>un contrôle sans dégâts</td></tr>
+<tr><td><code>soin</code>, <code>bouclier</code>, <code>mana</code></td><td>rend ou protège ; le bouclier tient <code>duree</code></td></tr>
+<tr><td><code>or</code>, <code>experience</code></td><td>pour vous ou vos alliés</td></tr>
+<tr><td><code>vitesse</code>, <code>cadence</code></td><td>part en plus pendant <code>duree</code></td></tr>
+<tr><td><code>stats</code></td><td>n’importe quelles statistiques pendant <code>duree</code> ; <code>jusqu_a</code> : nombre de fois où elles s’ajoutent</td></tr>
+<tr><td><code>invisible</code>, <code>intouchable</code>, <code>purifie</code></td><td>disparaît, devient intouchable (5 s au plus), retire les contrôles</td></tr>
+<tr><td><code>zone</code></td><td>un cercle au sol pendant <code>duree</code> ; toutes les <code>periode</code> secondes : <code>faire</code> aux ennemis, <code>allies</code> aux alliés ; <code>suit</code> : il vous suit</td></tr>
+<tr><td><code>projectile</code></td><td><code>nombre</code>, <code>angle</code> (360 : tout autour), <code>portee</code>, <code>vitesse</code>, <code>rayon</code>, <code>traverse</code>, <code>suit</code> (tête chercheuse) ; <code>faire</code> à l’impact</td></tr>
+<tr><td><code>creature</code></td><td>appelle <code>nombre</code> compagnons pendant <code>duree</code>. <code>nom</code> : ours, tourelle, rampant, revenant, dame, plante, liane, ou l’<code>id</code> d’un monstre de mod</td></tr>
+<tr><td><code>ruee</code>, <code>saut</code></td><td>fonce ou apparaît vers le point, à <code>portee</code> au plus ; <code>faire</code> à l’arrivée</td></tr>
+<tr><td><code>recharge</code></td><td>retire <code>valeur</code> secondes aux sorts de base, ou au seul <code>numero</code></td></tr>
+<tr><td><code>marque</code></td><td>compte sur la cible ; à la <code>jusqu_a</code>ᵉ fois en moins de <code>duree</code> secondes, <code>faire</code></td></tr>
+<tr><td><code>si</code></td><td><code>test</code> : pv_sous, pv_au_dessus, mana_sous (avec <code>valeur</code> de 0 à 1), champion, sbire, monstre, en_combat, hors_combat, buisson. Alors <code>faire</code>, sinon <code>sinon</code></td></tr>
+<tr><td><code>attends</code>, <code>hasard</code></td><td>fait la suite après <code>duree</code> ; fait une seule des actions, au hasard</td></tr>
+<tr><td><code>revele</code></td><td>éclaire le brouillard dans un <code>rayon</code></td></tr>
+<tr><td><code>effet</code></td><td>à voir seulement. <code>texte</code> : onde, colonne, foudre, eclat, depart ; <code>rayon</code>, <code>couleur</code></td></tr>
+<tr><td><code>son</code></td><td><code>texte</code> : Announce, Boom, Buff, Cast, Dash, Death, Gold, Hit, Horn, Impact, LevelUp, Shoot, Slash, Turret, Warning</td></tr>
+<tr><td><code>annonce</code></td><td>un <code>texte</code> au milieu de l’écran, pour tous</td></tr>
+</table>
+<h3>Les contrôles</h3>
+<p>En secondes : <code>etourdit</code>, <code>immobilise</code>, <code>projete</code>, <code>silence</code>, <code>aveugle</code>, <code>desarme</code>, <code>charme</code>, <code>effraie</code>, <code>provoque</code>, <code>endort</code>, <code>neutralise</code>, <code>cloue</code>. Aussi <code>ralentit</code> (part, de 0 à 0.95) avec <code>ralentit_duree</code>, <code>pousse</code> (centimètres, négatif : attire) et <code>grappin</code> (ramène la cible jusqu’à vous).</p>
+
+<h2 id="champion">Un champion</h2>
+<p>Il prend le corps, les gestes et les effets d’un champion du jeu, dans votre couleur ; ses chiffres, ses sorts, son histoire et ses images sont à vous.</p>
+<table>
+<tr><td><code>nom</code>, <code>titre</code>, <code>role</code></td><td>rôle : Combattant, Tireur, Mage, Assassin, Tank, Soutien</td></tr>
+<tr><td><code>modele</code></td><td>le nom d’un champion du jeu</td></tr>
+<tr><td><code>couleur</code>, <code>taille</code></td><td><code>"#6FD8FF"</code> ; 1 est la taille du modèle</td></tr>
+<tr><td><code>base</code>, <code>par_niveau</code></td><td>ce que vous n’écrivez pas reste celui du modèle</td></tr>
+<tr><td><code>passif</code></td><td><code>nom</code>, <code>texte</code>, <code>regles</code></td></tr>
+<tr><td><code>sorts</code></td><td>quatre blocs, dans l’ordre des touches</td></tr>
+<tr><td><code>objets</code>, <code>depart</code></td><td>noms d’objets conseillés, que l’ordinateur achète aussi</td></tr>
+<tr><td><code>histoire</code>, <code>recit</code>, <code>origine</code>, <code>conseil</code>, <code>liens</code></td><td>pour la fiche du champion</td></tr>
+<tr><td><code>images</code></td><td><code>affiche</code> (1920 × 1080), <code>carte</code> (432 × 704), <code>portrait</code> (256 × 256), <code>passif</code> et <code>sorts</code> (256 × 256)</td></tr>
+</table>
+<h3>Un sort</h3>
+<table>
+<tr><td><code>type</code></td><td><b>trait</b> (en ligne), <b>sol</b> (zone visée), <b>onde</b> (autour de soi), <b>cone</b>, <b>ruee</b>, <b>saut</b>, <b>bonus</b> (sur soi), <b>soin</b> (autour de soi), <b>cible</b> (un ennemi cliqué), <b>allie</b></td></tr>
+<tr><td><code>texte</code></td><td>ce que lisent les joueurs</td></tr>
+<tr><td><code>recharge</code>, <code>mana</code></td><td>un nombre, ou <code>[rang 1, dernier rang]</code></td></tr>
+<tr><td><code>portee</code>, <code>rayon</code>, <code>vitesse</code>, <code>delai</code>, <code>angle</code></td><td>en centimètres, centimètres par seconde, secondes, degrés</td></tr>
+<tr><td><code>degats</code></td><td>avec <code>puissance</code>, <code>attaque</code>, <code>attaque_bonus</code>, <code>mes_pv</code>, <code>ses_pv</code>, <code>pv_manquants</code>, <code>magie</code></td></tr>
+<tr><td><code>nombre</code>, <code>traverse</code>, <code>explosion</code></td><td>plusieurs traits ; à travers les ennemis ; rayon d’éclat à l’impact</td></tr>
+<tr><td><code>soin</code>, <code>bouclier</code>, <code>bonus_vitesse</code>, <code>bonus_cadence</code>, <code>invisible</code>, <code>duree</code></td><td>pour les types bonus, soin et allie</td></tr>
+<tr><td><code>reserve</code>, <code>incantation</code></td><td>charges gardées d’avance ; secondes d’incantation</td></tr>
+<tr><td><code>faire</code>, <code>sur_touche</code></td><td>des actions, au lancement ; et sur chaque ennemi touché</td></tr>
+</table>
+
+<h2 id="objet">Un objet</h2>
+<table>
+<tr><td><code>rang</code></td><td>consommable, depart, bottes, base, avance, majeur</td></tr>
+<tr><td><code>prix</code>, <code>composants</code></td><td>prix total, et les objets dont il est fait</td></tr>
+<tr><td><code>stats</code>, <code>texte</code>, <code>image</code></td><td>image carrée de 256 pixels</td></tr>
+<tr><td><code>regles</code></td><td>ses effets permanents</td></tr>
+<tr><td><code>actif</code></td><td><code>nom</code>, <code>recharge</code>, <code>portee</code>, <code>cible</code> (soi, ennemi, allie, sol), <code>faire</code></td></tr>
+<tr><td><code>un_seul_de</code></td><td>un mot commun : on n’en porte qu’un seul de ce groupe</td></tr>
+</table>
+
+<h2 id="rune">Une voie de runes</h2>
+<p><code>nom</code>, <code>devise</code>, <code>couleur</code>, <code>image</code>, et douze <code>runes</code> : trois majeures, puis trois rangs de trois. Une treizième fait une quatrième majeure. Chaque rune a un <code>nom</code>, un <code>texte</code>, des <code>stats</code> ou des <code>regles</code>, et une <code>image</code>.</p>
+
+<h2 id="monstre">Un monstre</h2>
+<table>
+<tr><td><code>modele</code></td><td>loup, golem, feu follet, Filandre, Gardeau, Roncier, Crapaud, Rapace, Crabe, Vouivre, Silure, Brumeloup, Meulier, Vasard, Bélier, ours, dragon, dame, rampant, revenant, tourelle</td></tr>
+<tr><td><code>modele_obj</code></td><td>ou votre propre modèle <code>.obj</code> ; un <code>.png</code> du même nom l’habille. En centimètres, l’avant vers +X, le haut vers +Z</td></tr>
+<tr><td><code>base</code>, <code>par_niveau</code>, <code>regles</code></td><td>comme un champion</td></tr>
+<tr><td><code>taille</code>, <code>rayon</code>, <code>hauteur</code>, <code>couleur</code></td><td>grandeur, place au sol, hauteur de la barre de vie</td></tr>
+<tr><td><code>or</code>, <code>experience</code>, <code>embleme</code></td><td>ce qu’il donne ; emblème : aucun, braise, maree</td></tr>
+<tr><td><code>grand</code></td><td>true : une victoire annoncée à tous</td></tr>
+<tr><td><code>remplace</code></td><td>un monstre du jeu dont il prend la place partout</td></tr>
+<tr><td><code>camps</code></td><td>où le poser : <code>carte</code>, <code>ou</code> [x, y], <code>angle</code>, <code>premier</code>, <code>retour</code> (secondes), <code>petits</code></td></tr>
+</table>
+
+<h2 id="carte">Une carte</h2>
+<p>Dessinez-la vue du dessus dans n’importe quel logiciel de dessin, au crayon net, sans dégradé. Le jeu en tire le relief, les murs, les roches, les arbres, les buissons, le brouillard et la mini-carte.</p>
+<table>
+<tr><td><span class="pastille" style="background:#000"></span>noir <code>#000000</code></td><td>mur : personne ne passe</td></tr>
+<tr><td><span class="pastille" style="background:#fff"></span>blanc <code>#FFFFFF</code></td><td>voie</td></tr>
+<tr><td><span class="pastille" style="background:#808080"></span>gris <code>#808080</code></td><td>base</td></tr>
+<tr><td><span class="pastille" style="background:#806040"></span>brun <code>#806040</code></td><td>jungle</td></tr>
+<tr><td><span class="pastille" style="background:#00A000"></span>vert <code>#00A000</code></td><td>buisson : chaque tache en fait un</td></tr>
+<tr><td><span class="pastille" style="background:#0060FF"></span>bleu <code>#0060FF</code></td><td>eau peu profonde : on y marche</td></tr>
+<tr><td><span class="pastille" style="background:#FF00FF"></span>magenta <code>#FF00FF</code></td><td>vide : on n’y va pas, mais on voit à travers</td></tr>
+</table>
+<p>Le nord est en haut. Les positions se donnent en centimètres depuis le centre : <code>[x, y]</code>, x vers l’est, y vers le sud. Un angle de 0 regarde l’est, 90 le sud.</p>
+<table>
+<tr><td><code>plan</code>, <code>cote</code></td><td>l’image, et la largeur de la carte (de 3000 à 20000)</td></tr>
+<tr><td><code>hauteurs</code>, <code>hauteur_max</code></td><td>une image en gris : noir en bas, blanc en haut. Adoucissez-la, c’est elle qui fait les pentes</td></tr>
+<tr><td><code>decor_auto</code></td><td>foret, neige, desert, ruines</td></tr>
+<tr><td><code>lumiere</code></td><td><code>soleil</code>, <code>brume</code>, <code>force</code></td></tr>
+<tr><td><code>voies</code></td><td>le chemin des sbires : des points, du camp bleu vers le camp rouge</td></tr>
+<tr><td><code>fontaines</code>, <code>boutiques</code>, <code>nexus</code></td><td><code>ou</code>, <code>angle</code>, <code>camp</code> (bleu, rouge)</td></tr>
+<tr><td><code>tours</code>, <code>inhibiteurs</code></td><td>en plus : <code>voie</code> (0 pour la première) ; <code>rang</code> des tours : 1 dehors, 2 devant l’inhibiteur, 3 devant le Nexus</td></tr>
+<tr><td><code>autels</code>, <code>sources</code>, <code>points</code></td><td>autels à prendre, sources de soin, tours de la règle domination</td></tr>
+<tr><td><code>camps</code></td><td><code>monstre</code>, <code>ou</code>, <code>angle</code>, <code>premier</code>, <code>retour</code>, <code>petits</code></td></tr>
+<tr><td><code>decor</code></td><td><code>modele</code> (un <code>.obj</code> du mod), <code>ou</code>, <code>angle</code>, <code>taille</code>, <code>hauteur</code></td></tr>
+<tr><td><code>regle</code></td><td>classique, melee (pas de retour à la boutique), domination</td></tr>
+</table>
+<p>Une carte accepte aussi tous les réglages d’un mode de jeu.</p>
+
+<h2 id="mode">Un mode de jeu</h2>
+<p>De nouvelles règles sur une carte existante. <code>carte</code> : BoisTordu, Val, Pont, Cratere, Ile, ou l’<code>id</code> d’une carte de mod.</p>
+<table>
+<tr><td><code>nom</code>, <code>id</code>, <code>texte</code>, <code>format</code>, <code>accueil</code>, <code>image</code></td><td>ce que montre le choix de la carte</td></tr>
+<tr><td><code>par_equipe</code></td><td>de 1 à 5 ; <code>combattants</code> pour l’Île, jusqu’à 50</td></tr>
+<tr><td><code>niveau_depart</code>, <code>or_depart</code></td><td>le début de la partie</td></tr>
+<tr><td><code>or_par_seconde</code>, <code>experience_par_seconde</code></td><td>en plus du reste</td></tr>
+<tr><td><code>premiere_vague</code>, <code>entre_les_vagues</code>, <code>sans_sbires</code></td><td>en secondes</td></tr>
+<tr><td><code>recharge_des_sorts</code>, <code>attente_apres_la_mort</code>, <code>degats</code>, <code>vitesse</code>, <code>soins</code></td><td>des multiplicateurs : <code>0.5</code> divise par deux</td></tr>
+<tr><td><code>champions_au_hasard</code></td><td>true ou false</td></tr>
+<tr><td><code>victoire_eliminations</code>, <code>victoire_temps</code></td><td>la première équipe à ce nombre ; ou celle qui mène après tant de secondes</td></tr>
+<tr><td><code>regles</code></td><td>valables pour tous les champions</td></tr>
+</table>
+
+<h2 id="partager">Partager et jouer en ligne</h2>
+<ul>
+<li>Pour partager un mod, envoyez son dossier. L’autre personne le pose dans ses <code>Mods</code>.</li>
+<li>Si vous ouvrez une partie, vos mods cochés s’appliquent, et ceux qui vous rejoignent les reçoivent tout seuls. Les leurs reviennent quand ils partent.</li>
+<li>Sur un serveur, posez les mods dans son dossier <code>Mods</code> : ils sont tous en service. Pour n’en garder que certains, écrivez dans <code>serveur.json</code> : <code>"mods": ["chez-lea"]</code>.</li>
+<li>Un mod ne contient que des textes, des images et des modèles : jamais de programme.</li>
+</ul>
+</main></body></html>

@@ -1,0 +1,354 @@
+{
+  "nom": "Le Val aux Deux Barques",
+  "id": "deux-barques",
+  "accueil": "Bienvenue au Val aux Deux Barques",
+  "format": "Carte de mod · 3 contre 3",
+  "texte": "Deux voies, une rivière, et deux barques que personne n’est venu reprendre.",
+  "par_equipe": 3,
+  "regle": "classique",
+  "decor_auto": "foret",
+  "_plan": "Vue du dessus, le nord en haut. Noir : mur · blanc : voie · gris : base · brun : jungle · vert : buisson · bleu : eau · magenta : vide.",
+  "plan": "plan.png",
+  "hauteurs": "hauteurs.png",
+  "hauteur_max": 240,
+  "cote": 9000,
+  "_positions": "En centimètres depuis le centre : x vers l’est, y vers le sud. Un angle de 0 regarde l’est, 90 le sud.",
+  "lumiere": {
+    "soleil": "#FFE2B8",
+    "brume": "#1A2230",
+    "force": 1
+  },
+  "voies": [
+    [
+      [
+        -3100,
+        -500
+      ],
+      [
+        -2750,
+        -1700
+      ],
+      [
+        -1700,
+        -2450
+      ],
+      [
+        0,
+        -2700
+      ],
+      [
+        1700,
+        -2450
+      ],
+      [
+        2750,
+        -1700
+      ],
+      [
+        3100,
+        -500
+      ]
+    ],
+    [
+      [
+        -3100,
+        500
+      ],
+      [
+        -2750,
+        1700
+      ],
+      [
+        -1700,
+        2450
+      ],
+      [
+        0,
+        2700
+      ],
+      [
+        1700,
+        2450
+      ],
+      [
+        2750,
+        1700
+      ],
+      [
+        3100,
+        500
+      ]
+    ]
+  ],
+  "fontaines": [
+    {
+      "ou": [
+        -3820,
+        0
+      ],
+      "angle": 0,
+      "camp": "bleu"
+    },
+    {
+      "ou": [
+        3820,
+        0
+      ],
+      "angle": 180,
+      "camp": "rouge"
+    }
+  ],
+  "boutiques": [
+    {
+      "ou": [
+        -3560,
+        640
+      ],
+      "angle": 300,
+      "camp": "bleu"
+    },
+    {
+      "ou": [
+        3560,
+        -640
+      ],
+      "angle": 120,
+      "camp": "rouge"
+    }
+  ],
+  "nexus": [
+    {
+      "ou": [
+        -3080,
+        0
+      ],
+      "angle": 0,
+      "camp": "bleu"
+    },
+    {
+      "ou": [
+        3080,
+        0
+      ],
+      "angle": 180,
+      "camp": "rouge"
+    }
+  ],
+  "inhibiteurs": [
+    {
+      "ou": [
+        -2960,
+        -960
+      ],
+      "angle": 289,
+      "camp": "bleu",
+      "voie": 0
+    },
+    {
+      "ou": [
+        2960,
+        960
+      ],
+      "angle": 109,
+      "camp": "rouge",
+      "voie": 1
+    },
+    {
+      "ou": [
+        -2960,
+        960
+      ],
+      "angle": 71,
+      "camp": "bleu",
+      "voie": 1
+    },
+    {
+      "ou": [
+        2960,
+        -960
+      ],
+      "angle": 251,
+      "camp": "rouge",
+      "voie": 0
+    }
+  ],
+  "tours": [
+    {
+      "ou": [
+        -2560,
+        0
+      ],
+      "angle": 0,
+      "camp": "bleu",
+      "rang": 3
+    },
+    {
+      "ou": [
+        2560,
+        0
+      ],
+      "angle": 180,
+      "camp": "rouge",
+      "rang": 3
+    },
+    {
+      "ou": [
+        -2700,
+        -1760
+      ],
+      "angle": 312,
+      "camp": "bleu",
+      "voie": 0,
+      "rang": 2
+    },
+    {
+      "ou": [
+        2700,
+        1760
+      ],
+      "angle": 132,
+      "camp": "rouge",
+      "voie": 1,
+      "rang": 2
+    },
+    {
+      "ou": [
+        -2700,
+        1760
+      ],
+      "angle": 48,
+      "camp": "bleu",
+      "voie": 1,
+      "rang": 2
+    },
+    {
+      "ou": [
+        2700,
+        -1760
+      ],
+      "angle": 228,
+      "camp": "rouge",
+      "voie": 0,
+      "rang": 2
+    },
+    {
+      "ou": [
+        -1300,
+        -2530
+      ],
+      "angle": 351,
+      "camp": "bleu",
+      "voie": 0,
+      "rang": 1
+    },
+    {
+      "ou": [
+        1300,
+        2530
+      ],
+      "angle": 171,
+      "camp": "rouge",
+      "voie": 1,
+      "rang": 1
+    },
+    {
+      "ou": [
+        -1300,
+        2530
+      ],
+      "angle": 9,
+      "camp": "bleu",
+      "voie": 1,
+      "rang": 1
+    },
+    {
+      "ou": [
+        1300,
+        -2530
+      ],
+      "angle": 189,
+      "camp": "rouge",
+      "voie": 0,
+      "rang": 1
+    }
+  ],
+  "autels": [
+    {
+      "ou": [
+        -1350,
+        950
+      ],
+      "angle": 0
+    },
+    {
+      "ou": [
+        1350,
+        -950
+      ],
+      "angle": 180
+    }
+  ],
+  "sources": [
+    [
+      -250,
+      -1500
+    ],
+    [
+      250,
+      1500
+    ]
+  ],
+  "camps": [
+    {
+      "monstre": "loup",
+      "ou": [
+        -1350,
+        -900
+      ],
+      "angle": 60,
+      "premier": 45,
+      "retour": 60,
+      "petits": 2
+    },
+    {
+      "monstre": "golem",
+      "ou": [
+        1350,
+        900
+      ],
+      "angle": 240,
+      "premier": 45,
+      "retour": 60,
+      "petits": 1
+    },
+    {
+      "monstre": "Gardeau",
+      "ou": [
+        0,
+        0
+      ],
+      "angle": 90,
+      "premier": 120,
+      "retour": 180,
+      "petits": 0
+    }
+  ],
+  "decor": [
+    {
+      "modele": "barque.obj",
+      "ou": [
+        -560,
+        -2120
+      ],
+      "angle": 24
+    },
+    {
+      "modele": "barque.obj",
+      "ou": [
+        560,
+        2120
+      ],
+      "angle": 204
+    }
+  ]
+}

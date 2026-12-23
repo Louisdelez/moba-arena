@@ -1,0 +1,11 @@
+"""Hector, l'Épouvantail."""
+RECIT = ("""Au Val d'Orsombre, on fabrique les épouvantails le dernier dimanche de mars, avec ce dont personne ne veut plus. Hector a donc reçu le manteau d'un cocher mort endetté, le chapeau d'un huissier, une seule botte et un sac de jute pour la tête. La petite de la ferme lui a cousu un sourire au gros fil orange. Elle avait sept ans, et elle trouvait qu'il avait l'air de s'ennuyer.
+
+Il devait faire peur aux oiseaux. La première semaine, les corbeaux l'ont regardé depuis la haie. La deuxième, l'un d'eux s'est posé sur le chapeau. En mai, il y avait un nid dans son épaule et des œufs dans le nid. Hector n'a pas bougé. On ne bouge pas quand quelqu'un couve.
+
+Puis le blé a noirci par le pied. Les gens sont partis un soir, avec les meubles et la petite sur la charrette. Elle a crié qu'il fallait l'emmener aussi. On lui a répondu qu'un épouvantail, cela se refait. Hector est resté à garder un champ où il n'y avait plus rien à garder, parce que c'était son travail et que personne ne lui avait dit d'arrêter.
+
+La nuit suivante, quelque chose est sorti du bois pour prendre le reste. Cela a traversé le champ jusqu'au piquet, et Hector a tourné la tête. On n'a jamais revu la chose, mais on a suivi ses traces : elles reculent de trois pas, puis elles courent jusqu'à la rivière. Au matin, le piquet était cassé, la fourche de la grange avait disparu, et les corbeaux aussi.
+
+Il marche depuis ce jour-là. Il a gardé un bout du piquet dans le dos, il se tient mieux. Il cherche une charrette et une petite qui doit avoir vingt ans. Quand il est fatigué, il se plante au bord d'un champ et il attend le jour. Les gens du coin dorment très bien ces nuits-là. Ils se plaignent seulement des oiseaux.""",
+	[("Morwenna", "Il héberge ses corneilles sans rien demander. Elle passe le dimanche, pour les œufs, et reste un peu pour lui."), ("Ulrike", "Elle lui a recousu l'épaule, celle du nid, sans réveiller personne. Il n'a pas su dire merci : le fil ne va que dans un sens."), ("Odile", "Elle voulait reprendre son sourire, qu'elle trouvait cousu de travers. Il a mis la main devant."), ("Boniface", "Le moine trinque avec lui à chaque passage. Le verre se vide. Ce sont les corbeaux.")])

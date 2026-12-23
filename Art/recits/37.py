@@ -1,0 +1,11 @@
+"""Vauquelin, l'Artificier Royal."""
+RECIT = ("""Le père de Vauquelin fabriquait des chandelles dans le faubourg. C'est un métier où l'on passe sa vie à empêcher le feu de faire des bêtises. À sept ans, le petit a roulé une mèche dans du papier rose, pour voir. On a retrouvé le toit de l'atelier dans la rue voisine, presque entier. Il y avait eu, d'après les témoins, une étoile magnifique.
+
+Il a été engagé pour le couronnement du vieux roi, et le palais d'été a brûlé. Pour celui de son fils, c'est le palais d'hiver. Pour la reine Aliénor, il a pris toutes les précautions, et l'on a perdu seulement l'aile neuve, le jardin et une partie du fleuve. La cour l'invite encore. Personne ne se rappelle le discours de la reine, mais tout Hautegarde se souvient du bouquet.
+
+Il y a une chose que Vauquelin ne raconte pas. Les trois incendies ont commencé dans les cuisines, par la même porte de service, quelques minutes avant le final. Quelqu'un voulait qu'il y ait du monde à l'intérieur. Trois fois, il n'y a trouvé personne : les marmitons, les gardes et les ministres étaient sur la pelouse, le nez en l'air, à crier « oh ». La première fois, c'était un hasard. Les deux autres, il avait allongé le programme.
+
+Il a gardé la faute pour lui, parce qu'un coupable de belle humeur rassure la foule et endort les gens pressés. Il porte l'uniforme qu'on lui a cousu pour le premier roi, avec les brûlures, et il compte les invités avant d'allumer.
+
+Un quatrième couronnement se prépare. Il a commandé onze tonneaux de poudre et quarante seaux d'eau. À la porte de service, il a posé une fusée d'une nouvelle sorte. Il aimerait beaucoup rencontrer la personne qui l'ouvrira.""",
+	[("Isaure", "Elle a refait trois fois les mêmes vitraux. Elle lui envoie la facture avec un petit mot sur les couleurs, qu'elle trouve en progrès."), ("Regnault", "L'automate a brûlé un peu, au deuxième couronnement. Il soutient que c'était un coup prévu."), ("Hagen", "Il gardait la porte de service, autrefois. Il cherche la même personne, avec d'autres outils."), ("Octave", "Le chat de gouttière connaît le programme des fêtes par coeur, et le toit où il vaut mieux ne pas être.")])

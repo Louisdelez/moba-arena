@@ -1,0 +1,1897 @@
+{
+ "degats": [
+  15,
+  15,
+  15,
+  15,
+  20,
+  20,
+  20,
+  20,
+  30,
+  30,
+  30,
+  30,
+  35,
+  35,
+  35,
+  35,
+  100
+ ],
+ "niveaux": [
+  3,
+  5,
+  7,
+  9,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18
+ ],
+ "dons": [
+  {
+   "or": 600,
+   "broderie": 1
+  },
+  {
+   "or": 900
+  },
+  {
+   "or": 500,
+   "relique": 1
+  },
+  {
+   "or": 2300
+  },
+  {
+   "or": 500,
+   "broderie": 1
+  },
+  {
+   "or": 2000
+  },
+  {
+   "or": 600,
+   "forge": 2,
+   "relances": 1
+  },
+  {
+   "or": 500,
+   "broderie": 1
+  },
+  {
+   "or": 2000
+  },
+  {
+   "or": 600,
+   "forge": 2,
+   "relances": 1
+  },
+  {
+   "or": 500,
+   "broderie": 1
+  },
+  {
+   "or": 2200
+  },
+  {
+   "or": 2200,
+   "forge": 3
+  }
+ ],
+ "prix_forge": 750,
+ "prix_relique": 4000,
+ "relances": 3,
+ "marche": 45,
+ "entree": 4,
+ "feu": 28,
+ "broderies": [
+  {
+   "cle": "aiguille_vive",
+   "nom": "Aiguille vive",
+   "palier": 0,
+   "pour": "physique",
+   "texte": "+20 % de vitesse d’attaque. Chaque troisième attaque pique : 12 à 80 dégâts magiques de plus.",
+   "stats": {
+    "cadence": 0.2
+   },
+   "regles": [
+    {
+     "quand": "touche",
+     "faire": [
+      {
+       "action": "degats",
+       "valeur": 12,
+       "par_niveau": 4,
+       "magie": true
+      }
+     ],
+     "un_sur": 3
+    }
+   ]
+  },
+  {
+   "cle": "fil_de_vie",
+   "nom": "Fil de vie",
+   "palier": 0,
+   "pour": "tous",
+   "texte": "+220 PV. Abattre un champion rend 15 % de vos PV.",
+   "stats": {
+    "pv": 220
+   },
+   "regles": [
+    {
+     "quand": "elimination",
+     "faire": [
+      {
+       "action": "soin",
+       "mes_pv": 0.15
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "cle": "semelles",
+   "nom": "Semelles de liège",
+   "palier": 0,
+   "pour": "tous",
+   "texte": "+7 % de vitesse de déplacement. Les ralentissements perdent un tiers de leur force.",
+   "stats": {
+    "vitesse_part": 0.07,
+    "contre_ralentissement": 0.33
+   }
+  },
+  {
+   "cle": "poche_cousue",
+   "nom": "Poche cousue",
+   "palier": 0,
+   "pour": "tous",
+   "texte": "Vous trouvez 1 000 or dans une doublure.",
+   "or": 1000
+  },
+  {
+   "cle": "ourlet_de_fer",
+   "nom": "Ourlet de fer",
+   "palier": 0,
+   "pour": "defense",
+   "texte": "+18 armure et résistance magique. Un coup reçu tend un bouclier de 40 à 200, au plus toutes les 10 s.",
+   "stats": {
+    "armure": 18,
+    "resistance": 18
+   },
+   "regles": [
+    {
+     "quand": "recu",
+     "faire": [
+      {
+       "action": "bouclier",
+       "valeur": 40,
+       "par_niveau": 9.4,
+       "duree": 4
+      }
+     ],
+     "recharge": 10
+    }
+   ]
+  },
+  {
+   "cle": "epingles",
+   "nom": "Pelote d’épingles",
+   "palier": 0,
+   "pour": "magie",
+   "texte": "Vos sorts plantent des épingles : 24 à 110 dégâts magiques en 3 s.",
+   "regles": [
+    {
+     "quand": "sort_touche",
+     "faire": [
+      {
+       "action": "brulure",
+       "valeur": 24,
+       "par_niveau": 5,
+       "duree": 3,
+       "magie": true
+      }
+     ],
+     "recharge": 1
+    }
+   ],
+   "force": 10
+  },
+  {
+   "cle": "coup_de_de",
+   "nom": "Coup de dé",
+   "palier": 0,
+   "pour": "tous",
+   "texte": "Quatre relances de plus, et 400 or.",
+   "or": 400,
+   "relances": 4
+  },
+  {
+   "cle": "point_de_fuite",
+   "nom": "Point de fuite",
+   "palier": 0,
+   "pour": "tous",
+   "texte": "+10 hâte. Lancer un sort donne 18 % de vitesse pendant 1,5 s.",
+   "stats": {
+    "hate": 10
+   },
+   "regles": [
+    {
+     "quand": "sort",
+     "faire": [
+      {
+       "action": "vitesse",
+       "valeur": 0.18,
+       "duree": 1.5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "cle": "longue_portee",
+   "nom": "Bras long",
+   "palier": 0,
+   "pour": "tous",
+   "texte": "+60 portée d’attaque et 8 % de vitesse d’attaque.",
+   "stats": {
+    "portee": 60,
+    "cadence": 0.08
+   }
+  },
+  {
+   "cle": "fil_rouge",
+   "nom": "Fil rouge",
+   "palier": 0,
+   "pour": "tous",
+   "texte": "Tous vos dégâts vous soignent de 7 %.",
+   "stats": {
+    "soin_sur_degats": 0.07
+   }
+  },
+  {
+   "cle": "gros_sel",
+   "nom": "Gros sel",
+   "palier": 0,
+   "pour": "physique",
+   "texte": "Frapper une cible sous 40 % de ses PV fait 20 à 105 dégâts de plus.",
+   "regles": [
+    {
+     "quand": "touche",
+     "faire": [
+      {
+       "action": "si",
+       "vers": "cible",
+       "test": "pv_sous",
+       "valeur": 0.4,
+       "faire": [
+        {
+         "action": "degats",
+         "valeur": 20,
+         "par_niveau": 5,
+         "magie": false
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "force": 8
+  },
+  {
+   "cle": "bon_voisin",
+   "nom": "Bon voisin",
+   "palier": 0,
+   "pour": "soutien",
+   "texte": "Toutes les 6 s, vous et votre équipier proche êtes soignés de 18 à 95. +12 % de force des soins.",
+   "stats": {
+    "force_des_soins": 0.12
+   },
+   "regles": [
+    {
+     "quand": "chaque",
+     "faire": [
+      {
+       "action": "soin",
+       "vers": "allies",
+       "rayon": 750,
+       "valeur": 18,
+       "par_niveau": 4.5
+      }
+     ],
+     "secondes": 6
+    }
+   ]
+  },
+  {
+   "cle": "ricochet",
+   "nom": "Fil ricoché",
+   "palier": 0,
+   "pour": "distance",
+   "texte": "Une attaque sur quatre rebondit vers deux ennemis proches : 45 % de l’attaque.",
+   "stats": {
+    "cadence": 0.1
+   },
+   "regles": [
+    {
+     "quand": "touche",
+     "faire": [
+      {
+       "action": "projectile",
+       "vers": "ennemis",
+       "suit": true,
+       "nombre": 2,
+       "rayon": 600,
+       "vitesse": 1500,
+       "attaque": 0.45,
+       "magie": false
+      }
+     ],
+     "un_sur": 4
+    }
+   ]
+  },
+  {
+   "cle": "epines",
+   "nom": "Épines de laiton",
+   "palier": 0,
+   "pour": "defense",
+   "texte": "+200 PV. Qui vous blesse reçoit 10 à 60 dégâts magiques, une fois par seconde.",
+   "stats": {
+    "pv": 200
+   },
+   "regles": [
+    {
+     "quand": "recu",
+     "faire": [
+      {
+       "action": "degats",
+       "valeur": 10,
+       "par_niveau": 3,
+       "magie": true
+      }
+     ],
+     "recharge": 1
+    }
+   ]
+  },
+  {
+   "cle": "sursaut",
+   "nom": "Réveil en sursaut",
+   "palier": 0,
+   "pour": "tous",
+   "texte": "Au début de chaque combat : 25 % de vitesse et 35 % de vitesse d’attaque pendant 7 s.",
+   "debut": [
+    {
+     "action": "vitesse",
+     "valeur": 0.25,
+     "duree": 7
+    },
+    {
+     "action": "cadence",
+     "valeur": 0.35,
+     "duree": 7
+    }
+   ]
+  },
+  {
+   "cle": "gourmand",
+   "nom": "Appétit",
+   "palier": 0,
+   "pour": "defense",
+   "texte": "+100 PV, puis 35 PV de plus par champion abattu, sans fin.",
+   "stats": {
+    "pv": 100
+   },
+   "cumul": {
+    "quand": "elimination",
+    "stats": {
+     "pv": 35
+    },
+    "max": 99
+   }
+  },
+  {
+   "cle": "mauvaise_foi",
+   "nom": "Mauvaise foi",
+   "palier": 0,
+   "pour": "tous",
+   "texte": "Chaque manche perdue vous donne 9 de force et 90 PV, pour toujours. Elle compte aussi celles d’avant.",
+   "cumul": {
+    "quand": "defaite",
+    "force": 9,
+    "stats": {
+     "pv": 90
+    },
+    "max": 12,
+    "avant": true
+   }
+  },
+  {
+   "cle": "herboriste",
+   "nom": "Herboriste",
+   "palier": 0,
+   "pour": "tous",
+   "texte": "Les fleurs de rosée vous rendent deux fois plus, et leur effet touche aussi votre équipier. +120 PV.",
+   "stats": {
+    "pv": 120
+   },
+   "fleurs": 2.0
+  },
+  {
+   "cle": "poussiere",
+   "nom": "Main de poussière",
+   "palier": 0,
+   "pour": "tous",
+   "texte": "Au début du combat et à chaque champion abattu, deux rampants se lèvent pour vous pendant 14 s.",
+   "regles": [
+    {
+     "quand": "elimination",
+     "faire": [
+      {
+       "action": "creature",
+       "nom": "rampant",
+       "nombre": 2,
+       "duree": 14
+      }
+     ]
+    }
+   ],
+   "debut": [
+    {
+     "action": "creature",
+     "nom": "rampant",
+     "nombre": 2,
+     "duree": 14
+    }
+   ]
+  },
+  {
+   "cle": "encre",
+   "nom": "Encre noire",
+   "palier": 0,
+   "pour": "tous",
+   "texte": "Vos sorts tachent la cible : 12 armure et résistance magique en moins pendant 4 s, trois fois au plus.",
+   "regles": [
+    {
+     "quand": "sort_touche",
+     "faire": [
+      {
+       "action": "stats",
+       "vers": "cible",
+       "stats": {
+        "armure": -12,
+        "resistance": -12
+       },
+       "duree": 4,
+       "jusqu_a": 3
+      }
+     ],
+     "recharge": 0.5
+    }
+   ],
+   "force": 8
+  },
+  {
+   "cle": "sablier",
+   "nom": "Sablier fêlé",
+   "palier": 0,
+   "pour": "tous",
+   "texte": "Vos sorts d’invocateur reviennent 40 % plus vite. +8 hâte.",
+   "stats": {
+    "hate": 8
+   },
+   "invocateurs": 0.6
+  },
+  {
+   "cle": "aiguisage",
+   "nom": "Pierre à aiguiser",
+   "palier": 0,
+   "pour": "physique",
+   "texte": "+15 attaque et 8 létalité.",
+   "stats": {
+    "attaque": 15,
+    "letalite": 8
+   }
+  },
+  {
+   "cle": "chandelle",
+   "nom": "Chandelle froide",
+   "palier": 0,
+   "pour": "magie",
+   "texte": "+30 puissance et 8 pénétration magique.",
+   "stats": {
+    "puissance": 30,
+    "perce_magie": 8
+   }
+  },
+  {
+   "cle": "bouton",
+   "nom": "Bouton de secours",
+   "palier": 0,
+   "pour": "tous",
+   "texte": "Sous 30 % de vos PV, un bouclier de 80 à 420 se tend. Une fois toutes les 40 s.",
+   "regles": [
+    {
+     "quand": "recu",
+     "faire": [
+      {
+       "action": "si",
+       "vers": "soi",
+       "test": "pv_sous",
+       "valeur": 0.3,
+       "faire": [
+        {
+         "action": "bouclier",
+         "valeur": 80,
+         "par_niveau": 20,
+         "duree": 5
+        }
+       ]
+      }
+     ],
+     "recharge": 0
+    }
+   ],
+   "secours": 40,
+   "niveau": {
+    "pv": 6
+   }
+  },
+  {
+   "cle": "double_couture",
+   "nom": "Double couture",
+   "palier": 1,
+   "pour": "tous",
+   "texte": "Lancer un sort a 30 % de chance de rendre 4 s à sa recharge. +15 hâte.",
+   "stats": {
+    "hate": 15
+   },
+   "regles": [
+    {
+     "quand": "sort",
+     "faire": [
+      {
+       "action": "recharge",
+       "valeur": 4,
+       "numero": 0
+      }
+     ],
+     "numero": 0,
+     "chance": 0.3
+    },
+    {
+     "quand": "sort",
+     "faire": [
+      {
+       "action": "recharge",
+       "valeur": 4,
+       "numero": 1
+      }
+     ],
+     "numero": 1,
+     "chance": 0.3
+    },
+    {
+     "quand": "sort",
+     "faire": [
+      {
+       "action": "recharge",
+       "valeur": 4,
+       "numero": 2
+      }
+     ],
+     "numero": 2,
+     "chance": 0.3
+    }
+   ]
+  },
+  {
+   "cle": "coeur_de_geant",
+   "nom": "Cœur de géant",
+   "palier": 1,
+   "pour": "defense",
+   "texte": "+420 PV et 6 PV par seconde. Vous grandissez de 15 %.",
+   "stats": {
+    "pv": 420,
+    "pv_regen": 6
+   },
+   "taille": 1.15
+  },
+  {
+   "cle": "deux_ombres",
+   "nom": "L’ombre d’à côté",
+   "palier": 1,
+   "pour": "tous",
+   "texte": "Toutes les 14 s en combat, un double de vous-même se bat pendant 7 s.",
+   "regles": [
+    {
+     "quand": "chaque",
+     "faire": [
+      {
+       "action": "si",
+       "vers": "soi",
+       "test": "en_combat",
+       "faire": [
+        {
+         "action": "creature",
+         "nom": "figurant",
+         "nombre": 1,
+         "duree": 7
+        }
+       ]
+      }
+     ],
+     "secondes": 14
+    }
+   ],
+   "force": 8
+  },
+  {
+   "cle": "tisserande",
+   "nom": "Toile tendue",
+   "palier": 1,
+   "pour": "magie",
+   "texte": "Vos sorts laissent une toile sous la cible : elle ralentit de 30 % et fait 14 à 60 dégâts toutes les demi-secondes, 3 s.",
+   "regles": [
+    {
+     "quand": "sort_touche",
+     "faire": [
+      {
+       "action": "zone",
+       "vers": "cible",
+       "rayon": 190,
+       "duree": 3,
+       "periode": 0.5,
+       "faire": [
+        {
+         "action": "degats",
+         "valeur": 14,
+         "par_niveau": 2.7,
+         "magie": true,
+         "ralentit": 0.3,
+         "ralentit_duree": 0.8
+        }
+       ]
+      }
+     ],
+     "recharge": 5
+    }
+   ],
+   "force": 14
+  },
+  {
+   "cle": "eventreur",
+   "nom": "Découd-vite",
+   "palier": 1,
+   "pour": "physique",
+   "texte": "Vos attaques font en plus 3,5 % des PV actuels de la cible.",
+   "stats": {
+    "cadence": 0.12
+   },
+   "pv_actuels": 0.035
+  },
+  {
+   "cle": "dernier_mot",
+   "nom": "Dernier mot",
+   "palier": 1,
+   "pour": "tous",
+   "texte": "Quand vous tombez, vous explosez : 90 à 500 dégâts bruts autour de vous.",
+   "stats": {
+    "pv": 150
+   },
+   "regles": [
+    {
+     "quand": "mort",
+     "faire": [
+      {
+       "action": "effet",
+       "texte": "onde",
+       "rayon": 420,
+       "vers": "soi"
+      },
+      {
+       "action": "degats",
+       "vers": "ennemis",
+       "autour_de_moi": true,
+       "rayon": 420,
+       "valeur": 90,
+       "par_niveau": 24,
+       "brut": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "cle": "main_verte",
+   "nom": "Pas de velours",
+   "palier": 1,
+   "pour": "melee",
+   "texte": "Abattre un champion vous rend invisible 2 s et rend 4 s à tous vos sorts.",
+   "stats": {
+    "attaque": 12,
+    "vitesse_part": 0.04
+   },
+   "regles": [
+    {
+     "quand": "elimination",
+     "faire": [
+      {
+       "action": "invisible",
+       "duree": 2
+      },
+      {
+       "action": "recharge",
+       "valeur": 4
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "cle": "forteresse",
+   "nom": "Drap de pierre",
+   "palier": 1,
+   "pour": "defense",
+   "texte": "Vous subissez 12 % de dégâts en moins. +20 armure et résistance magique.",
+   "stats": {
+    "armure": 20,
+    "resistance": 20
+   },
+   "garde": 0.12
+  },
+  {
+   "cle": "canon_de_soie",
+   "nom": "Trait de soie",
+   "palier": 1,
+   "pour": "distance",
+   "texte": "+100 portée d’attaque. Toucher de loin fait jusqu’à 15 % de dégâts en plus.",
+   "stats": {
+    "portee": 100
+   },
+   "loin": 0.15
+  },
+  {
+   "cle": "marteau",
+   "nom": "Main lourde",
+   "palier": 1,
+   "pour": "melee",
+   "texte": "Toutes les 8 s, votre attaque étourdit 0,8 s et fait 6 % des PV de la cible.",
+   "stats": {
+    "pv": 180
+   },
+   "regles": [
+    {
+     "quand": "touche",
+     "faire": [
+      {
+       "action": "degats",
+       "vers": "cible",
+       "ses_pv": 0.06,
+       "magie": false,
+       "etourdit": 0.8
+      },
+      {
+       "action": "effet",
+       "texte": "onde",
+       "vers": "cible",
+       "rayon": 180
+      }
+     ],
+     "recharge": 8
+    }
+   ]
+  },
+  {
+   "cle": "sang_chaud",
+   "nom": "Sang chaud",
+   "palier": 1,
+   "pour": "physique",
+   "texte": "+15 % de vol de vie. Le soin de trop devient un bouclier.",
+   "stats": {
+    "vol_de_vie": 0.15
+   },
+   "trop_plein": 0.2
+  },
+  {
+   "cle": "volee",
+   "nom": "Volée de plumes",
+   "palier": 1,
+   "pour": "tous",
+   "texte": "Toutes les 7 s, cinq plumes partent vers les ennemis proches : 25 à 130 dégâts chacune.",
+   "regles": [
+    {
+     "quand": "chaque",
+     "faire": [
+      {
+       "action": "projectile",
+       "vers": "ennemis",
+       "suit": true,
+       "nombre": 5,
+       "rayon": 750,
+       "vitesse": 1700,
+       "valeur": 25,
+       "par_niveau": 6,
+       "magie": true
+      }
+     ],
+     "secondes": 7
+    }
+   ],
+   "force": 8
+  },
+  {
+   "cle": "sceau",
+   "nom": "Triple nœud",
+   "palier": 1,
+   "pour": "magie",
+   "texte": "Trois sorts sur la même cible la clouent 1,2 s et font 60 à 300 dégâts magiques.",
+   "regles": [
+    {
+     "quand": "sort_touche",
+     "faire": [
+      {
+       "action": "marque",
+       "vers": "cible",
+       "jusqu_a": 3,
+       "duree": 6,
+       "faire": [
+        {
+         "action": "degats",
+         "vers": "cible",
+         "valeur": 60,
+         "par_niveau": 14,
+         "magie": true,
+         "immobilise": 1.2
+        },
+        {
+         "action": "effet",
+         "texte": "eclat",
+         "vers": "cible"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "force": 14
+  },
+  {
+   "cle": "ame_soeur",
+   "nom": "Âme sœur",
+   "palier": 1,
+   "pour": "soutien",
+   "texte": "Votre équipier et vous partagez les soins : 30 % de ce que l’un reçoit va aussi à l’autre. +20 % de force des soins.",
+   "stats": {
+    "force_des_soins": 0.2,
+    "hate": 10
+   },
+   "partage": 0.3
+  },
+  {
+   "cle": "releveur",
+   "nom": "Fil d’Ariane",
+   "palier": 1,
+   "pour": "tous",
+   "texte": "Vous relevez votre équipier deux fois plus vite, et il revient avec 75 % de ses PV. +200 PV.",
+   "stats": {
+    "pv": 200
+   },
+   "releve": 2.0
+  },
+  {
+   "cle": "bourreau",
+   "nom": "Coupe franche",
+   "palier": 1,
+   "pour": "tous",
+   "texte": "Vos coups achèvent un champion qui passe sous 6 % de ses PV.",
+   "force": 10,
+   "acheve": 0.06
+  },
+  {
+   "cle": "marchand",
+   "nom": "Ami des marchands",
+   "palier": 1,
+   "pour": "tous",
+   "texte": "500 or tout de suite, et chaque don d’or grossit de 30 %.",
+   "or": 500,
+   "dons_or": 0.3
+  },
+  {
+   "cle": "marteleur",
+   "nom": "Cloche fêlée",
+   "palier": 1,
+   "pour": "tous",
+   "texte": "Chaque sort que vous lancez sonne : 20 à 110 dégâts et 25 % de ralentissement autour de vous.",
+   "stats": {
+    "pv": 150
+   },
+   "regles": [
+    {
+     "quand": "sort",
+     "faire": [
+      {
+       "action": "effet",
+       "texte": "onde",
+       "vers": "soi",
+       "rayon": 380
+      },
+      {
+       "action": "degats",
+       "vers": "ennemis",
+       "autour_de_moi": true,
+       "rayon": 380,
+       "valeur": 20,
+       "par_niveau": 5.3,
+       "magie": true,
+       "ralentit": 0.25,
+       "ralentit_duree": 1
+      }
+     ],
+     "recharge": 1.5
+    }
+   ]
+  },
+  {
+   "cle": "chance",
+   "nom": "Trèfle cousu",
+   "palier": 1,
+   "pour": "physique",
+   "texte": "+20 % de chance de critique et 20 % de dégâts critiques.",
+   "stats": {
+    "critique": 0.2,
+    "degats_critiques": 0.2
+   }
+  },
+  {
+   "cle": "grand_froid",
+   "nom": "Grand froid",
+   "palier": 1,
+   "pour": "tous",
+   "texte": "Vos attaques et vos sorts ralentissent de 15 % pendant 1,5 s. Un ennemi ralenti subit 8 % de dégâts en plus.",
+   "regles": [
+    {
+     "quand": "touche",
+     "faire": [
+      {
+       "action": "etat",
+       "vers": "cible",
+       "ralentit": 0.15,
+       "ralentit_duree": 1.5
+      }
+     ]
+    },
+    {
+     "quand": "sort_touche",
+     "faire": [
+      {
+       "action": "etat",
+       "vers": "cible",
+       "ralentit": 0.15,
+       "ralentit_duree": 1.5
+      }
+     ]
+    }
+   ],
+   "ralentis": 0.08,
+   "force": 6
+  },
+  {
+   "cle": "collection",
+   "nom": "Collectionneur",
+   "palier": 1,
+   "pour": "tous",
+   "texte": "Vous recevez deux broderies de lin tirées au sort.",
+   "tirage": [
+    0,
+    0
+   ]
+  },
+  {
+   "cle": "tour_de_garde",
+   "nom": "Tour de garde",
+   "palier": 1,
+   "pour": "soutien",
+   "texte": "Une tourelle vous suit à chaque combat.",
+   "stats": {
+    "pv": 150
+   },
+   "debut": [
+    {
+     "action": "creature",
+     "nom": "tourelle",
+     "nombre": 1,
+     "duree": 120
+    }
+   ]
+  },
+  {
+   "cle": "meche",
+   "nom": "Mèche courte",
+   "palier": 1,
+   "pour": "tous",
+   "texte": "Votre première attaque de chaque combat fait 15 % des PV de la cible et la projette.",
+   "stats": {
+    "vitesse_part": 0.05
+   },
+   "regles": [
+    {
+     "quand": "touche",
+     "faire": [
+      {
+       "action": "degats",
+       "vers": "cible",
+       "ses_pv": 0.15,
+       "magie": false,
+       "projete": 0.6
+      },
+      {
+       "action": "effet",
+       "texte": "onde",
+       "vers": "cible",
+       "rayon": 240
+      }
+     ],
+     "recharge": 500
+    }
+   ]
+  },
+  {
+   "cle": "second_souffle",
+   "nom": "Fil de rechange",
+   "palier": 2,
+   "pour": "tous",
+   "texte": "Une fois par combat, la mort vous oublie : vous vous relevez sur place avec 45 % de vos PV.",
+   "stats": {
+    "pv": 150
+   },
+   "souffle": 0.45
+  },
+  {
+   "cle": "colosse",
+   "nom": "Mille peaux",
+   "palier": 2,
+   "pour": "defense",
+   "texte": "+35 % de PV. Vous grandissez de 30 %.",
+   "taille": 1.3,
+   "pv_part": 0.35
+  },
+  {
+   "cle": "pluie_d_astres",
+   "nom": "Pluie d’astres",
+   "palier": 2,
+   "pour": "magie",
+   "texte": "Chaque sort qui touche fait tomber une étoile : 60 à 320 dégâts magiques autour de la cible, au plus toutes les 1,5 s.",
+   "regles": [
+    {
+     "quand": "sort_touche",
+     "faire": [
+      {
+       "action": "attends",
+       "duree": 0.45,
+       "faire": [
+        {
+         "action": "effet",
+         "texte": "colonne",
+         "vers": "cible",
+         "rayon": 230
+        },
+        {
+         "action": "degats",
+         "vers": "ennemis",
+         "rayon": 230,
+         "valeur": 60,
+         "par_niveau": 15.3,
+         "puissance": 0.2,
+         "magie": true
+        }
+       ]
+      }
+     ],
+     "recharge": 1.5
+    }
+   ],
+   "force": 25
+  },
+  {
+   "cle": "machine_a_coudre",
+   "nom": "Machine infernale",
+   "palier": 2,
+   "pour": "physique",
+   "texte": "+60 % de vitesse d’attaque. Vos attaques font 12 à 60 dégâts magiques de plus.",
+   "stats": {
+    "cadence": 0.6
+   },
+   "regles": [
+    {
+     "quand": "touche",
+     "faire": [
+      {
+       "action": "degats",
+       "vers": "cible",
+       "valeur": 12,
+       "par_niveau": 2.8,
+       "magie": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "cle": "maitre_du_temps",
+   "nom": "Hors du temps",
+   "palier": 2,
+   "pour": "tous",
+   "texte": "+60 hâte. Abattre un champion rend toutes vos recharges, ultime compris.",
+   "stats": {
+    "hate": 60
+   },
+   "regles": [
+    {
+     "quand": "elimination",
+     "faire": [
+      {
+       "action": "recharge",
+       "valeur": 999
+      },
+      {
+       "action": "recharge",
+       "valeur": 999,
+       "numero": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "cle": "geant_de_verre",
+   "nom": "Verre soufflé",
+   "palier": 2,
+   "pour": "tous",
+   "texte": "Vous faites 32 % de dégâts en plus et vous en subissez 18 % de plus.",
+   "degats": 0.32,
+   "garde": -0.18
+  },
+  {
+   "cle": "tornade",
+   "nom": "Œil du cyclone",
+   "palier": 2,
+   "pour": "melee",
+   "texte": "Des lames tournent autour de vous : 22 à 110 dégâts toutes les demi-secondes à qui est tout près.",
+   "stats": {
+    "pv": 250
+   },
+   "regles": [
+    {
+     "quand": "chaque",
+     "faire": [
+      {
+       "action": "degats",
+       "vers": "ennemis",
+       "autour_de_moi": true,
+       "rayon": 270,
+       "valeur": 11,
+       "par_niveau": 2.6,
+       "attaque": 0.05,
+       "puissance": 0.03,
+       "magie": true
+      }
+     ],
+     "secondes": 0.5
+    }
+   ],
+   "lames": 1
+  },
+  {
+   "cle": "marionnettiste",
+   "nom": "Marionnettiste",
+   "palier": 2,
+   "pour": "tous",
+   "texte": "Trois revenants combattent avec vous dès le début de chaque combat.",
+   "force": 12,
+   "debut": [
+    {
+     "action": "creature",
+     "nom": "revenant",
+     "nombre": 3,
+     "duree": 120
+    }
+   ]
+  },
+  {
+   "cle": "duo_parfait",
+   "nom": "Un seul corps",
+   "palier": 2,
+   "pour": "soutien",
+   "texte": "Tant que votre équipier est à moins de 700, vous faites tous deux 14 % de dégâts en plus et en subissez 14 % de moins.",
+   "ensemble": 0.14
+  },
+  {
+   "cle": "chasse",
+   "nom": "Grande chasse",
+   "palier": 2,
+   "pour": "tous",
+   "texte": "Vous voyez toujours vos adversaires. Aller vers eux donne 25 % de vitesse, et votre premier coup après 4 s de calme fait 12 % de leurs PV.",
+   "regles": [
+    {
+     "quand": "touche",
+     "faire": [
+      {
+       "action": "degats",
+       "vers": "cible",
+       "ses_pv": 0.12,
+       "magie": true
+      },
+      {
+       "action": "effet",
+       "texte": "eclat",
+       "vers": "cible"
+      }
+     ],
+     "recharge": 12
+    }
+   ],
+   "traque": 0.25,
+   "force": 10
+  },
+  {
+   "cle": "echo",
+   "nom": "Écho",
+   "palier": 2,
+   "pour": "magie",
+   "texte": "Chaque sort que vous lancez renvoie une onde de votre couleur devant vous : 70 à 340 dégâts magiques.",
+   "regles": [
+    {
+     "quand": "sort",
+     "faire": [
+      {
+       "action": "projectile",
+       "vers": "point",
+       "nombre": 3,
+       "angle": 40,
+       "vitesse": 1500,
+       "portee": 1000,
+       "rayon": 60,
+       "valeur": 35,
+       "par_niveau": 8,
+       "puissance": 0.18,
+       "magie": true,
+       "traverse": true
+      }
+     ],
+     "recharge": 2
+    }
+   ],
+   "force": 20
+  },
+  {
+   "cle": "ombre_portee",
+   "nom": "Marche-mur",
+   "palier": 2,
+   "pour": "tous",
+   "texte": "Votre fuite devient un bond : vous sautez 550 plus loin, et vous êtes intouchable 0,5 s.",
+   "stats": {
+    "vitesse_part": 0.08
+   },
+   "bond": 1
+  },
+  {
+   "cle": "sangsue",
+   "nom": "Festin",
+   "palier": 2,
+   "pour": "tous",
+   "texte": "Tous vos dégâts vous soignent de 18 %. +150 PV.",
+   "stats": {
+    "soin_sur_degats": 0.18,
+    "pv": 150
+   }
+  },
+  {
+   "cle": "tresor",
+   "nom": "Trésor cousu d’or",
+   "palier": 2,
+   "pour": "tous",
+   "texte": "3 500 or tout de suite.",
+   "or": 3500
+  },
+  {
+   "cle": "archiviste",
+   "nom": "Livre des coutures",
+   "palier": 2,
+   "pour": "tous",
+   "texte": "Vous recevez une broderie de soie et une de lin tirées au sort, et trois relances.",
+   "tirage": [
+    1,
+    0
+   ],
+   "relances": 3
+  },
+  {
+   "cle": "lame_sainte",
+   "nom": "Aiguille du monde",
+   "palier": 2,
+   "pour": "physique",
+   "texte": "Vos attaques percent 35 % de l’armure et font 8 % des PV manquants de la cible en dégâts bruts.",
+   "stats": {
+    "perce_armure": 0.35,
+    "attaque": 15
+   },
+   "regles": [
+    {
+     "quand": "touche",
+     "faire": [
+      {
+       "action": "degats",
+       "vers": "cible",
+       "pv_manquants": 0.08,
+       "brut": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "cle": "bouclier_vivant",
+   "nom": "Cloche de verre",
+   "palier": 2,
+   "pour": "defense",
+   "texte": "Toutes les 12 s, une cloche vous entoure : bouclier de 12 % de vos PV pendant 6 s. Quand elle se pose, elle repousse tout le monde.",
+   "stats": {
+    "pv": 200
+   },
+   "regles": [
+    {
+     "quand": "chaque",
+     "faire": [
+      {
+       "action": "bouclier",
+       "mes_pv": 0.12,
+       "duree": 6
+      },
+      {
+       "action": "effet",
+       "texte": "onde",
+       "vers": "soi",
+       "rayon": 330
+      },
+      {
+       "action": "etat",
+       "vers": "ennemis",
+       "autour_de_moi": true,
+       "rayon": 330,
+       "pousse": 260
+      }
+     ],
+     "secondes": 12
+    }
+   ]
+  },
+  {
+   "cle": "pyromane",
+   "nom": "Feu follet",
+   "palier": 2,
+   "pour": "tous",
+   "texte": "Vos dégâts allument la cible : 5 % de ses PV en 4 s. Un ennemi allumé en allume un autre en tombant.",
+   "regles": [
+    {
+     "quand": "sort_touche",
+     "faire": [
+      {
+       "action": "brulure",
+       "vers": "cible",
+       "ses_pv": 0.05,
+       "duree": 4,
+       "magie": true
+      }
+     ],
+     "recharge": 1
+    },
+    {
+     "quand": "touche",
+     "faire": [
+      {
+       "action": "brulure",
+       "vers": "cible",
+       "ses_pv": 0.05,
+       "duree": 4,
+       "magie": true
+      }
+     ],
+     "recharge": 1
+    },
+    {
+     "quand": "elimination",
+     "faire": [
+      {
+       "action": "brulure",
+       "vers": "ennemis",
+       "rayon": 600,
+       "ses_pv": 0.08,
+       "duree": 4,
+       "magie": true
+      }
+     ]
+    }
+   ],
+   "force": 12
+  },
+  {
+   "cle": "transcendance",
+   "nom": "Hors du corps",
+   "palier": 2,
+   "pour": "magie",
+   "texte": "+90 puissance, puis 12 de plus par manche jouée.",
+   "stats": {
+    "puissance": 90
+   },
+   "cumul": {
+    "quand": "manche",
+    "stats": {
+     "puissance": 12
+    },
+    "max": 20
+   }
+  },
+  {
+   "cle": "champion",
+   "nom": "Droit du plus fort",
+   "palier": 2,
+   "pour": "physique",
+   "texte": "+45 attaque, puis 7 de plus par manche jouée.",
+   "stats": {
+    "attaque": 45
+   },
+   "cumul": {
+    "quand": "manche",
+    "stats": {
+     "attaque": 7
+    },
+    "max": 20
+   }
+  },
+  {
+   "cle": "r_epee",
+   "nom": "Ciseaux de la Tisseuse",
+   "palier": 3,
+   "pour": "physique",
+   "texte": "+75 attaque, 20 % de vol de vie. Vos critiques font 25 % de dégâts de plus.",
+   "stats": {
+    "attaque": 75,
+    "vol_de_vie": 0.2,
+    "degats_critiques": 0.25
+   }
+  },
+  {
+   "cle": "r_arc",
+   "nom": "Cent-Coups",
+   "palier": 3,
+   "pour": "distance",
+   "texte": "+55 attaque, 45 % de vitesse d’attaque. Une attaque sur trois part en éventail.",
+   "stats": {
+    "attaque": 55,
+    "cadence": 0.45
+   },
+   "regles": [
+    {
+     "quand": "touche",
+     "faire": [
+      {
+       "action": "projectile",
+       "vers": "ennemis",
+       "suit": true,
+       "nombre": 3,
+       "rayon": 650,
+       "vitesse": 1700,
+       "attaque": 0.5,
+       "magie": false
+      }
+     ],
+     "un_sur": 3
+    }
+   ]
+  },
+  {
+   "cle": "r_baton",
+   "nom": "Bâton des Neuf Soleils",
+   "palier": 3,
+   "pour": "magie",
+   "texte": "+150 puissance, 20 hâte, 15 pénétration magique.",
+   "stats": {
+    "puissance": 150,
+    "hate": 20,
+    "perce_magie": 15
+   }
+  },
+  {
+   "cle": "r_plastron",
+   "nom": "Peau du Colosse",
+   "palier": 3,
+   "pour": "defense",
+   "texte": "+900 PV, 40 armure, 40 résistance magique.",
+   "stats": {
+    "pv": 900,
+    "armure": 40,
+    "resistance": 40
+   }
+  },
+  {
+   "cle": "r_masque",
+   "nom": "Masque du Vide",
+   "palier": 3,
+   "pour": "magie",
+   "texte": "+95 puissance, 40 % de pénétration magique. Vos sorts brûlent 3 % des PV en 3 s.",
+   "stats": {
+    "puissance": 95,
+    "perce_magie_part": 0.4
+   },
+   "regles": [
+    {
+     "quand": "sort_touche",
+     "faire": [
+      {
+       "action": "brulure",
+       "vers": "cible",
+       "ses_pv": 0.03,
+       "duree": 3,
+       "magie": true
+      }
+     ],
+     "recharge": 1
+    }
+   ]
+  },
+  {
+   "cle": "r_dague",
+   "nom": "Dague d’Avant-Minuit",
+   "palier": 3,
+   "pour": "melee",
+   "texte": "+65 attaque, 25 létalité, 6 % de vitesse. Abattre un champion rend 25 % de vos PV.",
+   "stats": {
+    "attaque": 65,
+    "letalite": 25,
+    "vitesse_part": 0.06
+   },
+   "regles": [
+    {
+     "quand": "elimination",
+     "faire": [
+      {
+       "action": "soin",
+       "mes_pv": 0.25
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "cle": "r_calice",
+   "nom": "Calice des Vœux",
+   "palier": 3,
+   "pour": "soutien",
+   "texte": "+80 puissance, 400 PV, 35 % de force des soins. Toutes les 9 s, un bouclier de 90 à 400 pour vous et votre équipier.",
+   "stats": {
+    "puissance": 80,
+    "pv": 400,
+    "force_des_soins": 0.35
+   },
+   "regles": [
+    {
+     "quand": "chaque",
+     "faire": [
+      {
+       "action": "bouclier",
+       "vers": "allies",
+       "rayon": 800,
+       "valeur": 90,
+       "par_niveau": 18,
+       "duree": 4
+      }
+     ],
+     "secondes": 9
+    }
+   ]
+  },
+  {
+   "cle": "r_hache",
+   "nom": "Hache des Deux Rives",
+   "palier": 3,
+   "pour": "melee",
+   "texte": "+60 attaque, 500 PV. Vos attaques touchent aussi autour de la cible.",
+   "stats": {
+    "attaque": 60,
+    "pv": 500
+   },
+   "regles": [
+    {
+     "quand": "touche",
+     "faire": [
+      {
+       "action": "degats",
+       "vers": "ennemis",
+       "rayon": 280,
+       "attaque": 0.4,
+       "magie": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "cle": "r_miroir",
+   "nom": "Miroir de Poche",
+   "palier": 3,
+   "pour": "tous",
+   "texte": "+400 PV, 25 hâte. Le premier sort de chaque combat qui vous touche ne vous blesse pas.",
+   "stats": {
+    "pv": 400,
+    "hate": 25
+   },
+   "voile": 1,
+   "force": 20
+  },
+  {
+   "cle": "r_bottes",
+   "nom": "Bottes de Sept Lieues",
+   "palier": 3,
+   "pour": "tous",
+   "texte": "+22 % de vitesse, 350 PV, 30 % de ténacité. Vos ruées et vos sauts rendent 6 % de vos PV.",
+   "stats": {
+    "vitesse_part": 0.22,
+    "pv": 350,
+    "tenacite": 0.3
+   },
+   "force": 20
+  },
+  {
+   "cle": "r_lanterne",
+   "nom": "Lanterne du Passeur",
+   "palier": 3,
+   "pour": "tous",
+   "texte": "+500 PV. Votre équipier revient seul 5 s après être tombé, une fois par combat.",
+   "stats": {
+    "pv": 500
+   },
+   "passeur": 5,
+   "force": 22
+  },
+  {
+   "cle": "r_couronne",
+   "nom": "Couronne de Fils",
+   "palier": 3,
+   "pour": "tous",
+   "texte": "Tous vos dons de stats sont grandis de 25 % : objets, broderies et forge.",
+   "stats_part": 0.25
+  }
+ ],
+ "forge": [
+  {
+   "cle": "f_attaque",
+   "nom": "Limaille",
+   "stat": "attaque",
+   "valeurs": [
+    12,
+    20,
+    34
+   ],
+   "pour": "physique"
+  },
+  {
+   "cle": "f_puissance",
+   "nom": "Poudre de lune",
+   "stat": "puissance",
+   "valeurs": [
+    20,
+    34,
+    58
+   ],
+   "pour": "magie"
+  },
+  {
+   "cle": "f_pv",
+   "nom": "Cuir bouilli",
+   "stat": "pv",
+   "valeurs": [
+    160,
+    270,
+    460
+   ],
+   "pour": "tous"
+  },
+  {
+   "cle": "f_armure",
+   "nom": "Maille",
+   "stat": "armure",
+   "valeurs": [
+    14,
+    24,
+    40
+   ],
+   "pour": "tous"
+  },
+  {
+   "cle": "f_resistance",
+   "nom": "Doublure d’ombre",
+   "stat": "resistance",
+   "valeurs": [
+    14,
+    24,
+    40
+   ],
+   "pour": "tous"
+  },
+  {
+   "cle": "f_cadence",
+   "nom": "Ressort",
+   "stat": "cadence",
+   "valeurs": [
+    0.14,
+    0.24,
+    0.4
+   ],
+   "pour": "physique"
+  },
+  {
+   "cle": "f_hate",
+   "nom": "Engrenage",
+   "stat": "hate",
+   "valeurs": [
+    10,
+    17,
+    28
+   ],
+   "pour": "tous"
+  },
+  {
+   "cle": "f_vitesse",
+   "nom": "Plume",
+   "stat": "vitesse_part",
+   "valeurs": [
+    0.03,
+    0.05,
+    0.085
+   ],
+   "pour": "tous"
+  },
+  {
+   "cle": "f_critique",
+   "nom": "Œil de verre",
+   "stat": "critique",
+   "valeurs": [
+    0.1,
+    0.17,
+    0.28
+   ],
+   "pour": "physique"
+  },
+  {
+   "cle": "f_soin",
+   "nom": "Goutte de sève",
+   "stat": "soin_sur_degats",
+   "valeurs": [
+    0.04,
+    0.065,
+    0.11
+   ],
+   "pour": "tous"
+  },
+  {
+   "cle": "f_perce",
+   "nom": "Poinçon",
+   "stat": "perce",
+   "valeurs": [
+    0.08,
+    0.13,
+    0.22
+   ],
+   "pour": "tous"
+  },
+  {
+   "cle": "f_tenacite",
+   "nom": "Racine",
+   "stat": "tenacite",
+   "valeurs": [
+    0.08,
+    0.14,
+    0.24
+   ],
+   "pour": "defense"
+  }
+ ],
+ "decrets": [
+  {
+   "cle": "d_feu",
+   "nom": "La Lice brûle",
+   "texte": "Le feu se referme deux fois plus tôt.",
+   "feu": 0.5
+  },
+  {
+   "cle": "d_fleurs",
+   "nom": "Jardin sauvage",
+   "texte": "Trois fois plus de fleurs et de cardons, et ils repoussent en 10 s.",
+   "fleurs": 3
+  },
+  {
+   "cle": "d_or",
+   "nom": "Pluie d’or",
+   "texte": "Chaque manche donne 500 or de plus à tout le monde.",
+   "or": 500
+  },
+  {
+   "cle": "d_geants",
+   "nom": "Bal des géants",
+   "texte": "Tout le monde a 25 % de PV en plus et grandit de 20 %.",
+   "taille": 1.2,
+   "pv_part": 0.25
+  },
+  {
+   "cle": "d_vite",
+   "nom": "Fièvre",
+   "texte": "Les sorts se rechargent 40 % plus vite.",
+   "hate": 65
+  },
+  {
+   "cle": "d_lin",
+   "nom": "Mercerie",
+   "texte": "Chacun reçoit une broderie de lin tout de suite, puis une autre dans quatre manches.",
+   "dons": 1
+  },
+  {
+   "cle": "d_noir",
+   "nom": "Nuit noire",
+   "texte": "On ne voit que tout près de soi.",
+   "nuit": 1
+  },
+  {
+   "cle": "d_lien",
+   "nom": "Attachés",
+   "texte": "Un fil relie les deux équipiers : proches, ils vont 15 % plus vite ; loin, ils ralentissent.",
+   "lien": 1
+  },
+  {
+   "cle": "d_sang",
+   "nom": "Coups de foudre",
+   "texte": "La foudre tombe toutes les 5 s près de chaque combattant.",
+   "foudre": 1
+  }
+ ],
+ "terrains": [
+  {
+   "cle": "cloitre",
+   "nom": "Le Cloître moussu"
+  },
+  {
+   "cle": "givre",
+   "nom": "La Cour de givre"
+  },
+  {
+   "cle": "piliers",
+   "nom": "Les Piliers d’Ocre"
+  },
+  {
+   "cle": "lotus",
+   "nom": "L’Étang aux lotus"
+  },
+  {
+   "cle": "forge",
+   "nom": "La Forge froide"
+  },
+  {
+   "cle": "theatre",
+   "nom": "Le Théâtre effiloché"
+  },
+  {
+   "cle": "menhirs",
+   "nom": "La Lande aux menhirs"
+  },
+  {
+   "cle": "moisson",
+   "nom": "Le Champ des serments"
+  }
+ ]
+}

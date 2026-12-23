@@ -1,0 +1,1512 @@
+{
+ "armes": [
+  {
+   "cle": "a_couteaux",
+   "nom": "Couteaux de lancer",
+   "geste": "tir",
+   "texte": "Une volée de couteaux vers l’ennemi le plus proche.",
+   "evo": "e_couteaux",
+   "passif": "p_nombre",
+   "degats": [
+    18,
+    26,
+    34,
+    42,
+    52
+   ],
+   "recharge": [
+    1.0,
+    0.95,
+    0.9,
+    0.85,
+    0.8
+   ],
+   "nombre": [
+    2,
+    2,
+    3,
+    3,
+    4
+   ],
+   "rayon": [
+    34,
+    34,
+    34,
+    34,
+    34
+   ],
+   "vitesse": 1600,
+   "portee": 1100
+  },
+  {
+   "cle": "a_meules",
+   "nom": "Meules errantes",
+   "geste": "orbite",
+   "texte": "Des meules tournent autour de vous et broient ce qu’elles touchent.",
+   "evo": "e_meules",
+   "passif": "p_zone",
+   "degats": [
+    22,
+    32,
+    42,
+    54,
+    68
+   ],
+   "recharge": [
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5
+   ],
+   "nombre": [
+    2,
+    3,
+    3,
+    4,
+    5
+   ],
+   "rayon": [
+    75,
+    80,
+    85,
+    92,
+    100
+   ],
+   "orbite": [
+    300,
+    310,
+    320,
+    330,
+    340
+   ]
+  },
+  {
+   "cle": "a_eclair",
+   "nom": "Aiguille d’orage",
+   "geste": "foudre",
+   "texte": "La foudre tombe sur des ennemis au hasard.",
+   "evo": "e_eclair",
+   "passif": "p_hate",
+   "degats": [
+    45,
+    62,
+    80,
+    100,
+    125
+   ],
+   "recharge": [
+    2.2,
+    2.0,
+    1.8,
+    1.6,
+    1.4
+   ],
+   "nombre": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "rayon": [
+    130,
+    135,
+    140,
+    150,
+    160
+   ],
+   "portee": 1400
+  },
+  {
+   "cle": "a_braises",
+   "nom": "Semelles de braise",
+   "geste": "trace",
+   "texte": "Vos pas laissent un chemin de braises.",
+   "evo": "e_braises",
+   "passif": "p_vitesse",
+   "degats": [
+    12,
+    17,
+    23,
+    30,
+    38
+   ],
+   "recharge": [
+    0.45,
+    0.45,
+    0.45,
+    0.45,
+    0.45
+   ],
+   "nombre": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "rayon": [
+    95,
+    105,
+    115,
+    125,
+    140
+   ],
+   "duree": [
+    2.4,
+    2.7,
+    3.0,
+    3.3,
+    3.8
+   ]
+  },
+  {
+   "cle": "a_lune",
+   "nom": "Croissants de lune",
+   "geste": "retour",
+   "texte": "Deux croissants partent, puis reviennent à travers la foule.",
+   "evo": "e_lune",
+   "passif": "p_critique",
+   "degats": [
+    26,
+    36,
+    48,
+    60,
+    76
+   ],
+   "recharge": [
+    1.9,
+    1.8,
+    1.7,
+    1.6,
+    1.45
+   ],
+   "nombre": [
+    1,
+    2,
+    2,
+    3,
+    3
+   ],
+   "rayon": [
+    70,
+    75,
+    80,
+    88,
+    96
+   ],
+   "vitesse": 1150,
+   "portee": 780
+  },
+  {
+   "cle": "a_ronces",
+   "nom": "Ronces affamées",
+   "geste": "zone",
+   "texte": "Des ronces sortent du sol sous les ennemis et les retiennent.",
+   "evo": "e_ronces",
+   "passif": "p_duree",
+   "degats": [
+    14,
+    19,
+    25,
+    32,
+    40
+   ],
+   "recharge": [
+    4.2,
+    4.0,
+    3.8,
+    3.5,
+    3.2
+   ],
+   "nombre": [
+    1,
+    1,
+    2,
+    2,
+    3
+   ],
+   "rayon": [
+    190,
+    205,
+    220,
+    235,
+    255
+   ],
+   "duree": [
+    3.0,
+    3.2,
+    3.5,
+    3.8,
+    4.2
+   ],
+   "ralentit": 0.45,
+   "portee": 900
+  },
+  {
+   "cle": "a_essaim",
+   "nom": "Essaim de fil",
+   "geste": "suiveurs",
+   "texte": "Des papillons de fil cherchent leur proie.",
+   "evo": "e_essaim",
+   "passif": "p_nombre",
+   "degats": [
+    20,
+    28,
+    37,
+    47,
+    60
+   ],
+   "recharge": [
+    1.7,
+    1.6,
+    1.5,
+    1.35,
+    1.2
+   ],
+   "nombre": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "rayon": [
+    40,
+    40,
+    40,
+    40,
+    40
+   ],
+   "vitesse": 850,
+   "portee": 1300
+  },
+  {
+   "cle": "a_onde",
+   "nom": "Cloche de bronze",
+   "geste": "onde",
+   "texte": "Une onde part de vous et repousse tout.",
+   "evo": "e_onde",
+   "passif": "p_zone",
+   "degats": [
+    32,
+    44,
+    58,
+    74,
+    95
+   ],
+   "recharge": [
+    3.0,
+    2.85,
+    2.7,
+    2.5,
+    2.25
+   ],
+   "nombre": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "rayon": [
+    330,
+    360,
+    390,
+    425,
+    470
+   ],
+   "pousse": 160
+  },
+  {
+   "cle": "a_lance",
+   "nom": "Lances de givre",
+   "geste": "traverse",
+   "texte": "Des lances percent toute une rangée.",
+   "evo": "e_lance",
+   "passif": "p_attaque",
+   "degats": [
+    34,
+    47,
+    62,
+    78,
+    98
+   ],
+   "recharge": [
+    1.6,
+    1.5,
+    1.4,
+    1.3,
+    1.15
+   ],
+   "nombre": [
+    1,
+    1,
+    2,
+    2,
+    3
+   ],
+   "rayon": [
+    55,
+    58,
+    62,
+    66,
+    72
+   ],
+   "vitesse": 1900,
+   "portee": 1300
+  },
+  {
+   "cle": "a_bombe",
+   "nom": "Pots à feu",
+   "geste": "bombe",
+   "texte": "Des pots éclatent au milieu de la foule.",
+   "evo": "e_bombe",
+   "passif": "p_zone",
+   "degats": [
+    48,
+    66,
+    86,
+    108,
+    138
+   ],
+   "recharge": [
+    2.6,
+    2.45,
+    2.3,
+    2.1,
+    1.9
+   ],
+   "nombre": [
+    1,
+    2,
+    2,
+    3,
+    3
+   ],
+   "rayon": [
+    190,
+    200,
+    215,
+    230,
+    250
+   ],
+   "portee": 850
+  },
+  {
+   "cle": "a_tourelle",
+   "nom": "Automate de garde",
+   "geste": "tourelle",
+   "texte": "Un petit automate se pose et tire tout autour.",
+   "evo": "e_tourelle",
+   "passif": "p_duree",
+   "degats": [
+    15,
+    21,
+    28,
+    36,
+    46
+   ],
+   "recharge": [
+    9,
+    8.6,
+    8.2,
+    7.6,
+    7.0
+   ],
+   "nombre": [
+    1,
+    1,
+    2,
+    2,
+    3
+   ],
+   "rayon": [
+    34,
+    34,
+    34,
+    34,
+    34
+   ],
+   "duree": [
+    6,
+    6.5,
+    7,
+    7.5,
+    8.5
+   ],
+   "cadence": 0.4,
+   "portee": 800
+  },
+  {
+   "cle": "a_faux",
+   "nom": "Grande faux",
+   "geste": "arc",
+   "texte": "Une faux balaie devant vous.",
+   "evo": "e_faux",
+   "passif": "p_attaque",
+   "degats": [
+    42,
+    58,
+    76,
+    96,
+    122
+   ],
+   "recharge": [
+    1.5,
+    1.45,
+    1.35,
+    1.25,
+    1.1
+   ],
+   "nombre": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "rayon": [
+    330,
+    345,
+    360,
+    380,
+    405
+   ],
+   "angle": 150
+  },
+  {
+   "cle": "a_encre",
+   "nom": "Puits d’encre",
+   "geste": "aspire",
+   "texte": "Une flaque d’encre attire la foule, puis éclate.",
+   "evo": "e_encre",
+   "passif": "p_pv",
+   "degats": [
+    55,
+    75,
+    98,
+    124,
+    158
+   ],
+   "recharge": [
+    6.0,
+    5.7,
+    5.4,
+    5.0,
+    4.5
+   ],
+   "nombre": [
+    1,
+    1,
+    1,
+    2,
+    2
+   ],
+   "rayon": [
+    240,
+    255,
+    270,
+    290,
+    320
+   ],
+   "duree": [
+    1.6,
+    1.6,
+    1.6,
+    1.6,
+    1.6
+   ],
+   "portee": 750
+  },
+  {
+   "cle": "a_garde",
+   "nom": "Voile d’épines",
+   "geste": "aura",
+   "texte": "Une aura blesse tout ce qui vous approche.",
+   "evo": "e_garde",
+   "passif": "p_armure",
+   "degats": [
+    11,
+    15,
+    20,
+    26,
+    33
+   ],
+   "recharge": [
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5
+   ],
+   "nombre": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "rayon": [
+    230,
+    250,
+    270,
+    292,
+    320
+   ]
+  },
+  {
+   "cle": "a_rayon",
+   "nom": "Prisme d’aube",
+   "geste": "rayon",
+   "texte": "Un rayon balaie la foule sans s’arrêter.",
+   "evo": "e_rayon",
+   "passif": "p_degats",
+   "degats": [
+    16,
+    22,
+    29,
+    37,
+    47
+   ],
+   "recharge": [
+    4.5,
+    4.3,
+    4.1,
+    3.8,
+    3.4
+   ],
+   "nombre": [
+    1,
+    1,
+    1,
+    2,
+    2
+   ],
+   "rayon": [
+    60,
+    65,
+    70,
+    76,
+    84
+   ],
+   "duree": [
+    1.8,
+    1.9,
+    2.0,
+    2.2,
+    2.5
+   ],
+   "portee": 900
+  },
+  {
+   "cle": "a_corbeaux",
+   "nom": "Corbeaux",
+   "geste": "ronde",
+   "texte": "Des corbeaux fondent sur les plus blessés.",
+   "evo": "e_corbeaux",
+   "passif": "p_regen",
+   "degats": [
+    30,
+    41,
+    54,
+    68,
+    86
+   ],
+   "recharge": [
+    2.4,
+    2.25,
+    2.1,
+    1.95,
+    1.75
+   ],
+   "nombre": [
+    2,
+    2,
+    3,
+    4,
+    5
+   ],
+   "rayon": [
+    80,
+    84,
+    88,
+    94,
+    100
+   ],
+   "portee": 1200
+  },
+  {
+   "cle": "s_combattant",
+   "nom": "Taille large",
+   "geste": "arc",
+   "texte": "Une large taille devant vous, à votre couleur.",
+   "evo": "v_combattant",
+   "passif": "p_attaque",
+   "degats": [
+    38,
+    52,
+    68,
+    86,
+    110
+   ],
+   "recharge": [
+    1.1,
+    1.05,
+    1.0,
+    0.92,
+    0.82
+   ],
+   "nombre": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "rayon": [
+    290,
+    305,
+    320,
+    338,
+    360
+   ],
+   "angle": 130
+  },
+  {
+   "cle": "s_tireur",
+   "nom": "Tir de barrage",
+   "geste": "tir",
+   "texte": "Une rafale droit devant.",
+   "evo": "v_tireur",
+   "passif": "p_hate",
+   "degats": [
+    20,
+    28,
+    36,
+    46,
+    58
+   ],
+   "recharge": [
+    0.75,
+    0.72,
+    0.68,
+    0.62,
+    0.55
+   ],
+   "nombre": [
+    1,
+    2,
+    2,
+    3,
+    3
+   ],
+   "rayon": [
+    36,
+    36,
+    36,
+    36,
+    36
+   ],
+   "vitesse": 1900,
+   "portee": 1200
+  },
+  {
+   "cle": "s_mage",
+   "nom": "Trait d’école",
+   "geste": "traverse",
+   "texte": "Un trait de magie qui traverse la foule.",
+   "evo": "v_mage",
+   "passif": "p_degats",
+   "degats": [
+    34,
+    47,
+    61,
+    78,
+    100
+   ],
+   "recharge": [
+    1.25,
+    1.2,
+    1.12,
+    1.03,
+    0.92
+   ],
+   "nombre": [
+    1,
+    1,
+    2,
+    2,
+    3
+   ],
+   "rayon": [
+    58,
+    62,
+    66,
+    72,
+    80
+   ],
+   "vitesse": 1500,
+   "portee": 1150
+  },
+  {
+   "cle": "s_assassin",
+   "nom": "Éventail de lames",
+   "geste": "eventail",
+   "texte": "Des lames courtes partent en éventail.",
+   "evo": "v_assassin",
+   "passif": "p_critique",
+   "degats": [
+    21,
+    29,
+    38,
+    48,
+    62
+   ],
+   "recharge": [
+    1.0,
+    0.95,
+    0.9,
+    0.83,
+    0.74
+   ],
+   "nombre": [
+    4,
+    5,
+    5,
+    6,
+    7
+   ],
+   "rayon": [
+    32,
+    32,
+    32,
+    32,
+    32
+   ],
+   "vitesse": 1700,
+   "portee": 620,
+   "angle": 70
+  },
+  {
+   "cle": "s_tank",
+   "nom": "Pas de charge",
+   "geste": "onde",
+   "texte": "Chaque pas lourd fait trembler le sol autour de vous.",
+   "evo": "v_tank",
+   "passif": "p_pv",
+   "degats": [
+    30,
+    41,
+    54,
+    69,
+    88
+   ],
+   "recharge": [
+    1.7,
+    1.62,
+    1.52,
+    1.4,
+    1.25
+   ],
+   "nombre": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "rayon": [
+    270,
+    290,
+    310,
+    335,
+    365
+   ],
+   "pousse": 60
+  },
+  {
+   "cle": "s_soutien",
+   "nom": "Lucioles gardiennes",
+   "geste": "suiveurs",
+   "texte": "Des lucioles frappent, et rendent un peu de vie.",
+   "evo": "v_soutien",
+   "passif": "p_regen",
+   "degats": [
+    17,
+    24,
+    32,
+    41,
+    52
+   ],
+   "recharge": [
+    1.15,
+    1.1,
+    1.03,
+    0.95,
+    0.85
+   ],
+   "nombre": [
+    2,
+    2,
+    3,
+    3,
+    4
+   ],
+   "rayon": [
+    40,
+    40,
+    40,
+    40,
+    40
+   ],
+   "vitesse": 1000,
+   "portee": 1100,
+   "vie": 0.25
+  }
+ ],
+ "evolutions": [
+  {
+   "cle": "e_couteaux",
+   "de": "a_couteaux",
+   "nom": "Mille lames",
+   "texte": "Les couteaux partent sans arrêt et percent.",
+   "degats": 60,
+   "recharge": 0.16,
+   "nombre": 2,
+   "perce": true
+  },
+  {
+   "cle": "e_meules",
+   "de": "a_meules",
+   "nom": "Moulin du bout du monde",
+   "texte": "Sept meules géantes, qui tournent sans fin.",
+   "degats": 95,
+   "recharge": 0.4,
+   "nombre": 7,
+   "rayon": 125,
+   "orbite": 390
+  },
+  {
+   "cle": "e_eclair",
+   "de": "a_eclair",
+   "nom": "Colère du ciel",
+   "texte": "Chaque éclair saute sur trois ennemis.",
+   "degats": 150,
+   "recharge": 0.8,
+   "nombre": 7,
+   "rayon": 180,
+   "chaine": 3
+  },
+  {
+   "cle": "e_braises",
+   "de": "a_braises",
+   "nom": "Route des volcans",
+   "texte": "Vos pas s’ouvrent, et la lave éclate derrière vous.",
+   "degats": 62,
+   "recharge": 0.35,
+   "rayon": 185,
+   "duree": 5.5,
+   "eclate": true
+  },
+  {
+   "cle": "e_lune",
+   "de": "a_lune",
+   "nom": "Marée de lunes",
+   "texte": "Six croissants qui grandissent en revenant.",
+   "degats": 100,
+   "recharge": 1.2,
+   "nombre": 6,
+   "rayon": 125,
+   "portee": 920
+  },
+  {
+   "cle": "e_ronces",
+   "de": "a_ronces",
+   "nom": "Forêt carnivore",
+   "texte": "Les ronces couvrent le champ, et rendent de la vie.",
+   "degats": 58,
+   "recharge": 2.4,
+   "nombre": 5,
+   "rayon": 290,
+   "duree": 5,
+   "ralentit": 0.6,
+   "vie": 0.4
+  },
+  {
+   "cle": "e_essaim",
+   "de": "a_essaim",
+   "nom": "Nuage de soie",
+   "texte": "Une nuée de papillons qui éclatent en touchant.",
+   "degats": 72,
+   "recharge": 0.55,
+   "nombre": 6,
+   "rayon": 120,
+   "eclate": true
+  },
+  {
+   "cle": "e_onde",
+   "de": "a_onde",
+   "nom": "Bourdon des morts",
+   "texte": "Trois ondes de suite ; elles étourdissent.",
+   "degats": 120,
+   "recharge": 1.9,
+   "nombre": 3,
+   "rayon": 560,
+   "etourdit": 0.6
+  },
+  {
+   "cle": "e_lance",
+   "de": "a_lance",
+   "nom": "Hiver debout",
+   "texte": "Les lances gèlent ce qu’elles traversent, et se brisent en éclats.",
+   "degats": 130,
+   "recharge": 0.75,
+   "nombre": 4,
+   "rayon": 85,
+   "etourdit": 0.5,
+   "eclate": true
+  },
+  {
+   "cle": "e_bombe",
+   "de": "a_bombe",
+   "nom": "Comète domestique",
+   "texte": "Des comètes tombent partout.",
+   "degats": 190,
+   "recharge": 1.0,
+   "nombre": 4,
+   "rayon": 300
+  },
+  {
+   "cle": "e_tourelle",
+   "de": "a_tourelle",
+   "nom": "Régiment de laiton",
+   "texte": "Quatre automates, qui tirent deux fois plus vite.",
+   "degats": 58,
+   "recharge": 5.5,
+   "nombre": 4,
+   "duree": 11,
+   "cadence": 0.18
+  },
+  {
+   "cle": "e_faux",
+   "de": "a_faux",
+   "nom": "Moissonneuse",
+   "texte": "La faux fait un tour complet et rend de la vie.",
+   "degats": 165,
+   "recharge": 0.85,
+   "rayon": 470,
+   "angle": 360,
+   "vie": 0.6
+  },
+  {
+   "cle": "e_encre",
+   "de": "a_encre",
+   "nom": "Page blanche",
+   "texte": "L’encre avale tout l’écran, puis efface.",
+   "degats": 230,
+   "recharge": 3.4,
+   "nombre": 3,
+   "rayon": 430,
+   "duree": 1.8
+  },
+  {
+   "cle": "e_garde",
+   "de": "a_garde",
+   "nom": "Couronne d’orage",
+   "texte": "L’aura double et freine tout ce qui entre.",
+   "degats": 56,
+   "recharge": 0.4,
+   "rayon": 470,
+   "ralentit": 0.35
+  },
+  {
+   "cle": "e_rayon",
+   "de": "a_rayon",
+   "nom": "Aube totale",
+   "texte": "Quatre rayons qui ne s’éteignent jamais.",
+   "degats": 62,
+   "recharge": 2.6,
+   "nombre": 4,
+   "rayon": 95,
+   "duree": 2.6,
+   "portee": 1100
+  },
+  {
+   "cle": "e_corbeaux",
+   "de": "a_corbeaux",
+   "nom": "Parlement noir",
+   "texte": "Dix corbeaux, et chaque proie abattue en appelle un autre.",
+   "degats": 115,
+   "recharge": 1.3,
+   "nombre": 10,
+   "rayon": 120
+  },
+  {
+   "cle": "v_combattant",
+   "de": "s_combattant",
+   "nom": "Danse des lames",
+   "texte": "La taille fait le tour, deux fois.",
+   "degats": 140,
+   "recharge": 0.62,
+   "nombre": 2,
+   "rayon": 430,
+   "angle": 360
+  },
+  {
+   "cle": "v_tireur",
+   "de": "s_tireur",
+   "nom": "Pluie de plomb",
+   "texte": "Sept traits percent sans arrêt.",
+   "degats": 62,
+   "recharge": 0.28,
+   "nombre": 5,
+   "perce": true
+  },
+  {
+   "cle": "v_mage",
+   "de": "s_mage",
+   "nom": "Œuvre complète",
+   "texte": "Des traits énormes, dans tous les sens.",
+   "degats": 135,
+   "recharge": 0.7,
+   "nombre": 6,
+   "rayon": 120,
+   "rond": true
+  },
+  {
+   "cle": "v_assassin",
+   "de": "s_assassin",
+   "nom": "Minuit partout",
+   "texte": "Les lames partent en cercle et reviennent.",
+   "degats": 74,
+   "recharge": 0.62,
+   "nombre": 14,
+   "angle": 360,
+   "perce": true
+  },
+  {
+   "cle": "v_tank",
+   "de": "s_tank",
+   "nom": "Tremblement",
+   "texte": "Le sol se soulève loin autour de vous, et la foule vacille.",
+   "degats": 125,
+   "recharge": 0.95,
+   "nombre": 2,
+   "rayon": 520,
+   "etourdit": 0.4
+  },
+  {
+   "cle": "v_soutien",
+   "de": "s_soutien",
+   "nom": "Voie lactée",
+   "texte": "Des étoiles sans nombre, qui soignent toute l’équipe.",
+   "degats": 60,
+   "recharge": 0.42,
+   "nombre": 5,
+   "vie": 0.5,
+   "equipe": true
+  }
+ ],
+ "passifs": [
+  {
+   "cle": "p_attaque",
+   "nom": "Pierre à aiguiser",
+   "texte": "+10 % de dégâts d’arme.",
+   "effet": "armes",
+   "valeur": 0.1
+  },
+  {
+   "cle": "p_degats",
+   "nom": "Lentille",
+   "texte": "+8 % de tous les dégâts.",
+   "effet": "degats",
+   "valeur": 0.08
+  },
+  {
+   "cle": "p_hate",
+   "nom": "Métronome",
+   "texte": "+10 % de vitesse d’arme et de sort.",
+   "effet": "hate",
+   "valeur": 0.1
+  },
+  {
+   "cle": "p_zone",
+   "nom": "Compas",
+   "texte": "+11 % de taille des effets.",
+   "effet": "zone",
+   "valeur": 0.11
+  },
+  {
+   "cle": "p_duree",
+   "nom": "Bobine",
+   "texte": "+12 % de durée des effets.",
+   "effet": "duree",
+   "valeur": 0.12
+  },
+  {
+   "cle": "p_nombre",
+   "nom": "Éventail",
+   "texte": "Des projectiles en plus : 1, 1, 2, 2, puis 3.",
+   "effet": "nombre",
+   "valeur": 0.6
+  },
+  {
+   "cle": "p_critique",
+   "nom": "Œil de verre",
+   "texte": "+8 % de chance de critique.",
+   "effet": "critique",
+   "valeur": 0.08
+  },
+  {
+   "cle": "p_vitesse",
+   "nom": "Lacets",
+   "texte": "+9 % de vitesse de déplacement.",
+   "effet": "vitesse",
+   "valeur": 0.09
+  },
+  {
+   "cle": "p_pv",
+   "nom": "Doublure",
+   "texte": "+140 PV.",
+   "effet": "pv",
+   "valeur": 140
+  },
+  {
+   "cle": "p_regen",
+   "nom": "Tisane",
+   "texte": "+3 PV par seconde.",
+   "effet": "regen",
+   "valeur": 3
+  },
+  {
+   "cle": "p_armure",
+   "nom": "Boucles de fer",
+   "texte": "8 % de dégâts reçus en moins.",
+   "effet": "armure",
+   "valeur": 0.08
+  },
+  {
+   "cle": "p_portee",
+   "nom": "Aimant",
+   "texte": "+35 % de portée de ramassage.",
+   "effet": "aimant",
+   "valeur": 0.35
+  },
+  {
+   "cle": "p_savoir",
+   "nom": "Carnet",
+   "texte": "+10 % d’expérience.",
+   "effet": "savoir",
+   "valeur": 0.1
+  }
+ ],
+ "pactes": [
+  {
+   "cle": "k_verre",
+   "nom": "Pacte de verre",
+   "texte": "+45 % de dégâts, mais 30 % de PV en moins.",
+   "effets": {
+    "degats": 0.45,
+    "pv_part": -0.3
+   }
+  },
+  {
+   "cle": "k_enclume",
+   "nom": "Pacte d’enclume",
+   "texte": "+50 % de PV, mais 12 % de vitesse en moins.",
+   "effets": {
+    "pv_part": 0.5,
+    "vitesse": -0.12
+   }
+  },
+  {
+   "cle": "k_nuee",
+   "nom": "Pacte de la foule",
+   "texte": "Un tiers d’ennemis en plus, et 45 % d’expérience en plus.",
+   "effets": {
+    "foule": 0.33,
+    "savoir": 0.45
+   }
+  },
+  {
+   "cle": "k_vite",
+   "nom": "Pacte de hâte",
+   "texte": "+35 % de vitesse d’arme, mais 25 % de dégâts reçus en plus.",
+   "effets": {
+    "hate": 0.35,
+    "armure": -0.25
+   }
+  },
+  {
+   "cle": "k_geant",
+   "nom": "Pacte du géant",
+   "texte": "+45 % de taille des effets, mais 15 % de dégâts en moins.",
+   "effets": {
+    "zone": 0.45,
+    "degats": -0.15
+   }
+  },
+  {
+   "cle": "k_or",
+   "nom": "Pacte d’or",
+   "texte": "Deux fois plus d’or, mais les soins rendent moitié moins.",
+   "effets": {
+    "or": 1.0,
+    "soins": -0.5
+   }
+  },
+  {
+   "cle": "k_seul",
+   "nom": "Pacte de solitude",
+   "texte": "+30 % de critique, mais une arme de moins.",
+   "effets": {
+    "critique": 0.3,
+    "armes": -1
+   }
+  },
+  {
+   "cle": "k_sang",
+   "nom": "Pacte de sang",
+   "texte": "Chaque ennemi abattu rend 1 PV, mais plus rien d’autre ne vous soigne.",
+   "effets": {
+    "vampire": 1,
+    "soins": -1.0
+   }
+  }
+ ],
+ "atelier": [
+  {
+   "cle": "u_degats",
+   "nom": "Fil tranchant",
+   "texte": "de tous les dégâts",
+   "effet": "degats",
+   "valeur": 0.04,
+   "rangs": 10,
+   "prix": 120
+  },
+  {
+   "cle": "u_pv",
+   "nom": "Double doublure",
+   "texte": "PV",
+   "effet": "pv",
+   "valeur": 60,
+   "rangs": 10,
+   "prix": 100
+  },
+  {
+   "cle": "u_armure",
+   "nom": "Cotte légère",
+   "texte": "de dégâts reçus en moins",
+   "effet": "armure",
+   "valeur": 0.025,
+   "rangs": 8,
+   "prix": 140
+  },
+  {
+   "cle": "u_regen",
+   "nom": "Herbes sèches",
+   "texte": "PV par seconde",
+   "effet": "regen",
+   "valeur": 0.7,
+   "rangs": 8,
+   "prix": 110
+  },
+  {
+   "cle": "u_vitesse",
+   "nom": "Semelles cloutées",
+   "texte": "de vitesse",
+   "effet": "vitesse",
+   "valeur": 0.02,
+   "rangs": 8,
+   "prix": 130
+  },
+  {
+   "cle": "u_hate",
+   "nom": "Ressort neuf",
+   "texte": "de vitesse d’arme",
+   "effet": "hate",
+   "valeur": 0.03,
+   "rangs": 8,
+   "prix": 180
+  },
+  {
+   "cle": "u_zone",
+   "nom": "Grand compas",
+   "texte": "de taille des effets",
+   "effet": "zone",
+   "valeur": 0.03,
+   "rangs": 8,
+   "prix": 160
+  },
+  {
+   "cle": "u_duree",
+   "nom": "Grosse bobine",
+   "texte": "de durée des effets",
+   "effet": "duree",
+   "valeur": 0.04,
+   "rangs": 6,
+   "prix": 120
+  },
+  {
+   "cle": "u_critique",
+   "nom": "Bon œil",
+   "texte": "de chance de critique",
+   "effet": "critique",
+   "valeur": 0.02,
+   "rangs": 8,
+   "prix": 150
+  },
+  {
+   "cle": "u_aimant",
+   "nom": "Aimant fort",
+   "texte": "de portée de ramassage",
+   "effet": "aimant",
+   "valeur": 0.12,
+   "rangs": 6,
+   "prix": 90
+  },
+  {
+   "cle": "u_savoir",
+   "nom": "Vieux carnet",
+   "texte": "d’expérience",
+   "effet": "savoir",
+   "valeur": 0.03,
+   "rangs": 8,
+   "prix": 170
+  },
+  {
+   "cle": "u_or",
+   "nom": "Bourse percée",
+   "texte": "d’or gagné",
+   "effet": "or",
+   "valeur": 0.08,
+   "rangs": 8,
+   "prix": 120
+  },
+  {
+   "cle": "u_nombre",
+   "nom": "Main de plus",
+   "texte": "projectile",
+   "effet": "nombre",
+   "valeur": 1,
+   "rangs": 2,
+   "prix": 900
+  },
+  {
+   "cle": "u_vies",
+   "nom": "Fil de secours",
+   "texte": "retour après une chute, même seul",
+   "effet": "vies",
+   "valeur": 1,
+   "rangs": 2,
+   "prix": 700
+  },
+  {
+   "cle": "u_relances",
+   "nom": "Dé pipé",
+   "texte": "relance de cartes",
+   "effet": "relances",
+   "valeur": 1,
+   "rangs": 5,
+   "prix": 110
+  }
+ ],
+ "faveurs": [
+  {
+   "cle": "b_fureur",
+   "nom": "Fureur",
+   "texte": "Dégâts doublés"
+  },
+  {
+   "cle": "b_vent",
+   "nom": "Vent arrière",
+   "texte": "Vitesse et vitesse d’arme"
+  },
+  {
+   "cle": "b_pierre",
+   "nom": "Peau de pierre",
+   "texte": "Presque plus de dégâts reçus"
+  },
+  {
+   "cle": "b_aimant",
+   "nom": "Appel",
+   "texte": "Toutes les perles viennent à vous"
+  }
+ ],
+ "terres": [
+  {
+   "cle": "moisson",
+   "nom": "La Moisson noire",
+   "bio": "prairie",
+   "machine": "faucheuse",
+   "boss": "ravaudeur",
+   "texte": "Des champs brûlés de lune, des haies, et des épouvantails qui se sont levés.",
+   "betes": [
+    "decousu",
+    "flecheur",
+    "nocturin",
+    "loup"
+   ],
+   "elites": [
+    "louvard",
+    "gardeau"
+   ]
+  },
+  {
+   "cle": "dunes",
+   "nom": "Les Dunes décousues",
+   "bio": "sables",
+   "machine": "canon",
+   "boss": "vouivre",
+   "texte": "Du sable, des os de géants, et le ciel trop grand.",
+   "betes": [
+    "suintant",
+    "rapace",
+    "vasard",
+    "flecheur"
+   ],
+   "elites": [
+    "golem",
+    "vasard"
+   ]
+  },
+  {
+   "cle": "lanternes",
+   "nom": "Le Marais aux lanternes",
+   "bio": "marais",
+   "machine": "fontaine",
+   "boss": "silure",
+   "texte": "De l’eau noire, des lumières qui bougent, et rien qui dorme.",
+   "betes": [
+    "tisserelle",
+    "suintant",
+    "roncier",
+    "nocturin"
+   ],
+   "elites": [
+    "crapaud",
+    "gardeau"
+   ]
+  },
+  {
+   "cle": "front",
+   "nom": "Le Front des cendres",
+   "bio": "cendres",
+   "machine": "givre",
+   "boss": "colosse",
+   "texte": "Une guerre finie depuis longtemps. Personne ne l’a dit aux soldats.",
+   "betes": [
+    "decousu",
+    "taupard",
+    "loup",
+    "flecheur"
+   ],
+   "elites": [
+    "golem",
+    "belier"
+   ]
+  }
+ ]
+}

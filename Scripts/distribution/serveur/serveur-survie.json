@@ -1,0 +1,13 @@
+{
+	"nom": "Mon monde partage",
+	"mot_de_passe": "",
+	"port": 7780,
+	"cartes": ["Terres"],
+	"monde": "monde",
+	"graine": "",
+	"places": 10,
+	"difficulte": 1,
+	"garder_inventaire": false,
+	"foyers_proteges": true,
+	"mods": []
+}

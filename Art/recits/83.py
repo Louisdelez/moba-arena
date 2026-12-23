@@ -1,0 +1,11 @@
+"""Yumeko, la Gardienne des Rêves."""
+RECIT = ("""À Hoshira, les maisons du port gardent une lampe allumée toute la nuit, pour que les bateaux retrouvent la rive. Yumeko est née dans la rue de derrière, celle où l'on essaie de dormir. Elle y est arrivée mieux que les autres. À six ans, elle avait déjà dormi à travers un mariage, deux typhons et la visite du gouverneur, qui en avait pris ombrage.
+
+Ses parents l'ont menée chez un médecin. Il lui a tâté le pouls, il s'est assis, et il s'est endormi. Il n'avait pas fermé l'œil depuis la mort de sa femme. Le lendemain à midi, il a refusé d'être payé, et il a envoyé ses voisins.
+
+Quand Yumeko s'endort près de quelqu'un, elle passe de l'autre côté. Elle y trouve ce qui fait mal : une porte qui ne ferme pas, un chien, un père. Elle ne se bat pas, c'est mauvais pour le sommeil. Elle range. Puis elle ressort avec ce qu'elle a trouvé, et elle le suspend à son mobile, où cela tinte un peu et finit par sécher. Un matin, un petit tapir l'a suivie hors du rêve d'un enfant. On voit le mur au travers. L'enfant ne l'a pas réclamé.
+
+Un hiver, toute une ville a cessé de rêver d'un seul coup. Les gens se levaient reposés et ne voulaient plus rien. Yumeko s'est couchée sur la place, et elle a dormi onze jours. On a posé des lanternes autour d'elle, puis des couvertures, puis on les a cousues ensemble pour qu'elles ne glissent pas. À son réveil, la ville rêvait de nouveau, surtout de brioches. Elle a gardé les couvertures. Quelqu'un y avait ajouté des manches.
+
+On la croise maintenant au bord des routes, debout, les yeux presque fermés, une main sur sa perche. Il suffit de la prendre par le bras pour qu'elle avance, et de s'arrêter près d'elle pour aller mieux. Elle se réveille parfois, vers seize heures. Elle demande où l'on est, elle trouve cela joli, et elle se rendort.""",
+	[("Nacre", "Elle a traversé la mer sur cette carapace, en dormant. Elle a cru longtemps que c'était une auberge."), ("Kaoru", "Il attache un cerf-volant à sa manche, pour la retrouver. Certains jours, c'est le cerf-volant qui la promène."), ("Dorian", "Elle l'a croisé dans le rêve d'un machiniste, et il lui a joué toute la pièce. Elle n'en garde aucun souvenir. Il ne s'en remet pas.")])
