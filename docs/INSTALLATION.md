@@ -2,7 +2,7 @@
 
 Ce guide explique comment ouvrir et compiler le projet à partir du dépôt.
 
-> **À lire d'abord.** Le dépôt contient tout le code, les scripts de fabrication, les données, les cartes et les matières. Il ne contient **pas** les modèles, textures et animations compilés (environ 11 Go), ni les mannequins d'Epic Games. Le code se compile sans eux, mais le jeu ne peut pas s'afficher tant qu'ils manquent. Voir [Ce qui n'est pas dans le dépôt](#ce-qui-nest-pas-dans-le-dépôt).
+> **À lire d'abord.** Le dépôt contient tout le code, les scripts de fabrication, les données, les cartes et les matières. Il ne contient **pas** les modèles, textures et animations compilés (11 Go, à télécharger dans les [Releases](https://github.com/Louisdelez/moba-arena/releases)), ni les mannequins d'Epic Games (à copier depuis Unreal). Le code se compile sans eux, mais le jeu ne peut pas s'afficher tant qu'ils manquent. Voir [Ce qui n'est pas dans le dépôt](#ce-qui-nest-pas-dans-le-dépôt).
 
 ## Ce qu'il faut
 
@@ -13,6 +13,7 @@ Ce guide explique comment ouvrir et compiler le projet à partir du dépôt.
 | Visual Studio | une version acceptée par Unreal 5.9, avec « Développement de jeux en C++ » | compiler le C++ |
 | Blender | 5.3 | refaire les graphismes (facultatif) |
 | Carte graphique | compatible DirectX 12, Shader Model 6 | jouer |
+| Place libre | environ 10 Go à télécharger, puis 11 Go une fois décompressés | les graphismes |
 
 Repère de performance : sur une RTX 3060, en 1920 × 1080 et qualité Ultra, la carte 5 contre 5 tourne autour de 65 images par seconde. Le jeu utilise alors environ 8 Go de mémoire vidéo.
 
@@ -35,15 +36,35 @@ Les lanceurs et les scripts ont été écrits pour une machine précise. Remplac
 
 ### Les mannequins d'Epic Games
 
-Les champions utilisent le squelette et les animations des mannequins fournis avec Unreal. Leur licence n'autorise pas à les publier ici, mais ils sont gratuits avec le moteur :
+Les champions utilisent le squelette et les animations des mannequins fournis avec Unreal. Leur licence n'autorise pas à les publier ici, mais ils sont déjà dans votre dossier d'Unreal 5.9. Depuis le dossier du projet, en adaptant le chemin d'Unreal :
 
-1. Dans Unreal 5.9, créez un projet à partir du modèle **Third Person**.
-2. Copiez son dossier `Content\Characters\Mannequins` dans `Content\Characters\Mannequins` de ce projet.
-3. Vérifiez la présence de `Anims\Unarmed\ABP_Unarmed.uasset` et de `Meshes\SK_Mannequin.uasset`.
+```powershell
+New-Item -ItemType Directory -Force Content\Characters
+Copy-Item "D:\Programmes\UE_5.9\Templates\TemplateResources\High\Characters\Content\Mannequins" Content\Characters -Recurse
+```
+
+Vérifiez ensuite la présence de `Content\Characters\Mannequins\Anims\Unarmed\ABP_Unarmed.uasset`. Si le dossier manque dans votre installation, créez un projet à partir du modèle **Third Person** et copiez son dossier `Content\Characters\Mannequins`.
 
 ### Les graphismes du jeu
 
-Les dossiers `Art`, `Meshes`, `Betes` et `Textures` de `Content\Moba` sont produits par les scripts de [l'atelier](ATELIER.md). Compter de longues heures de calcul pour tout refaire. Cette reconstruction complète depuis un dépôt vide n'a pas encore été essayée d'un bout à l'autre.
+Ils sont dans la Release [Graphismes du 23 décembre 2026](https://github.com/Louisdelez/moba-arena/releases/tag/graphismes-2026-12-23), en six archives. Il les faut toutes :
+
+| Archive | Contenu |
+|---|---|
+| `graphismes-images-1.zip` à `graphismes-images-4.zip` | textures des champions, créatures et décors (`Content\Moba\Art`) |
+| `graphismes-modeles.zip` | modèles 3D (`Content\Moba\Meshes`) |
+| `graphismes-creatures-et-interface.zip` | créatures animées, icônes et portraits (`Content\Moba\Betes` et `Textures`) |
+
+Décompressez-les **à la racine du projet**, là où se trouve `MobaArena.uproject` : les fichiers se rangent seuls au bon endroit. Avec [GitHub CLI](https://cli.github.com), depuis le dossier du projet :
+
+```powershell
+gh release download graphismes-2026-12-23 -R Louisdelez/moba-arena -D Saved\Graphismes
+Get-ChildItem Saved\Graphismes\*.zip | ForEach-Object { tar -xf $_.FullName }
+```
+
+Le fichier `SHA256SUMS.txt` donne l'empreinte de chaque archive, pour vérifier le téléchargement avec `Get-FileHash`. Une fois tout décompressé, `Saved\Graphismes` peut être supprimé.
+
+Ces graphismes correspondent au code publié le même jour. On peut aussi les refaire avec les scripts de [l'atelier](ATELIER.md), en comptant de longues heures de calcul ; cette reconstruction complète n'a pas encore été essayée d'un bout à l'autre.
 
 ### Les corps de base
 
@@ -70,8 +91,8 @@ Fermez le jeu et Unreal avant de lancer la fabrication. Une fois fini, vérifiez
 
 | Élément | Raison | Comment l'obtenir |
 |---|---|---|
-| `Content\Characters` | contenu d'Epic Games, non redistribuable ici | modèle Third Person d'Unreal |
-| `Content\Moba\Art`, `Meshes`, `Betes`, `Textures` | environ 11 Go | scripts de l'atelier |
+| `Content\Characters` | contenu d'Epic Games, non redistribuable ici | dossier d'Unreal 5.9 ([voir plus haut](#les-mannequins-depic-games)) |
+| `Content\Moba\Art`, `Meshes`, `Betes`, `Textures` | 11 Go, trop lourd pour git | [Releases](https://github.com/Louisdelez/moba-arena/releases), ou scripts de l'atelier |
 | `Art\base_blender` | téléchargeable à la source | site de Blender (CC0) |
 | `Art\affiches\avant`, `apres` | images de travail, 250 Mo | `Scripts\affiches.ps1` |
 | `Binaries`, `Intermediate`, `Saved`, `DerivedDataCache` | refaits par Unreal | compilation |

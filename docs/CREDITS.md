@@ -2,7 +2,7 @@
 
 ## Le projet
 
-Le code, les scripts, les données, les textes et les images originales de ce dépôt sont sous [licence MIT](../LICENSE).
+Le code, les scripts, les données, les textes et les images originales de ce dépôt sont sous [licence MIT](../LICENSE), tout comme les graphismes publiés dans les [Releases](https://github.com/Louisdelez/moba-arena/releases).
 
 ## Éléments de tiers présents dans le dépôt
 
@@ -18,7 +18,7 @@ La police `BoisTordu.ttf` est dessinée par `Art/police.py` et fait partie du pr
 |---|---|---|
 | [Unreal Engine](https://www.unrealengine.com/eula) 5.9 | moteur | contrat de licence d'Epic Games |
 | Mannequins d'Epic Games (modèle Third Person) | squelette et animations des champions | contrat de licence d'Epic Games |
-| Human Base Meshes, Blender Studio | corps de départ des champions | CC0 |
+| Human Base Meshes, Blender Studio | corps de départ des champions ; les modèles des Releases en dérivent | CC0 |
 
 La licence MIT de ce dépôt ne s'applique pas à ces éléments. Une version fabriquée du jeu reste soumise au contrat d'Epic Games.
 
