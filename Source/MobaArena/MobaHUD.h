@@ -4,12 +4,14 @@
 #include "GameFramework/HUD.h"
 #include "MobaEnLigne.h"
 #include "MobaReglages.h"
+#include "MobaToile.h"
 #include "MobaHUD.generated.h"
 
 class AMobaGameMode;
 class AMobaHero;
 class AMobaPlayerController;
 class AMobaUnit;
+class UMobaCentral;
 class FTexture;
 class UFont;
 class UMaterialInstanceDynamic;
@@ -18,9 +20,11 @@ struct FMobaCarteMonde;
 struct FMobaFicheMonde;
 struct FMobaPiece;
 struct FMobaPile;
+struct FMobaFile;
+struct FMobaMot;
 
 /** Ecrans avant la partie, dans l'ordre ou on les traverse, puis les pages du client. */
-enum class EMobaScreen : uint8 { Accueil, Mode, Salon, File, Trouvee, Choix, Final, Profil, Collection, Magasin, EnLigne, Groupe, Mods, Mondes };
+enum class EMobaScreen : uint8 { Accueil, Mode, Salon, File, Trouvee, Choix, Final, Profil, Collection, Magasin, EnLigne, Groupe, Mods, Mondes, Lobby, Classement, Vue };
 
 /** Toute l'interface, dessinee en code et adaptee a la resolution. */
 UCLASS()
@@ -33,6 +37,7 @@ public:
 	virtual void EndPlay(const EEndPlayReason::Type R) override;
 	/** Renvoie vrai si le clic a ete absorbe par l'interface. */
 	bool HandleClick(const FVector2D& M, bool bRight);
+	void GlisseCarte(const FVector2D& M);
 	bool IsOverUI(const FVector2D& M) const;
 
 	/** Retour (Echap) : ferme ce qui est ouvert. Faux s'il n'y avait rien a fermer. */
@@ -45,7 +50,7 @@ public:
 	/** 1 : une touche est attendue dans les reglages ; 2 : le joueur ecrit du texte. */
 	int32 Saisie() const { return Attente >= 0 ? 1 : (Champ > 0 ? 2 : 0); }
 	void SaisieTouche(const FKey& K, uint8 Mods);
-	void SaisieLettre(const FKey& K);
+	void SaisieLettre(const FKey& K, bool bClic = false);
 	bool SaisieCar(TCHAR C);
 	/** En partie partagee : ouvre la ligne de discussion. */
 	void OuvreChat();
@@ -62,16 +67,23 @@ public:
 	static bool bDirectChoix;
 
 private:
-	enum class EAct : uint8 { Block, Nav, Carte, Relance, Banc, Diff, Valide, Poste, Cherche, Annule, Accepte, Refuse, PickHero, Verrou, Filtre, Ecrire, SortMenu, SortPick, PageMenu, PagePick, PageEdit, ChromaPick, Pret, RuneVoie, Rune, RuneFrag, RuneNouv, RuneSuppr, RuneFerme, Onglet, Voir, Achat, AchatOk, AchatNon, Icone, Mien, FiltreHero, RankUp, OpenShop, CloseShop, SelectItem, BuySelected, UndoBuy, SellSel, SellItem, ShopTab, ShopClasse, ShopFiltre, Minimap, Ally, Resume, Settings, CloseSettings, Leave, Replay, Quit, Suite, RegPage, Opt, Glisse, Liste, ListePick, Touche, ViteTout, Defaut, Objet, Recall, Sort, Defile, Etal, LigneSel, LigneRejoint, LigneCarte, LigneHeberge, LigneAnnule, LigneSouci, GrPlace, GrChasse, GrCarte, GrDiff, GrTaille, GrHasard, GrLance, GrQuitte, GrRemplace, GrCopie, ModSel, ModMet, ModDossier, ModRelis, PageCartes, TerCase, TerBarre, TerJette, TerRange, TerOnglet, TerRecette, TerFait, TerOffre, TerVoyage, TerChampion, TerAppelle, TerBoutique, MdSel, MdJoue, MdCree, MdDiff, MdGarde, MdSuppr, MdOuvre, CamVerrou, EpChoix, EpRelance, EpVeut, EpCache };
+	enum class EAct : uint8 { Block, Nav, Carte, Relance, Banc, Diff, Valide, Poste, Cherche, Annule, Accepte, Refuse, PickHero, Verrou, Filtre, Ecrire, SortMenu, SortPick, PageMenu, PagePick, PageEdit, ChromaPick, Pret, RuneVoie, Rune, RuneFrag, RuneNouv, RuneSuppr, RuneFerme, Onglet, Voir, Achat, AchatOk, AchatNon, Icone, Mien, FiltreHero, RankUp, OpenShop, CloseShop, SelectItem, BuySelected, UndoBuy, SellSel, SellItem, ShopTab, ShopClasse, ShopFiltre, Minimap, Ally, Resume, Settings, CloseSettings, Leave, Replay, Quit, Suite, RegPage, Opt, Glisse, Liste, ListePick, Touche, ViteTout, Defaut, Objet, Recall, Sort, Defile, Etal, LigneCarte, LigneHeberge, LigneAnnule, LigneSouci, GrPlace, GrChasse, GrCarte, GrDiff, GrTaille, GrTerre, GrHasard, GrLance, GrQuitte, GrRemplace, ModSel, ModMet, ModDossier, ModRelis, PageCartes, TerCase, TerBarre, TerJette, TerRange, TerOnglet, TerRecette, TerFait, TerOffre, TerVoyage, TerChampion, TerAppelle, TerBoutique, MdSel, MdJoue, MdCree, MdDiff, MdGarde, MdSuppr, MdOuvre, CamVerrou, EpChoix, EpRelance, EpVeut, EpCache, NuTerre, NuNombre, NuAtelier, NuAchat, NuRend,
+		PoOnglet, PoValide, PoGarde, PoCopie, PoVu, Sortir, CoOuvre, CoMdp, CoSuppr, AvisVa, SoFerme, SoOutil, SoAjoute, SoDossierOk, SoDossierNom, SoDossierX, SoPlie, SoPlieDem, SoAmi, SoMenu, SoGeste, SoNoteOk, SoInvite, SoDemOui, SoDemNon, SoAnnule, InvOui, InvNon, SoFils, SoFil, SoFilX, SoEnvoie, SoEtat,
+		JoType, JoHote, JoMode, JoPosteMenu, JoPoste, JoCherche, JoArrete, JoQuitte, JoInvite, JoRetire, JoChef, JoAccepte, JoRefuse, JoReprend, JoRecule, JoEchange, SvCarte, SvSel, SvRejoint, SvPrive, PrVoir, ClOng, ClJoue, HoDonne, HoSuite, BiFerme };
 	enum EFace : uint8 { Body, Bold, Title, Deco };
 	struct FHit { FBox2D Box; EAct Act; int32 Arg; };      // en pixels
+	FVector SurCarte(const FHit& H, const FVector2D& M) const; int32 CarteTenue = 0;
+	/** Taille de la mini-carte, sans jamais recouvrir la barre ; et recul de la camera. */
+	float TailleCarte() const; float Recul() const;
 
 	// --- Formes (MobaHUD.cpp) ---
 	void Echelle(float K);
 	void Rect(float X, float Y, float W, float H, const FLinearColor& C);
 	void Cadre(float X, float Y, float W, float H, const FLinearColor& C, float T = 1);
 	void Tex(const TCHAR* Name, float X, float Y, float W, float H, const FLinearColor& C, float U0 = 0, float V0 = 0, float U1 = 1, float V1 = 1);
-	UTexture2D* Image(const FString& Name);
+	UTexture2D* Image(FStringView Name);
+	/** Image qui n'est pas un fichier du jeu : brouillard, cartes dessinees en cours de partie. */
+	void Calque(const UTexture* T, float X, float Y, float W, float H, const FVector2D& U0, const FVector2D& U1);
 	/** Image teinte comme la tenue choisie. */
 	void TexTenue(const FString& Name, int32 Chroma, float X, float Y, float W, float H, const FLinearColor& C, float U0 = 0, float V0 = 0, float U1 = 1, float V1 = 1);
 	/** Image recadree pour remplir la zone sans deformation ; Rap : largeur sur hauteur de l'image, CX CY : point garde au centre. */
@@ -101,7 +113,9 @@ private:
 
 	// --- Texte ---
 	UFont* Face();
-	const FSlateFontInfo& Font(float Size, EFace F);
+	const FSlateFontInfo& Font(float Size, EFace F, int32& Cle);
+	/** Tout ce qui est dessine passe par la, en un seul envoi. */
+	FMobaToile Toile; int32 EpoqueVue = 0; const FMobaToile::FMot& Mot(const FString& T, float Size, EFace F);
 	FVector2D Measure(const FString& T, float Size, EFace F);
 	void Text(const FString& T, float X, float CY, float Size, const FLinearColor& C, int32 Align = 0, EFace F = Body, bool bShadow = false);
 	/** Texte reduit au besoin pour tenir dans cette largeur. */
@@ -163,12 +177,27 @@ private:
 	void Go(EMobaScreen S);
 
 	// --- Jeu en ligne (MobaHUDEnLigne.cpp) ---
-	void SuitSalon(); void TailleSolo(); void DrawEnLigne(); void DrawGroupe(); void DrawAttente(); void DrawPhrases(float X, float Bas, float W, int32 Nb, float Duree); void DrawChatPartie(); bool ClicLigne(EAct Act, int32 Arg, bool bRight); void ApresSaisie(); bool ValideSaisie(int32 Id);
+	void SuitSalon(); void TailleSolo(); void DrawGroupe(); void DrawAttente(); void DrawPhrases(float X, float Bas, float W, int32 Nb, float Duree); void DrawChatPartie(); bool ClicLigne(EAct Act, int32 Arg, bool bRight); void ApresSaisie(int32 Quitte = 0); bool ValideSaisie(int32 Id);
 	bool AuHasard() const; const FMobaSalon::FSiege* SiegeAllie(int32 i) const; const FMobaSalon::FSiege* SiegeAdverse(int32 i) const; FString NomPlace(int32 i) const; float ChargePlace(int32 i, float Defaut) const;
-	bool bLigne = false; int32 EtapeVue = -1, RecuVu = -1, HoteCarte = 0; float VoeuT = 0, TenueT = 0, CopieT = 0; FString TenueDite; double LigneClic = 0; uint64 EcritDepuis = 0;
+	bool bLigne = false; bool bOuvrePrivee = false; int32 EtapeVue = -1, RecuVu = -1, HoteCarte = 0; float VoeuT = 0, TenueT = 0; FString TenueDite; double LigneClic = 0; uint64 EcritDepuis = 0; /** Haut de ce qui s'empile a gauche, au-dessus de la barre ; et ou se tient la discussion. */ float PileG = 1e6f, PileV = 0;
+
+	// --- Le compte (MobaHUDCompte.cpp) ---
+	UMobaCentral* Co() const; int32 Cible(int64 Id); bool DrawPorte(); void EntrePorte(); int32 ChampSuivant(int32 Id, int32 Sens) const; void DrawSortie(); void DrawCompte(); void DrawAvis(); bool ClicCompte(EAct Act, int32 Arg);
+	/** Numeros de comptes derriere les gestes de cette image. Reserve : place que les pages laissent au bandeau des amis, en pixels. */
+	TArray<int64> Cibles; bool bPorte = false, bSortie = false, bCompteOuvert = false, bSupprSur = false, bCompteBon = false; int32 OngPorte = 0; double CopieC = 0; FString CompteDit; float Reserve = 0; static constexpr float LargeurSocial = 300; static constexpr float HautFils = 470;
+	// --- Les amis (MobaHUDSocial.cpp) ---
+	void Pastille(float X, float Y, float R, const FLinearColor& C); void DrawSocial(); void DrawBulleAmi(int64 Id, float Droite, float Haut); void OuvreMenu(int64 Id, const FString& Nom); void DrawMenuAmi(); bool GesteAmi(int32 A1); void Invite(int64 Id); void OuvreFil(int64 Id); void DrawFils(); bool ClicSocial(EAct Act, int32 Arg, bool bRight); bool ValideCentral(int32 Id);
+	static TSet<FString> Plies; bool bFils = false, bInvite = false; int64 SurvolAmi = 0, MenuAmi = 0, FilA = 0; float SurvolY = 0; int32 SoOutil = 0, MenuSous = 0, MenuSur = -1, FilVu = -1; FString DossierEd, MenuNom; FVector2D MenuP = FVector2D::ZeroVector; TArray<int64> Causes;
+	// --- Jouer : type de partie, groupe, recherche, selection, serveurs (MobaHUDJouer.cpp) ---
+	int32 CarteMode() const; const FMobaFile* FileVoulue(); bool EnSolo() const; void DrawTypes(float CX, float Y); void SuitCentral(); bool Ouverture() const; bool AReprendre() const; void DrawOuverture(); void DrawReprise(); void DrawLobby(); void Mots(const TArray<FMobaMot>& L, float X, float Bas, float W, float Haut); void DrawInvite(); void DrawAppel();
+	FString TitreChoix() const; int32 PrisCentre(int32 H) const; bool BanCentre() const; void EquipesCentre(); void BoutonCentre(); void VerrouCentre(); void DrawServeurs(); bool ClicJouer(EAct Act, int32 Arg, bool bRight);
+	/** La selection en cours est menee par le service. BanSel : champion vise pour le bannissement ; 999, aucun. */
+	bool bCentre = false, bBilan = false; int64 GroupeVu = 0, AppelVu = 0, PartieVue = 0, SvSel = 0; int32 BanSel = -1, TourVue = -1, MenuPoste = -1, FiltreSv = -1; double OuvreT0 = 0, OuvreVu = 0; FString PhaseVue, SvOu; TArray<TPair<int64, FString>> SvVus;
+	// --- Profil, classement, honneur, gains (MobaHUDProfil.cpp) ---
+	void Embleme(int32 P, float CX, float CY, float Z, float Lu = 1); void DrawFicheJoueur(bool bMoi); void DrawClassement(); bool DrawHonneur(); void DrawGains(float X, float Y, float W, float H, float P); void DrawBilan(); bool bEnFinIci() const; const TCHAR* TypeJoue() const; bool ClicProfil(EAct Act, int32 Arg, bool bRight); static int64 BilanVu; int32 OngClasse = 0; bool bHonneurFini = false;
 
 	// --- Mods (MobaHUDMods.cpp) ---
-	void DrawMods(); bool ClicMods(EAct Act, int32 Arg); void SuitMods(); void Precharge(); int32 TourVu = 0, ModVu = 0, PageCarte = -1;
+	void DrawMods(); bool ClicMods(EAct Act, int32 Arg); void SuitMods(); void Precharge(); void Allege(); bool bAllege = false; int32 TourVu = 0, ModVu = 0, PageCarte = -1;
 
 	// --- Reglages et boutique (MobaMenus.cpp) ---
 	void DrawSettings();
@@ -202,8 +231,10 @@ private:
 	void Butin(); void Equipement(float IX, float IY, int32& Survol); void BulleEquipement(int32 i, float CX, float Bas); void DrawEtal();
 	// --- La Lice (MobaHUDArene.cpp) ---
 	void HautArene(); void DuosArene(); void OffresArene(); void BrodArene(float& FX, float FY); void CorpsArene(); void MiniArene(); void ScoresArene(float Y, bool bGrand); void TitreArene(float CX, float CY, float Z); void ChargeArene(); bool ClicArene(EAct Act, int32 Arg); bool bOffreCache = false;
+	// --- La Nuee (MobaHUDNuee.cpp) ---
+	void HautNuee(); void FlecheNuee(const FVector2D& Ou, const TCHAR* Signe_, const FLinearColor& C); void CorpsNuee(); void CartesNuee(); void ArmesNuee(float IX, float IY, float TX, bool bDessus); void OutilsNuee(float& FX, float FY); void SignesNuee(TFunctionRef<FVector2D(const FVector2D&)> To, const FBox2D& Bord); void ScoresNuee(float Y); void ChargeNuee(); void SalonNuee(bool bCherche); void AtelierNuee(); bool ClicNuee(EAct Act, int32 Arg); bool bAtelier = false;
 	// --- Mode survie (MobaHUDTerres.cpp, MobaHUDMondes.cpp) ---
-	void AdresseAmis(float X, float Y); void DrawMondes(); void RelisMondes(); bool ClicMondes(EAct Act, int32 Arg); void ChargeTerres(); TSharedPtr<TArray<FMobaFicheMonde>> FichesM; int32 MdSel = 0, MdDiff = 1; bool bMdGarde = false, bMdSuppr = false;
+	bool PeutInviter() const; void BoutonInvite(float CX, float Y, float W); void DrawMondes(); void RelisMondes(); bool ClicMondes(EAct Act, int32 Arg); void ChargeTerres(); TSharedPtr<TArray<FMobaFicheMonde>> FichesM; int32 MdSel = 0, MdDiff = 1; bool bMdGarde = false, bMdSuppr = false;
 	void ObjetT(int32 O, int32 N, float X, float Y, float Z, float Lum = 1); void CaseT(int32 I, const FMobaPile& P, float X, float Y, float Z, int32 Fond = -1); void BulleTerre(int32 O, float CX, float Bas, const FString& Pied); void BullesTerres();
 	void BarreTerres(float IX, float IY, float TX); void BonusTerres(float& FX, float FY); void HautTerres(); void TrouvaillesTerres(); void DrawSac(); void PageRecettes(float X, float Y, float W, float HH, const FMobaPiece* Poste); void PageMarchand(float X, float Y, float W, float HH); void PageBalise(float X, float Y, float W, float HH, const FMobaPiece& P); void PageFoyer(float X, float Y, float W, float HH, const FMobaPiece& P); void PageAutel(float X, float Y, float W, float HH);
 	void DeposeT(int32 Vers, int32 N); void SuitTerres(); bool ClicTerres(EAct Act, int32 Arg, bool bRight); void PeintTroncon(const FIntPoint& C); void SuitCarte(); void SignesTerres(float X, float Y, float C, const FVector2D& O, float L, bool bGrande); void MiniTerres(); void GrandeTerre();
@@ -233,7 +264,7 @@ private:
 	FString HitLog;
 
 	// Saisie et listes
-	static constexpr int32 NbTextes = 15; int32 Champ = 0; FString Textes[NbTextes];              // 1 champion, 2 nom de page, 3 objet, 4 pseudo, 5 collection, 6 adresse, 7 mot de passe, 8 nom de la partie, 9 son mot de passe, 10 port, 11 salon, 12 discussion en partie, 13 nom du monde, 14 graine
+	static constexpr int32 NbTextes = 33; int32 Champ = 0; FString Textes[NbTextes];              // 1 champion, 2 nom de page, 3 objet, 4 pseudo, 5 collection, 6 adresse, 8 nom de la partie, 10 port, 11 salon, 12 discussion en partie, 13 nom du monde, 14 graine ; compte : 15 identifiant, 16 pseudo, 17 et 18 mot de passe, 19 code de secours, 20 ami a ajouter, 21 message, 22 ami cherche, 23 dossier, 24 discussion du groupe, 25 note, 26 statut, 27 discussion de la selection, 28 a 30 changer de mot de passe, 32 effacer le compte
 	struct FZone { FBox2D Box; int32 Id; float Max, Pas; }; TArray<FZone> Zones; TMap<int32, FVector2D> Defils; int32 Ascenseur = -1; float AscPrise = 0;
 
 	// Reglages

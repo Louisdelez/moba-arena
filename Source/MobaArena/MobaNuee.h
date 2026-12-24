@@ -1,5 +1,6 @@
 #pragma once
 #include "CoreMinimal.h"
+#include "MobaBeteAnim.h"
 #include "MobaCreatures.h"
 #include "MobaEpreuve.h"
 #include "MobaHero.h"
@@ -22,7 +23,7 @@ public:
 	int32 Rang = 0, Sorte = -1; uint8 Grade = 0; bool bLa = false;
 	float Tete = 170, Coup = 0, Force = 10, Vit = 230, PenseT = 0, Chute = 0, TexteT = 0, TexteS = 0, SautT = 0, FeuNueeT = 0, Tangue = 0; FVector2D Vers = FVector2D::ZeroVector, Elan = FVector2D::ZeroVector; bool bDroit = true, bPris = false, bEcran = false; int8 Cible = -1;
 	/** Derniere morsure de chaque meule ou flaque, par joueur. */
-	float Mord[4] = {}, Flaque[4] = {}; FVector2D CibleR = FVector2D::ZeroVector; float FlashV = 0; uint8 Bouge = 0, NbCoups = 0, NbGestes = 0;
+	float Mord[4] = {}, Flaque[4] = {}; FVector2D CibleR = FVector2D::ZeroVector; float FlashV = 0, LacetR = 0; uint8 Bouge = 0, NbCoups = 0, NbGestes = 0, GesteQ = 0;
 	virtual float HeadHeight() const override { return Tete; }
 	virtual void Die(AMobaUnit* Killer) override;
 	virtual void TombeMiroir() override;
@@ -49,7 +50,7 @@ public:
 	static constexpr int32 MaxFoule = 280, MaxArmes = 5, MaxPassifs = 6, Duree = 900, NbCases = 256;
 	/** Une carte proposee. Sorte : 0 arme, 1 passif, 2 evolution, 3 pacte, 4 or, 5 soin. */
 	struct FCarteN { uint8 Sorte = 4; int16 I = 0; uint8 Niv = 1; };
-	struct FArme { int16 I = 0; uint8 Niv = 1; bool bEvo = false; float CD = 0.4f, A = 0, Donne = 0; };
+	struct FArme { int16 I = 0; uint8 Niv = 1; bool bEvo = false; float CD = 0.4f, A = 0, Donne = 0; /** Degats en centaines, tels que les autres les apprennent. */ int32 Dit = 0; };
 	struct FPassif { int16 I = 0; uint8 Niv = 1; };
 	struct FJoueur
 	{
@@ -69,14 +70,14 @@ public:
 	TArray<FRamasse> Sol_; int32 ProchainRam = 1;
 	/** Un tir en vol. Genre : 0 droit, 1 cherche sa proie, 2 va et revient, 3 fond sur les blesses. */
 	struct FTrait { FVector2D P, V; float R = 40, Deg = 10, Vie = 1, Cap = 0, T = 0, Eclate = 0, Vol = 0; uint8 Genre = 0, Mod = 0; int16 Perce = 1; int8 Qui = 0, Arme = 0; bool bRetour = false; int32 Proie = -1; TArray<int16, TInlineAllocator<12>> Touches; };
-	TArray<FTrait> Traits;
+	TArray<FTrait> Traits, Neufs;      // Neufs : nes pendant que les autres volent
 	/** Une chose qui dure au sol. Genre : 0 braises, 1 ronces, 2 encre, 3 automate, 4 rayon. */
 	struct FNappe { FVector2D P; float R = 100, Deg = 10, T = 0, Dure = 1, Tic = 0, Cadence = 0.5f, A = 0, Ral = 0, Vie = 0, Portee = 800, Eclate = 0; uint8 Genre = 0; int8 Qui = 0, Arme = 0; };
 	TArray<FNappe> Nappes;
 	/** Un coup qui tombera dans un instant. bNous : il blesse les champions. Style : 0 onde, 1 pot, 2 comete, 3 foudre, 4 obus. */
-	struct FChute { FVector2D P, De; float T = 0, T0 = 1, R = 100, Deg = 10, Pousse = 0, Etourdit = 0; int8 Qui = 0, Arme = 0; bool bNous = false, bSuit = false; uint8 Style = 0; FLinearColor C = FLinearColor::White; };
+	struct FChute { FVector2D P, De; float T = 0, T0 = 1, R = 100, Deg = 10, Pousse = 0, Etourdit = 0; int8 Qui = 0, Arme = 0; bool bNous = false, bSuit = false; uint8 Style = 0; FLinearColor C = FLinearColor::White; int32 Id = 0; float Quand = 0; };
 	TArray<FChute> Chutes;
-	struct FBalle { FVector2D P, V; float R = 26, Deg = 20, Vie = 5; uint8 Mod = 0; int32 Id = 0; };
+	struct FBalle { FVector2D P, V; float R = 26, Deg = 20, Vie = 5; uint8 Mod = 0; int32 Id = 0; FVector2D De = FVector2D::ZeroVector; float Ne = 0; };
 	TArray<FBalle> Balles;
 	struct FMachine { FVector2D P; float CD = 20, Charge = 0, Actif = 0, A = 0, TicT = 0; }; TArray<FMachine> Machines;
 	/** Un defi. Genre : 0 tenir un cercle, 1 abattre une proie, 2 ramasser des bobines ; -1 aucun. */
@@ -126,10 +127,12 @@ public:
 	static int32 TerreChoisie;
 
 	// --- En ligne (MobaNueeReseau.cpp) ---
-	void PlieEtat(FMobaPli& A); void PlieJoueur(FMobaPli& A, int32 i); void PlieButin(FMobaPli& A); void PlieFoule(FMobaPli& A, int32 Bloc); static constexpr int32 ParBloc = 28; static constexpr int32 NbBlocs = (MaxFoule + ParBloc - 1) / ParBloc;
+	void PlieEtat(FMobaPli& A); void PlieJoueur(FMobaPli& A, int32 i); void PlieButin(FMobaPli& A, int32 Bloc); void PlieTirs(FMobaPli& A, int32 Bloc); void PlieFoule(FMobaPli& A, int32 Bloc); static constexpr int32 ParBloc = 28, NbBlocs = (MaxFoule + ParBloc - 1) / ParBloc, NbButins = 8, NbTirs = 5;
+	/** Chez le joueur : le serveur a dit que c'est fini. */
+	void Clot(bool bG); /** Etat, pour les journaux d'essai. */ FString Resume() const;
 
 private:
-	friend class AMobaBete;
+	friend class AMobaBete; bool bPauseVue = false; float DitT = 0; int32 DerVue[4] = {}, DerChute = 0; void Affaisse(AMobaBete* B, float Dt); void TombeIci(AMobaBete* B); void Anime1(AMobaBete* B, EGeste Q, float Du); void MontreMachines(float Dt); mutable float Voile_ = 1; /** Les armes des autres s'effacent derriere les miennes. */ void Pour_(int32 q) const { Voile_ = q > 0 ? 0.5f : 1.f; }
 	// Foule
 	struct FCases { TArray<int32> Tete; int32 Suiv[MaxFoule]; int32 N = 0; } Cases; void Quadrille(); template<class F> void Autour(const FVector2D& P, float R, F&& Fn);
 	void MeneFoule(float Dt); void Peuple(float Dt); AMobaBete* Lache(int32 Sorte, uint8 Grade, const FVector2D& P); bool Endroit(FVector2D& P, float Mi, float Ma, float Cap = -1); int32 SorteDuMoment() const; float PvDe(float T) const; void Conduis(AMobaBete* B, float Dt); void Tire(AMobaBete* B, const FVector2D& Vers, float Vit, float Deg, uint8 Mod); void Menace(const FVector2D& P, float R, float Delai, float Deg);
@@ -141,7 +144,7 @@ private:
 	void Seme(uint8 Sorte, const FVector2D& P, float V); void Ramasse(float Dt); void Gagne(float V); void Additionne(FJoueur& J); void Propose(FJoueur& J); void TireCartes(FJoueur& J, bool bPacte); void Prend(FJoueur& J, int32 i); void Applique(FJoueur& J, const FCarteN& C); void OuvreCoffre(int32 Qui); void Attente(float Dt); void Grandit();
 	// Rendez-vous
 	void Rendezvous(float Dt); void LanceDefi(); void AvanceDefi(float Dt); void GagneDefi(bool bOui); void AvanceMachines(float Dt); void AvanceCorps(float Dt); void AvanceBoss(float Dt); void Finit(bool bG);
-	float FluxT = 0, EliteT = 100, CaisseT = 12, RueeT = 0, RueeN = 0, LogT = 0, DpsT = 0, DegatsT = 0; FVector2D RueeV = FVector2D::ZeroVector; int32 RueeS = 0; uint32 FaitM = 0; int32 NbDefis = 0, Crees = 0, ProchaineId = 1; float BossA = 4, BossB = 9, BossC = 14; int32 BossTour = 0; float ChargeT = 0; FVector2D ChargeV = FVector2D::ZeroVector; bool bRage = false; float ApresT = -1; double ReelAvant = 0;
+	float FluxT = 0, EliteT = 100, CaisseT = 12, RueeT = 0, RueeN = 0, LogT = 0, DpsT = 0, DegatsT = 0; FVector2D RueeV = FVector2D::ZeroVector; int32 RueeS = 0; uint32 FaitM = 0; int32 NbDefis = 0, Crees = 0, ProchaineId = 1; float BossA = 4, BossB = 9, BossC = 14; int32 BossTour = 0; float ChargeT = 0; FVector2D ChargeV = FVector2D::ZeroVector; bool bRage = false, bBalaye = false; float ApresT = -1; /** Degats pris : foule, elites, coups au sol, tirs. */ float Recu[4] = {}; double ReelAvant = 0;
 	// Voir
 	struct FLot { TArray<FTransform> T; int32 Vu = 0; }; TMap<FName, FLot> Lots; UPROPERTY() TMap<FName, TObjectPtr<UInstancedStaticMeshComponent>> LotsC; void Met(const TCHAR* Modele, const FVector& P, const FRotator& R, float K); void Flusse();
 	UPROPERTY() TArray<TObjectPtr<USkeletalMeshComponent>> Meneurs; TMap<int32, int32> MeneurDe; float MeneurT = 0; void Anime(float Dt); float VueT = 0, AuraT = 0;

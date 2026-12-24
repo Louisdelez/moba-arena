@@ -1,0 +1,115 @@
+/* La documentation : un sommaire, une page à la fois. */
+.doc { --code: #b04a12; --ligne: rgb(23 19 44 / .14); }
+.corps { display: grid; grid-template-columns: 256px minmax(0, 1fr); gap: clamp(32px, 6vw, 96px); max-width: 1240px; margin: 0 auto; padding: 0 var(--bord); }
+.doc h1, .doc h2 { text-align: left; }
+
+/* ---------- Bandeau ---------- */
+.bandeau { background: linear-gradient(90deg, rgb(20 17 42 / .94) 20%, rgb(20 17 42 / .25)), url("images/fond-ouverture.webp") 50% 34% / cover; }
+.bandeau p { max-width: 1240px; margin: 0 auto; padding: 44px var(--bord) 40px; font: italic 700 clamp(2.25rem, 4vw, 3.25rem)/1 var(--titre); text-transform: uppercase; }
+
+/* ---------- Sommaire ---------- */
+.sommaire { position: sticky; top: var(--haut); align-self: start; max-height: calc(100vh - var(--haut)); overflow-y: auto; padding: 36px 4px 48px; scrollbar-width: thin; scrollbar-color: var(--ligne) transparent; }
+.deplie { display: none; }
+.cherche input { width: 100%; padding: 12px 14px; border: 1px solid #8f8899; border-radius: 0; background: #fff; color: var(--encre); font: inherit; font-size: 1rem; }
+.cherche input::placeholder { color: var(--doux); opacity: 1; }
+.cherche input:focus { outline: 2px solid var(--or); outline-offset: 0; border-color: transparent; }
+#resultats { margin-top: 12px; }
+#resultats a { display: block; padding: 11px 0; border-bottom: 1px solid var(--ligne); text-decoration: none; font-size: .9375rem; line-height: 1.45; color: var(--doux); overflow-wrap: anywhere; }
+#resultats a b { display: block; color: var(--encre); }
+#resultats a:hover b { color: var(--accent); }
+#resultats mark { background: none; color: var(--accent); font-weight: 700; }
+#resultats li:not(:has(a)) { padding: 10px 0; color: var(--doux); font-size: .9375rem; }
+#plan h2 { margin: 30px 0 8px; font: 700 .8125rem/1.4 var(--texte); letter-spacing: .08em; color: var(--accent); }
+#plan a { display: block; padding: 6px 0 6px 14px; border-left: 2px solid var(--ligne); text-decoration: none; color: var(--doux); font-size: 1rem; transition: color .2s; }
+#plan a:hover { color: var(--encre); }
+#plan [aria-current] { color: var(--encre); font-weight: 700; border-color: #c39240; }
+
+/* ---------- Page ---------- */
+main { padding: 44px 0 96px; max-width: 800px; }
+article + article { margin-top: 96px; }
+/* La marge garde le haut de la page visible quand on arrive par un lien */
+.js article { display: none; margin-top: 0; scroll-margin-top: 480px; }
+.js article.actif { display: block; }
+article h1 { font-size: clamp(2.125rem, 4vw, 2.875rem); line-height: 1.04; margin: 0 0 24px; }
+article h2 { font-size: 1.625rem; line-height: 1.1; margin: 52px 0 16px; }
+article p, article ul, article ol { margin: 0 0 18px; max-width: 42em; text-wrap: pretty; }
+article ul { padding-left: 1.2em; list-style: disc; }
+article li { margin: 6px 0; padding-left: 4px; }
+article li::marker { color: #c39240; }
+article b { font-weight: 700; }
+article a:not(.bouton) { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+article a:not(.bouton):hover { color: var(--encre); }
+article .bouton { margin: 4px 0 8px; }
+
+.etapes { list-style: none; padding: 0; counter-reset: pas; }
+.etapes li { counter-increment: pas; position: relative; margin: 0; padding: 0 0 18px 48px; }
+.etapes li::before { content: counter(pas); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--nuit); color: var(--or-clair); font: 700 .875rem/28px var(--texte); text-align: center; }
+.etapes li:not(:last-child)::after { content: ""; position: absolute; left: 13px; top: 33px; bottom: 5px; width: 1px; background: #c39240; }
+
+code, kbd { font-family: ui-monospace, "Cascadia Mono", Consolas, "Roboto Mono", monospace; font-size: .92em; }
+:not(pre) > code { color: var(--code); overflow-wrap: break-word; }
+a code { color: inherit !important; }
+h2 code { font-size: .72em; font-style: normal; font-weight: 400; letter-spacing: 0; text-transform: none; }
+kbd { display: inline-block; min-width: 1.9em; padding: 2px 8px; border: 1px solid #a9a2b3; border-bottom-width: 2px; border-radius: 4px; background: #fff; text-align: center; line-height: 1.5; }
+.bloc { position: relative; margin: 0 0 24px; }
+pre { margin: 0 0 24px; padding: 20px 22px; overflow-x: auto; background: var(--nuit); color: #ded8ea; line-height: 1.6; tab-size: 2; scrollbar-width: thin; scrollbar-color: #4a4468 transparent; }
+.bloc pre { margin: 0; }
+pre code { font-size: .875rem; }
+pre .c { color: #8fd8da; }
+pre .t { color: #f0d39a; }
+pre .n { color: #ffab8f; }
+.copie { position: absolute; top: 10px; right: 10px; padding: 5px 12px; background: #2d2750; color: #fff; font-size: .875rem; opacity: 0; transition: opacity .2s, background .2s; }
+.bloc:hover .copie, .copie:focus-visible { opacity: 1; }
+.copie:hover { background: #453c78; }
+@media (hover: none) { .copie { opacity: 1; } .bloc pre { padding-top: 52px; } }
+
+table { width: 100%; margin: 0 0 24px; border-collapse: collapse; }
+th, td { padding: 11px 24px 11px 0; border-bottom: 1px solid var(--ligne); text-align: left; vertical-align: top; }
+th:last-child, td:last-child { padding-right: 0; }
+thead th { border-bottom: 2px solid #c39240; font-size: .9375rem; font-weight: 700; }
+tbody th { font-weight: 500; }
+td:first-child:not(:only-child), tbody th { width: 38%; }
+.note { margin: 32px 0; padding: 20px 24px; background: #ece4d3; }
+.cote-a-cote { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: center; margin-bottom: 24px; }
+.cote-a-cote table { margin: 0; }
+.couleurs td:first-child { width: auto; white-space: nowrap; }
+.couleurs i { display: inline-block; width: 18px; height: 18px; margin-right: 10px; border: 1px solid #8f8899; vertical-align: -4px; }
+.couleurs .c-mur { background: #000; }
+.couleurs .c-voie { background: #fff; }
+.couleurs .c-base { background: #808080; }
+.couleurs .c-jungle { background: #806040; }
+.couleurs .c-buisson { background: #00a000; }
+.couleurs .c-eau { background: #0060ff; }
+.couleurs .c-vide { background: #f0f; }
+.trouve { animation: trouve 2.4s ease-out; }
+@keyframes trouve { from, 40% { background-color: rgb(214 173 99 / .5); } to { background-color: transparent; } }
+
+.suite { display: flex; justify-content: space-between; gap: 24px; margin-top: 72px; padding-top: 24px; border-top: 1px solid var(--ligne); }
+.suite[hidden] { display: none; }
+.suite a { text-decoration: none; font-size: 1.1875rem; font-weight: 700; line-height: 1.3; }
+.suite a:last-child { margin-left: auto; text-align: right; }
+.suite small { display: block; margin-bottom: 2px; font-size: .9375rem; font-weight: 500; color: var(--doux); }
+.suite a:hover { color: var(--accent); }
+
+/* ---------- Petits écrans ---------- */
+@media (max-width: 900px) {
+  .corps { display: block; }
+  .bandeau p { padding-block: 32px 28px; }
+  .sommaire { z-index: 5; max-height: none; overflow: visible; margin: 0 calc(-1 * var(--bord)); padding: 0 var(--bord); background: var(--fond); border-bottom: 1px solid var(--ligne); }
+  .js .deplie { display: flex; justify-content: space-between; width: 100%; padding: 15px 0; font-weight: 700; }
+  .deplie::after { content: ""; width: 9px; height: 9px; margin: 6px 4px 0; border: solid #c39240; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .2s; }
+  .deplie[aria-expanded=true]::after { transform: translateY(5px) rotate(225deg); }
+  .js #menu { display: none; max-height: calc(100svh - var(--haut) - 60px); overflow-y: auto; padding: 4px 0 32px; }
+  .js .deplie[aria-expanded=true] + #menu { display: block; }
+  #plan a { padding-block: 10px; }
+  html { scroll-padding-top: calc(var(--haut) + 72px); }
+  main { padding-top: 32px; }
+}
+@media (max-width: 620px) {
+  .cote-a-cote { grid-template-columns: 1fr; }
+  table:not(.couleurs):not(:has(colgroup, [colspan])) tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--ligne); }
+  table:not(.couleurs):not(:has(colgroup, [colspan])) :is(td, th) { display: block; width: auto !important; padding: 0; border: 0; }
+  table:not(.couleurs):not(:has(colgroup, [colspan])) td + td, tbody th + td { margin-top: 4px; }
+  table:not(.couleurs):not(:has(colgroup, [colspan])) thead { display: none; }
+  .pannes td:first-child { font-weight: 700; }
+}

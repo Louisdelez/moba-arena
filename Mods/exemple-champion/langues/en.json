@@ -1,0 +1,20 @@
+{
+  "Exemple : un champion": "Example: a champion",
+  "Corentine, l’Horlogère des Tempêtes : une mage qui met la foudre en bouteille. À copier pour écrire le vôtre : tout est dans champions/corentine.json.": "Corentine, the Storm Clockmaker: a mage who bottles lightning. Copy it to write your own: everything is in champions/corentine.json.",
+  "l’Horlogère des Tempêtes": "the Storm Clockmaker",
+  "Les Hauts-Rouages": "The High Gears",
+  "Touchez trois fois la même cible : la foudre fait le reste.": "Hit the same target three times: lightning does the rest.",
+  "Elle réparait les horloges d’un phare où l’orage tombait à heure fixe. Un soir, la foudre est venue avec onze minutes d’avance. Corentine l’a mise en bouteille pour lui apprendre la ponctualité.": "She mended the clocks of a lighthouse where the storm struck on schedule. One evening, the lightning came eleven minutes early. Corentine put it in a bottle to teach it punctuality.",
+  "Le phare des Hauts-Rouages n’éclairait pas la mer : il prévenait l’orage.\nChaque soir à neuf heures, une foudre bien élevée descendait dans le paratonnerre et remontait les horloges de toute la côte. Corentine graissait, réglait, notait.\nLe soir des onze minutes d’avance, trois villages ont brûlé, parce que personne n’avait encore fermé ses volets. Elle a pris une bouteille, un bouchon, et elle a attendu le lendemain sur le toit.\nDepuis, elle marche avec le temps qu’il fera. Quand on lui demande où elle va, elle regarde sa montre.": "The lighthouse of the High Gears did not light the sea: it warned of the storm.\nEvery evening at nine, a well-mannered bolt of lightning came down the rod and wound the clocks of the whole coast. Corentine oiled, adjusted, took notes.\nOn the evening of the eleven minutes, three villages burned, because nobody had closed their shutters yet. She took a bottle, a cork, and waited for the next day on the roof.\nSince then, she has walked with the weather to come. When people ask her where she is going, she looks at her watch.",
+  "Trois tours de clé": "Three Turns of the Key",
+  "Vos sorts remontent leur cible. Au troisième, la foudre tombe : 30 dégâts magiques, plus 12 par niveau et 25 % de la puissance, et la cible est étourdie 0,6 seconde.": "Your abilities wind up their target. On the third, lightning strikes: 30 magic damage, plus 12 per level and 25% of your power, and the target is stunned for 0.6 seconds.",
+  "Éclair en bouteille": "Bottled Lightning",
+  "Lance une bouteille en ligne droite. Elle éclate sur le premier ennemi et brûle ceux qui l’entourent.": "Throws a bottle in a straight line. It bursts on the first enemy and burns those around it.",
+  "Girouette": "Weathervane",
+  "Plante une girouette pendant 4 secondes : les ennemis proches sont ralentis de 30 % et piqués chaque seconde, les alliés vont plus vite.": "Plants a weathervane for 4 seconds: nearby enemies are slowed by 30% and stung every second, allies move faster.",
+  "Saute-ruisseau": "Puddle Jump",
+  "Une enjambée de foudre : vous foncez, puis un bouclier vous couvre 2,5 secondes.": "A stride of lightning: you dash, then a shield covers you for 2.5 seconds.",
+  "Le grand orage": "The Great Storm",
+  "Après une seconde, l’orage s’abat sur une large zone, puis y revient quatre fois.": "After one second, the storm crashes down on a wide area, then comes back to it four times.",
+  "L’orage est à l’heure": "The storm is on time"
+}

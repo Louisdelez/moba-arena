@@ -10,6 +10,7 @@
 #include "MobaParticules.h"
 #include "MobaGameMode.h"
 #include "MobaHero.h"
+#include "MobaMarche.h"
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimSequence.h"
 #include "Components/CapsuleComponent.h"
@@ -23,11 +24,12 @@
 
 AMobaAIController::AMobaAIController()
 {
-	bWantsPlayerState = false;
+	bWantsPlayerState = false; PrimaryActorTick.bCanEverTick = false;      // le pilote n'a rien a faire a chaque image ; le suivi du chemin est appele par la marche, juste avant le pas
+	if (UPathFollowingComponent* P = GetPathFollowingComponent()) { P->PrimaryComponentTick.bCanEverTick = false; }
 	bSetControlRotationFromPawnOrientation = false;
 }
 
-AMobaUnit::AMobaUnit()
+AMobaUnit::AMobaUnit(const FObjectInitializer& O) : Super(O)
 {
 	PrimaryActorTick.bCanEverTick = true;
 	AIControllerClass = AMobaAIController::StaticClass();
@@ -38,6 +40,7 @@ AMobaUnit::AMobaUnit()
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 	GetCapsuleComponent()->SetCanEverAffectNavigation(false);
+	GetCapsuleComponent()->SetGenerateOverlapEvents(false); GetCapsuleComponent()->SetShouldUpdatePhysicsVolume(false);      // personne n'ecoute les chevauchements : les chercher a chaque pas ne sert a rien
 
 	Model = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Model"));
 	Model->SetupAttachment(GetCapsuleComponent());
@@ -58,6 +61,7 @@ AMobaUnit::AMobaUnit()
 	M->bCanWalkOffLedges = true;
 	M->SetWalkableFloorAngle(40.f);
 	M->GetNavMovementProperties()->bUseAccelerationForPaths = true;
+	M->bAlwaysCheckFloor = false; M->bEnablePhysicsInteraction = false;      // le sol ne bouge pas : une unite a l'arret ne le sonde plus a chaque image, et rien ne se pousse
 }
 
 AMobaGameMode* AMobaUnit::GM() const { return AMobaGameMode::Get(this); }
@@ -68,15 +72,16 @@ void AMobaUnit::BeginPlay()
 	if (AMobaGameMode* G = GM()) { G->RegisterUnit(this); }
 	// Pochoir lu par M_Calme : 1 garde toute sa couleur, 2 la moitie (pierre des batiments), le reste du decor est attenue.
 	TInlineComponentArray<UPrimitiveComponent*> Parts(this);
-	for (UPrimitiveComponent* P : Parts) { P->SetRenderCustomDepth(true); }
+	for (UPrimitiveComponent* P : Parts) { if (USkinnedMeshComponent* K = Cast<USkinnedMeshComponent>(P)) { Moba::Marque(K); } else { P->SetRenderCustomDepth(true); } }
 	Contour(0);
+	if (!IsHero() && Kind != EMobaKind::Pet) { GetMesh()->SetComponentTickEnabled(false); GetMesh()->DetachFromComponent(FDetachmentTransformRules::KeepRelativeTransform); }      // le corps d'une creature est dans Corps : celui-ci reste vide
 	if ((Moba::Miroir() || Moba::Monde()) && !IsStructure()) { GetCharacterMovement()->SetComponentTickEnabled(false); GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision); }      // un pantin : le serveur dit ou il est
 }
 
 void AMobaUnit::Contour(int32 V)
 {
 	TInlineComponentArray<UPrimitiveComponent*> Parts(this);
-	for (UPrimitiveComponent* P : Parts) { P->SetCustomDepthStencilValue(V ? V : (IsStructure() && P == Model ? 2 : 1)); }
+	for (UPrimitiveComponent* P : Parts) { if (P->IsA<USkinnedMeshComponent>()) { P->SetRenderCustomDepth(V != 0); } P->SetCustomDepthStencilValue(V ? V : (IsStructure() && P == Model ? 2 : 1)); }
 }
 
 void AMobaUnit::EndPlay(const EEndPlayReason::Type Reason)
@@ -94,7 +99,7 @@ void AMobaUnit::ApplyModel(const FString& MeshName, float Scale)
 		if (!Corps)
 		{
 			Corps = NewObject<USkeletalMeshComponent>(this, TEXT("Corps")); Corps->SetupAttachment(Model); Corps->SetCollisionEnabled(ECollisionEnabled::NoCollision); Corps->SetCanEverAffectNavigation(false);
-			Corps->SetRenderCustomDepth(true); Corps->SetCustomDepthStencilValue(1); Corps->bReceivesDecals = Model->bReceivesDecals; Corps->SetBoundsScale(1.6f); Corps->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+			Moba::Marque(Corps); Corps->bReceivesDecals = Model->bReceivesDecals; Corps->SetBoundsScale(1.6f); Corps->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
 			Corps->SetSkeletalMeshAsset(SK); Corps->SetAnimInstanceClass(UMobaBeteAnim::StaticClass()); Corps->RegisterComponent();
 		}
 		else { Corps->SetSkeletalMeshAsset(SK); }
@@ -126,7 +131,8 @@ bool AMobaUnit::HorsDuel(const AMobaUnit* A) const
 bool AMobaUnit::CanBeTargetedBy(const AMobaUnit* By) const
 {
 	if (bDead || !By || By == this || bInvulnerable || StaseT > 0 || IntouchT > 0 || Vol > 0 || HorsDuel(By)) { return false; }
-	if (By->Team != Team && By->Team != EMobaTeam::Neutral) { const AMobaGameMode* G = GM(); if (G && G->Survie) { if (!G->VoitRoyale(By, this)) { return false; } } else if (G && G->Epreuve) { if (!G->Epreuve->Voit(By, this)) { return false; } } else if (!bVisibleToEnemy) { return false; } }
+	if (By->Team != Team && By->Team != EMobaTeam::Neutral) { const AMobaGameMode* G = GM(); if (G && G->Survie) { if (!G->VoitRoyale(By, this)) { return false; } } else if (G && G->Epreuve) { if (!G->Epreuve->Voit(By, this)) { return false; } } else if (!bVisibleToEnemy) { return false; }
+		else if (Team == EMobaTeam::Neutral && G && !G->Terres && By->IsHero() && static_cast<const AMobaHero*>(By)->bPlayer && (Moba::Serveur() ? !(VuPar & (1 << (int32)By->Team)) : !Montre())) { return false; } }      // le champion d'un joueur ne s'en prend pas de lui-meme a un monstre cache dans l'ombre
 	if (By->Team == EMobaTeam::Neutral && IsStealthed()) { return false; }
 	return true;
 }
@@ -177,7 +183,17 @@ void AMobaUnit::Purifie(bool bTout)
 	StunT = RootT = SlowT = FaibleT = SoinT = 0;
 	for (int32 i = 0; i < ECC::Nb; ++i) { if (i != ECC::Air && (bTout || i != ECC::Supprime)) { CCt[i] = 0; } }
 }
-void AMobaUnit::Ralentit(float Pct, float Duree) { if (InarretT > 0 || IsStructure() || Duree <= 0) { return; } SlowPct = SlowT > 0 ? FMath::Max(SlowPct, Pct) : Pct; SlowT = FMath::Max(SlowT, Duree); }
+void AMobaUnit::Ralentit(float Pct, float Duree)
+{
+	if (InarretT > 0 || IsStructure() || Duree <= 0) { return; } if (SlowT <= 0) { Lents.Reset(); }
+	const double Now = GetWorld()->GetTimeSeconds(), Fin = Now + Duree; for (const FLent& L : Lents) { if (L.Pct >= Pct && L.Fin >= Fin) { return; } }
+	Lents.RemoveAll([=](const FLent& L) { return L.Fin <= Now || (L.Pct <= Pct && L.Fin <= Fin); }); FLent L; L.Pct = Pct; L.Fin = Fin; Lents.Add(L); SuiteLent();
+}
+void AMobaUnit::SuiteLent()
+{
+	const double Now = GetWorld()->GetTimeSeconds(); SlowT = SlowPct = 0;
+	for (int32 i = Lents.Num() - 1; i >= 0; --i) { const FLent L = Lents[i]; if (L.Fin <= Now) { Lents.RemoveAt(i); } else if (SlowT <= 0 || L.Pct > SlowPct) { SlowPct = L.Pct; SlowT = (float)(L.Fin - Now); } }
+}
 void AMobaUnit::Projette(const FVector& Dest, float Vitesse)
 {
 	if (IsStructure() || InarretT > 0 || StaseT > 0 || Kind == EMobaKind::Ward) { return; }
@@ -201,30 +217,30 @@ FVector AMobaUnit::MuzzleLocation() const { return GetActorLocation() + GetActor
 void AMobaUnit::OrderMove(const FVector& Loc)
 {
 	if (bDead) { return; }
-	if (Moba::Miroir()) { Order = EMobaOrder::Move; OrderLoc = Loc; OrderTarget = nullptr; if (GM() && GM()->PlayerHero == this) { FMobaOrdre::Part(EOrdre::Va, 0, &Loc); } return; }
+	if (Moba::Miroir() && GM() && GM()->PlayerHero == this) { FMobaOrdre::Part(EOrdre::Va, 0, &Loc); }      // en ligne, l'ordre part, et son champion le suit deja
 	Order = EMobaOrder::Move; OrderLoc = Loc; OrderTarget = nullptr; EngagedTarget = nullptr;
-	WindupT = 0; // bouger annule l'attaque en preparation
+	AnnuleElan(); // bouger annule l'attaque en preparation
 	LastMoveDest = FVector(1e9f);
 }
-void AMobaUnit::OrderAttackMove(const FVector& Loc)
+void AMobaUnit::OrderAttackMove(const FVector& Loc, AMobaUnit* Vers)
 {
 	if (bDead) { return; }
-	if (Moba::Miroir()) { Order = EMobaOrder::AttackMove; OrderLoc = Loc; OrderTarget = nullptr; if (GM() && GM()->PlayerHero == this) { FMobaOrdre::Part(EOrdre::AttaqueVers, 0, &Loc); } return; }
-	Order = EMobaOrder::AttackMove; OrderLoc = Loc; OrderTarget = nullptr;
+	if (Moba::Miroir() && GM() && GM()->PlayerHero == this) { FMobaOrdre::Part(EOrdre::AttaqueVers, 0, &Loc, Vers); }
+	Order = EMobaOrder::AttackMove; OrderLoc = Loc; OrderTarget = nullptr; if (Vers) { EngagedTarget = Vers; }
 	LastMoveDest = FVector(1e9f);
 }
 void AMobaUnit::OrderAttack(AMobaUnit* T)
 {
 	if (bDead || !T || !IsHostileTo(T)) { return; }
-	if (Moba::Miroir()) { Order = EMobaOrder::Attack; OrderTarget = T; if (GM() && GM()->PlayerHero == this) { FMobaOrdre::Part(EOrdre::Attaque, 0, nullptr, T); } return; }
+	if (Moba::Miroir() && GM() && GM()->PlayerHero == this) { FMobaOrdre::Part(EOrdre::Attaque, 0, nullptr, T); }
 	if (Order == EMobaOrder::Attack && OrderTarget == T) { return; }
 	Order = EMobaOrder::Attack; OrderTarget = T;
-	if (WindupTarget != T) { WindupT = 0; }
+	if (WindupTarget != T) { AnnuleElan(); }
 }
 void AMobaUnit::OrderStop()
 {
-	Order = EMobaOrder::Idle; OrderTarget = nullptr; if (Moba::Miroir()) { if (GM() && GM()->PlayerHero == this) { FMobaOrdre::Part(EOrdre::Stop); } return; }
-	EngagedTarget = nullptr; WindupT = 0; HaltMove();
+	Order = EMobaOrder::Idle; OrderTarget = nullptr; if (Moba::Miroir() && GM() && GM()->PlayerHero == this) { FMobaOrdre::Part(EOrdre::Stop); }
+	EngagedTarget = nullptr; AnnuleElan(); HaltMove();
 }
 
 void AMobaUnit::RequestMove(const FVector& Dest, float Accept)
@@ -299,7 +315,8 @@ void AMobaUnit::Tick(float Dt)
 	if (Moba::Miroir()) { TickPantin(Dt); return; }
 	if (bDead) { return; }
 
-	Dec(AttackCD); Dec(StunT); Dec(RootT); Dec(SlowT); Dec(BuffMST); Dec(BuffAST); Dec(StealthT); Dec(RevealT);
+	AttackCD = AttackCD > 0 ? AttackCD - Dt : 0.f;      // le retard d'une image est rendu a l'attaque suivante
+	Dec(StunT); Dec(RootT); if (SlowT > 0) { Dec(SlowT); if (SlowT <= 0) { SuiteLent(); } } Dec(BuffMST); Dec(BuffAST); Dec(StealthT); Dec(RevealT);
 	Dec(FaibleT); Dec(SoinT); Dec(DelivreT);
 	if (Feux.Num() && (FeuT -= Dt) <= 0)
 	{
@@ -376,7 +393,7 @@ void AMobaUnit::Tick(float Dt)
 void AMobaUnit::Separate(float Dt)
 {
 	const AMobaGameMode* G = GM();
-	if (!G || IsMovingNow() || bDashing || bFantome || Kind == EMobaKind::Ward) { return; }
+	if (!G || IsMovingNow() || bDashing || bFantome || Kind == EMobaKind::Ward) { SerreT = 0; return; } if ((SerreT -= Dt) > 0) { return; }
 	FVector Push = FVector::ZeroVector;
 	for (const TObjectPtr<AMobaUnit>& O : G->Units)
 	{
@@ -390,7 +407,7 @@ void AMobaUnit::Separate(float Dt)
 			Push += Dir * (Min - L);
 		}
 	}
-	if (!Push.IsNearlyZero()) { const FVector Pas = Push.GetClampedToMaxSize(160.f) * Dt * 3.f; if (FMobaMonde* M = Moba::Monde()) { if (M->Passe(FMobaMonde::Case(GetActorLocation() + Pas.GetSafeNormal2D() * 25), Team != EMobaTeam::Neutral)) { AddActorWorldOffset(Pas); } } else { AddActorWorldOffset(Pas, true); } }
+	if (Push.IsNearlyZero()) { SerreT = FMath::FRandRange(0.07f, 0.12f); } else { const FVector Pas = Push.GetClampedToMaxSize(160.f) * Dt * 3.f; if (FMobaMonde* M = Moba::Monde()) { if (M->Passe(FMobaMonde::Case(GetActorLocation() + Pas.GetSafeNormal2D() * 25), Team != EMobaTeam::Neutral)) { AddActorWorldOffset(Pas); } } else { const UMobaMarche* Ma = Cast<UMobaMarche>(GetCharacterMovement()); AddActorWorldOffset(Pas, !Ma || !Ma->Degage(Pas.Size2D())); } }
 }
 
 void AMobaUnit::TickOrders(float Dt)
@@ -400,14 +417,14 @@ void AMobaUnit::TickOrders(float Dt)
 	{
 		AMobaUnit* De = CCDe.Get();
 		if (!De || De->bDead) { CCt[ECC::Charme] = CCt[ECC::Peur] = CCt[ECC::Provoque] = 0; }
-		else if (CCt[ECC::Charme] > 0) { WindupT = 0; if (RootT <= 0) { RequestMove(De->Ground(), 40); } return; }
-		else if (CCt[ECC::Peur] > 0) { WindupT = 0; if (RootT <= 0) { RequestMove(Ground() + (GetActorLocation() - De->GetActorLocation()).GetSafeNormal2D() * 350, 20); } return; }
+		else if (CCt[ECC::Charme] > 0) { AnnuleElan(); if (RootT <= 0) { RequestMove(De->Ground(), 40); } return; }
+		else if (CCt[ECC::Peur] > 0) { AnnuleElan(); if (RootT <= 0) { RequestMove(Ground() + (GetActorLocation() - De->GetActorLocation()).GetSafeNormal2D() * 350, 20); } return; }
 		else if (WindupT <= 0) { if (De->CanBeTargetedBy(this)) { Engage(De, Dt); } return; }
 	}
 	if (WindupT > 0)
 	{
 		AMobaUnit* T = WindupTarget.Get();
-		if (!PeutFrapper() || !T || !T->CanBeTargetedBy(this)) { WindupT = 0; }
+		if (!PeutFrapper() || !T || !T->CanBeTargetedBy(this)) { AnnuleElan(); }
 		else
 		{
 			FaceTo(T->GetActorLocation(), Dt, 18.f);
@@ -467,7 +484,7 @@ void AMobaUnit::Engage(AMobaUnit* T, float Dt)
 		if (AttackCD <= 0 && PeutFrapper())
 		{
 			const float Period = 1.f / AttackSpeed();
-			AttackCD = Period;
+			AttackCD += Period;
 			WindupTotal = WindupT = FMath::Min(0.32f, Period * 0.3f);
 			WindupTarget = T;
 			PlayAttackAnim(FMath::Min(Period * 0.95f, 0.9f));
@@ -551,14 +568,14 @@ float AMobaUnit::TakeHit(AMobaUnit* Source, const FMobaHit& Hit)
 	if (!IsStructure() && Kind != EMobaKind::Ward && InarretT <= 0)
 	{
 		const float Te = 1 - FMath::Clamp(Stats.Tenacity + (DelivreT > 0 ? 0.65f : 0.f), 0.f, 0.8f);
-		if (Hit.Stun > 0) { StunT = FMath::Max(StunT, Hit.Stun * Te); WindupT = 0; }
+		if (Hit.Stun > 0) { StunT = FMath::Max(StunT, Hit.Stun * Te); AnnuleElan(); }
 		if (Hit.Root > 0) { RootT = FMath::Max(RootT, Hit.Root * Te); }
 		if (Hit.SlowDur > 0) { Ralentit(Hit.SlowPct, Hit.SlowDur * Te); }
 		for (int32 i = 0; i < ECC::Nb; ++i)
 		{
 			if (Hit.CC[i] <= 0) { continue; }
 			const float V = Hit.CC[i] * (i == ECC::Air || i == ECC::Supprime ? 1.f : Te); if (i == ECC::Air && V > CCt[i]) { AirTotal = V; }
-			CCt[i] = FMath::Max(CCt[i], V); if (i == ECC::Charme || i == ECC::Peur || i == ECC::Provoque) { CCDe = Source; } if (i <= ECC::Silence || i == ECC::Desarme || i >= ECC::Charme) { WindupT = i == ECC::Provoque || i == ECC::Cloue || i == ECC::Silence ? WindupT : 0; }
+			CCt[i] = FMath::Max(CCt[i], V); if (i == ECC::Charme || i == ECC::Peur || i == ECC::Provoque) { CCDe = Source; } if (i != ECC::Silence && i != ECC::Aveugle && i != ECC::Provoque && i != ECC::Cloue) { AnnuleElan(); }
 		}
 		if (Hit.Fige() || Hit.CC[ECC::Silence] > 0) { Interrompu(); }
 		if (Source && Source->Crest == EMobaBuff::Ember && IsHero()) { Ralentit(0.12f, 1.f); }
@@ -573,6 +590,11 @@ float AMobaUnit::TakeHit(AMobaUnit* Source, const FMobaHit& Hit)
 			const float D = Hit.Pousse > 0 ? Hit.Pousse : -FMath::Min(-Hit.Pousse, FMath::Max(0.f, (float)FVector::Dist2D(De, GetActorLocation()) - 30)); if (Dir.IsNearlyZero()) { Dir = -GetActorForwardVector(); }
 			Projette(Ground() + Dir * D, FMath::Clamp(FMath::Abs(D) * 4.f, 700.f, 1800.f));
 		}
+	}
+	// Participe a l'elimination qui a blesse ou gene, pas qui a frappe dans le vide.
+	if (IsHero() && bEnnemi && (Total > 0.5f || (InarretT <= 0 && (Hit.Fige() || Hit.SlowDur > 0 || Hit.CC[ECC::Silence] > 0 || Hit.CC[ECC::Aveugle] > 0 || Hit.CC[ECC::Desarme] > 0 || Hit.CC[ECC::Cloue] > 0))))
+	{
+		if (AMobaHero* Au = AMobaGameMode::Auteur(Source)) { static_cast<AMobaHero*>(this)->RecentAttackers.Add(Au, Now); }
 	}
 	if (Total > 0.5f)
 	{
@@ -603,6 +625,7 @@ void AMobaUnit::Heal(float Amount, bool bShow)
 }
 
 void AMobaUnit::Accelere(float Pct, float Duree) { if (BuffMST <= 0 || Pct >= BuffMS) { BuffMS = Pct; BuffMST = Duree; } }
+void AMobaUnit::Cadence(float Pct, float Duree) { if (BuffAST <= 0 || Pct >= BuffAS) { BuffAS = Pct; BuffAST = Duree; } }
 void AMobaUnit::Brule(AMobaUnit* Src, float Total, float Duree, bool bVrai)
 {
 	if (bDead || IsStructure() || Kind == EMobaKind::Ward) { return; }
@@ -639,7 +662,7 @@ void AMobaUnit::Die(AMobaUnit* Killer)
 void AMobaUnit::DashTo(const FVector& Dest, float Speed, TFunction<void()> OnEnd)
 {
 	HaltMove();
-	WindupT = 0;
+	AnnuleElan();
 	bDashing = true; DashDest = Dest; DashSpeed = Speed; DashEnd = MoveTemp(OnEnd);
 	GetCharacterMovement()->StopMovementImmediately();
 	GetCharacterMovement()->SetMovementMode(MOVE_None);

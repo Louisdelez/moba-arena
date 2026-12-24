@@ -1,4 +1,5 @@
 #include "MobaTerres.h"
+#include "MobaBeteAnim.h"
 #include "MobaClient.h"
 #include "MobaEnLigne.h"
 #include "MobaArena.h"
@@ -19,6 +20,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "HAL/FileManager.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 
@@ -42,14 +44,17 @@ AMobaGameMode* AMobaTerres::Jeu() const { return AMobaGameMode::Get(this); }
 AMobaTerres* AMobaTerres::Ouvre(AMobaGameMode* G)
 {
 	AMobaTerres* T = G->GetWorld()->SpawnActor<AMobaTerres>(); if (!T) { return nullptr; } FMobaChoixMonde& C = Moba::GChoixMonde; FString Nm, Gr; if (!Moba::Miroir()) { if (FParse::Value(FCommandLine::Get(), TEXT("MobaMonde="), Nm)) { C.Nom = Nm; } if (FParse::Value(FCommandLine::Get(), TEXT("MobaGraine="), Gr)) { C.Graine = Moba::GraineDe(Gr); } } int64 Graine = C.Graine ? C.Graine : 1;
-	const double T0 = FPlatformTime::Seconds(); T->NomMonde = C.Nom; T->Difficulte = C.Difficulte; T->bGarde = C.bGarde; T->bJcJ = C.bJcJ; T->bProtege = C.bProtege; if (C.Nom.IsEmpty() || Moba::Miroir() || !T->Charge(C.Nom)) { T->M = MakeUnique<FMobaMonde>(Graine); T->NomMonde = C.Nom; } Graine = T->M->G->Graine; Moba::GMonde = T->M.Get();
+	const double T0 = FPlatformTime::Seconds(); T->NomMonde = C.Nom; T->Difficulte = C.Difficulte; T->bGarde = C.bGarde; T->bJcJ = C.bJcJ; T->bProtege = C.bProtege; FString Non; Moba::GSouciMonde.Reset(); if (C.Nom.IsEmpty() || Moba::Miroir() || !T->Charge(C.Nom, &Non)) { T->M = MakeUnique<FMobaMonde>(Graine); T->NomMonde = C.Nom; } Graine = T->M->G->Graine; Moba::GMonde = T->M.Get();
+	// Un monde qui existe mais ne se lit pas ne s'ouvre pas : celui-ci n'est qu'un decor, sans nom, qui ne sera jamais ecrit
+	if (!Non.IsEmpty()) { UE_LOG(LogMoba, Error, TEXT("MONDE « %s » refuse : %s"), *C.Nom, *Non); Moba::GSouciMonde = Non; T->NomMonde.Reset(); T->Habitants.Reset(); T->Libere(); if (!Moba::Serveur()) { C = FMobaChoixMonde(); Moba::OuvreCarte(G, 0); } }
 	// Un monde ou une seule personne a vecu reste le sien, meme si le jeu a oublie qui elle etait
-	if (!Moba::Serveur() && !Moba::Miroir() && T->Habitants.Num() == 1 && T->Habitants[0]->Id != Moba::MonIdentite()) { const uint64 Av = T->Habitants[0]->Id, Id = Moba::MonIdentite(); T->Habitants[0]->Id = Id; for (auto& X : T->M->Pieces) { if (X.Value.Qui == Av) { X.Value.Qui = Id; } } for (FMobaSac& X : T->Sacs) { if (X.Qui == Av) { X.Qui = Id; } } }
+	if (!Moba::Serveur() && !Moba::Miroir() && T->Habitants.Num() == 1 && T->Habitants[0]->Id != Moba::MonIdentite()) { T->Rebaptise(T->Habitants[0]->Id, Moba::MonIdentite()); }
 	 float J = -1; if (FParse::Value(FCommandLine::Get(), TEXT("MobaJour="), J)) { T->M->Heure = (J < 0.27f ? J + 0.73f : J - 0.27f) * DureeJour; }
 	if (FApp::CanEverRender()) { T->Paysage = G->GetWorld()->SpawnActor<AMobaPaysage>(); if (T->Paysage) { T->Paysage->Prepare(T->M.Get()); } }
 	UE_LOG(LogMoba, Display, TEXT("TERRES graine %lld : %d lieux, %d grottes, en %.0f ms"), Graine, T->M->G->Lieux.Num(), T->M->G->NbGrottes, (FPlatformTime::Seconds() - T0) * 1000); return T;
 }
-void AMobaTerres::EndPlay(const EEndPlayReason::Type R) { if (bParti && !Essai) { Sauve(); } if (Moba::GMonde == M.Get()) { Moba::GMonde = nullptr; } Super::EndPlay(R); }
+void AMobaTerres::Rebaptise(uint64 Av, uint64 Id) { FMobaHabitant* B = ParId(Av); if (!B || Av == Id || !Id) { return; } B->Id = Id; for (auto& X : M->Pieces) { if (X.Value.Qui == Av) { X.Value.Qui = Id; M->Touche(X.Value.T, false); } } for (FMobaSac& X : Sacs) { if (X.Qui == Av) { X.Qui = Id; } } Quittes.AddUnique(Av); }      // son ancien fichier ne part qu'une fois le nouveau ecrit : voir Sauve
+void AMobaTerres::EndPlay(const EEndPlayReason::Type R) { if (bParti && !Essai) { Sauve(true); } Libere(); if (Moba::GMonde == M.Get()) { Moba::GMonde = nullptr; } Super::EndPlay(R); }
 
 // =====================================================================================
 //  Arriver
@@ -62,7 +67,7 @@ FVector AMobaTerres::Arrivee(int32 K)
 	else { int32 Li = -1; if (FParse::Value(FCommandLine::Get(), TEXT("MobaLieu="), Li)) { const FMobaLieu* Mieux = nullptr; double Bd = 1e18; for (const FMobaLieu& L : M->G->Lieux) { const double D = FVector2D::Distance(L.P(), FVector2D(P)); if (L.Sorte == Li && D < Bd) { Bd = D; Mieux = &L; } } if (Mieux) { P = FVector(Mieux->P() + FVector2D(0, 420), 0); } } }
 	if (!Moba::Serveur() && !Moba::Miroir() && !Sieges.Num()) { Sieges.Add(Moba::MonIdentite()); } if (const FMobaHabitant* B = AuSiege(K); B && B->bP) { P = B->P; bLa = true; } const float A = K * 2.4f; M->Proche(P + FVector(FMath::Cos(A), FMath::Sin(A), 0) * (K && !bLa ? 180 + 30 * (K % 12) : 0), 3000, true, P); return P;
 }
-void AMobaTerres::Approche(float Dt) { if (Paysage) { const FVector P = Arrivee(0); Paysage->Suit(P, Dt); Paysage->Ciel(Jour(), FMobaGraine::SousTerre(FMobaMonde::Case(P)), Dt); } }
+void AMobaTerres::Approche(float Dt, bool bAutre) { if (Paysage) { const FVector P = Arrivee(0); Paysage->Suit(P, Dt); Paysage->Ciel(Jour(), FMobaGraine::SousTerre(FMobaMonde::Case(P)) != bAutre, Dt); } }
 bool AMobaTerres::Pret() const { return !Paysage || Paysage->Pret(); }
 
 void AMobaTerres::Depart()
@@ -70,11 +75,11 @@ void AMobaTerres::Depart()
 	AMobaGameMode* G = Jeu();
 	if (Moba::Miroir())      // chez un joueur en ligne : son sac et le monde arrivent du serveur
 	{
-		Habitants.Reset(); Habitants.Add(MakeUnique<FMobaHabitant>()); FMobaHabitant& B = *Habitants[0]; B.Id = Moba::MonIdentite(); B.H = G->PlayerHero; B.bLa = true; B.Vu.SetNumZeroed(FMobaHabitant::CoteVu * FMobaHabitant::CoteVu / 8); if (G->PlayerHero) { B.Hero = G->PlayerHero->HeroIdx; }
+		Habitants.Reset(); Habitants.Add(MakeUnique<FMobaHabitant>()); FMobaHabitant& B = *Habitants[0]; B.Id = Moba::GMoiIci; B.H = G->PlayerHero; B.bLa = true; B.Vu.SetNumZeroed(FMobaHabitant::CoteVu * FMobaHabitant::CoteVu / 8); if (G->PlayerHero) { B.Hero = G->PlayerHero->HeroIdx; }
 		for (int32 K = 1; K < G->Heroes.Num(); ++K) { if (G->Heroes[K] && (!G->Tenus.IsValidIndex(K) || G->Tenus[K] < 0)) { G->Heroes[K]->Absente(); } } return;
 	}
 	bParti = true; if (Moba::Serveur()) { Sieges.SetNumZeroed(G->Heroes.Num()); Suivis.SetNum(G->Heroes.Num()); for (AMobaHero* H : G->Heroes) { if (H) { H->Absente(); } } return; }
-	if (!Sieges.Num()) { Sieges.Add(Moba::MonIdentite()); } for (int32 K = 0; K < FMath::Min(1, G->Heroes.Num()); ++K) { Loge(K); }
+	if (!Sieges.Num()) { Sieges.Add(Moba::MonIdentite()); } for (int32 K = 0; K < FMath::Min(1, G->Heroes.Num()); ++K) { Loge(K); } if (!Avertit.IsEmpty()) { G->Announce(Avertit, FLinearColor(1, 0.72f, 0.35f)); Avertit.Reset(); }
 }
 /** Un champion prend ce que son habitant avait garde : niveau, sac, objets, sante. */
 void AMobaTerres::Loge(int32 K)
@@ -200,7 +205,7 @@ bool AMobaTerres::Fait(AMobaHero* H, uint8 Quoi, int32 A, int32 C, const FVector
 	FMobaHabitant* Bp = De(H); if (!Bp) { return false; } FMobaHabitant& B = *Bp; const FVector Ou = P ? *P : H->GetActorLocation(); FMobaPiece* Pi = B.Ouvert > 0 ? M->Pieces.Find(B.Ouvert) : nullptr; if (H->bDead && Quoi != EFait::Deplace && Quoi != EFait::Range && Quoi != EFait::Ferme) { return false; }
 	switch (Quoi)
 	{
-	case EFait::Vise: { const FIntPoint T = FMobaMonde::Case(Ou); if (FVector::Dist2D(Ou, H->GetActorLocation()) > 9000) { return false; } return Va(B, (uint8)A, T, C); }
+	case EFait::Vise: { if (A <= EVise::Rien || A > EVise::Bete) { return false; } const FIntPoint T = FMobaMonde::Case(Ou); if (FVector::Dist2D(Ou, H->GetActorLocation()) > 9000) { return false; } return Va(B, (uint8)A, T, C); }
 	case EFait::Deplace: return FaitDeplace(B, A & 255, (A >> 8) & 255, C);
 	case EFait::Transfere: return FaitTransfere(B, A);
 	case EFait::Fabrique: return FaitFabrique(B, A, FMath::Clamp(C, 1, 99));
@@ -216,8 +221,8 @@ bool AMobaTerres::Fait(AMobaHero* H, uint8 Quoi, int32 A, int32 C, const FVector
 	case EFait::Ferme: B.Ouvert = 0; return true;
 	case EFait::Voyage: { const FMobaPiece* Q = M->Pieces.Find(C); if (!Pi || !Q || Q->Id == Pi->Id || Q->Def().Genre != EPose::Balise || Pi->Def().Genre != EPose::Balise) { return false; } B.Canal = 1; B.CanalT = 2.2f; B.CanalP = FVector(Q->Centre(), 0); B.Ouvert = 0; H->OrderStop(); Moba::Sound(this, TEXT("S_Recall"), H->GetActorLocation(), 0.45f, 1.3f); return true; }
 	case EFait::Rentre: B.Canal = 2; B.CanalT = 5.f; B.CanalP = B.LitP; H->OrderStop(); return true;
-	case EFait::Achete: { const TArray<FOffre> L = Offres(); if (!L.IsValidIndex(A) || !PresMarchand(H)) { return false; } const FOffre& X = L[A]; if (X.bVend) { if (H->Gold < X.Prix) { Dit(H, TEXT("Pas assez d’or")); return false; } if (Donne(B, X.O, X.N) > 0) { Dit(H, TEXT("Le sac est plein")); } H->Gold -= X.Prix; } else { if (!Retire(B, X.O, X.N)) { Dit(H, FString::Printf(TEXT("Il en faut %d"), X.N)); return false; } H->GainGold(X.Prix, true); } ++B.Version; if (FMobaPour Pr(H); true) { Moba::Sound2D(this, TEXT("S_Gold"), 0.5f); } return true; }
-	case EFait::Champion: { if (!Pi || Pi->Def().Genre != EPose::Autel || A < 0 || A >= Moba::Heroes().Num() || A == H->HeroIdx) { return false; } if (GetWorld()->GetTimeSeconds() - H->LastCombatTime < 5) { Dit(H, TEXT("Pas en plein combat")); return false; } Devient(B, A); return true; }
+	case EFait::Achete: { const TArray<FOffre> L = Offres(); if (!L.IsValidIndex(A) || !PresMarchand(H)) { return false; } const FOffre& X = L[A]; if (X.bVend) { if (H->Gold < X.Prix) { Dit(H, TEXT("Pas assez d’or")); return false; } if (const int32 Tr = Donne(B, X.O, X.N); Tr > 0) { Jette(H->Ground() + H->GetActorForwardVector() * 110, { Pile(X.O, Tr) }); Dit(H, TEXT("Le sac est plein")); } H->Gold -= X.Prix; } else { if (!Retire(B, X.O, X.N)) { Dit(H, FString::Printf(TEXT("Il en faut %d"), X.N)); return false; } H->GainGold(X.Prix, true); } ++B.Version; if (FMobaPour Pr(H); true) { Moba::Sound2D(this, TEXT("S_Gold"), 0.5f); } return true; }
+	case EFait::Champion: { if (!Pi || Pi->Def().Genre != EPose::Autel || A < 0 || A >= Moba::Heroes().Num() || A == H->HeroIdx) { return false; } if (GetWorld()->GetTimeSeconds() - H->LastCombatTime < 5) { Dit(H, TEXT("Pas en plein combat")); return false; } B.VeutHero = A; return true; }
 	case EFait::Appelle:
 	{
 		if (!Pi || Pi->Def().Genre != EPose::Autel || A < 0 || A > 4 || !(Vaincus >> A & 1)) { return false; } if (Compte(B, essence_) < PrixEssence || Compte(B, gemme_) < PrixGemme) { Dit(H, FString::Printf(TEXT("Il faut %d essences et %d gemmes"), PrixEssence, PrixGemme)); return false; } Retire(B, essence_, PrixEssence); Retire(B, gemme_, PrixGemme);
@@ -332,9 +337,11 @@ bool AMobaTerres::FaitUtilise(FMobaHabitant& B, int32 Slot, const FVector& Ou)
 	}
 	if (O.Outil == 5) { FMobaSillon* S = M->Sillons.Find(T); if (!S || D > 700) { Dit(H, TEXT("Visez une culture, ou une bête à traire")); return false; } for (int32 b = -1; b <= 1; ++b) { for (int32 a = -1; a <= 1; ++a) { if (FMobaSillon* Q = M->Sillons.Find(T + FIntPoint(a, b))) { Q->Eau = 1; M->Touche(T + FIntPoint(a, b), false); } } } MobaFlux::Impact(this, 40, Ou, FVector(0, 0, 1), FLinearColor(0.15f, 0.45f, 0.75f), 0.5f); return true; }
 	if (O.Outil == 6) { const uint8 V = M->Tuile(T); if ((V != ETui::Eau && V != ETui::Profond) || D > 800) { Dit(H, TEXT("Visez l’eau, de plus près")); return false; } H->OrderStop(); H->FaceTo(Ou, 0); H->PlayAttackAnim(0.7f); B.Tache = FMobaHabitant::FTache(); B.Tache.Sorte = 100; B.Tache.T = T; B.PecheT = FMath::FRandRange(3.5f, 8.f); return true; }
+	if ((Cu >= 0 || Ob == baies_ || Ob == pousse_) && D <= 700 && Protege(T, B.Id)) { Dit(H, TEXT("Cette terre est à quelqu’un d’autre")); return false; }
 	if (Cu >= 0) { FMobaSillon* S = M->Sillons.Find(T); if (!S || S->Culture >= 0) { Dit(H, S ? TEXT("Il pousse déjà quelque chose ici") : TEXT("Il faut une terre labourée")); return false; } if (D > 700) { Dit(H, TEXT("C’est trop loin")); return false; } S->Culture = (int8)Cu; S->Pousse = 0; S->bEngrais = false; M->Touche(T, false); Use(); Moba::Sound(this, TEXT("S_Hit"), Ou, 0.2f, 1.6f); return true; }
 	if (Ob == baies_ || Ob == pousse_)
 	{
+		if (const FMobaMarques* Q = M->Marques.Find(FMobaMonde::De(T)); Q && D <= 700) { const uint16 i = FMobaMonde::Dans(T); if (Q->Plants.Contains(i)) { Dit(H, TEXT("Il pousse déjà quelque chose ici")); return false; } if (Q->Tuiles.Contains(i)) { Dit(H, TEXT("Rien ne prendra racine ici")); return false; } }      // la roche creusee ne garde pas une pousse
 		if (bSeme && Ob == baies_) { M->Laboure(T, false); } const uint8 F = M->Flags(T); if (M->Tuile(T) != ETui::Sol || (F & ~EBloc::Opaque) || D > 700 || FMobaGraine::SousTerre(T)) { Dit(H, D > 700 ? TEXT("C’est trop loin") : TEXT("Rien ne prendra racine ici")); return false; } M->Plante(T, Ob == pousse_ ? EGise::arbre_ : EGise::buisson_, M->Heure + (Ob == pousse_ ? 720 : 300)); Use(); return true;
 	}
 	if (Ob == engrais_) { FMobaSillon* S = M->Sillons.Find(T); if (!S || S->Culture < 0 || S->Pousse >= 3 || D > 700) { Dit(H, TEXT("Visez une culture qui pousse encore")); return false; } S->Pousse = FMath::Min(3.f, S->Pousse + 1); M->Touche(T, false); Use(); MobaFlux::Impact(this, 2, Ou, FVector(0, 0, 1), FLinearColor(0.35f, 0.85f, 0.25f), 0.5f); return true; }
@@ -374,7 +381,7 @@ void AMobaTerres::Travaille(FMobaHabitant& B, float Dt)
 	if (Ta.Sorte == 100) { if ((B.PecheT -= Dt) > 0) { return; } const bool bPrise = FMath::FRand() < 0.85f; FVector P = FMobaMonde::Milieu(Ta.T); P.Z = 10; MobaFlux::Impact(this, 40, P, FVector(0, 0, 1), FLinearColor(0.2f, 0.5f, 0.8f), 0.6f); if (bPrise) { const float R = FMath::FRand(); const int32 O = R < 0.84f ? poisson_ : (R < 0.90f ? corde_ : (R < 0.95f ? resine_ : (R < 0.985f ? gemme_ : perle_))); if (Donne(B, O, 1)) { Jette(H->Ground(), { Pile(O, 1) }); } H->GainXP(8); } H->PlayAttackAnim(0.5f); B.PecheT = FMath::FRandRange(3.5f, 9.f); return; }
 	// Le rectangle de cases vise, et la distance ou l'on peut agir
 	FIntPoint A = Ta.T, Fin = Ta.T + FIntPoint(1, 1); float Portee = 115; const FMobaPiece* Pi = nullptr;
-	if (Ta.Sorte == EVise::Piece) { Pi = M->Pieces.Find(Ta.Id); if (!Pi) { Ta = FMobaHabitant::FTache(); return; } A = Pi->T; Fin = Pi->T + Pi->Taille(); Portee = 130; } else if (Ta.Sorte == EVise::Lieu) { if (!M->G->Lieux.IsValidIndex(Ta.Id)) { Ta = FMobaHabitant::FTache(); return; } const FMobaLieu& L = M->G->Lieux[Ta.Id]; A = L.Sorte == ELieu::Depart ? FMobaMonde::Case(Marchand()) : L.T; Fin = A + FIntPoint(1, 1); Portee = L.Sorte == ELieu::Depart || L.Sorte == ELieu::Sanctuaire ? 280 : L.Sorte == ELieu::Entree || L.Sorte == ELieu::Filandiere ? 330 : 170; } else if (Ta.Sorte == EVise::Noeud && Ta.Id == EGise::arbre_vieux_) { Portee = 150; } else if (Ta.Sorte == EVise::Bete) { const AMobaSauvage* U = nullptr; for (const AMobaSauvage* X : Sauvages) { if (IsValid(X) && X->BeteId == Ta.Id) { U = X; } } if (!U || U->bDead) { Ta = FMobaHabitant::FTache(); return; } A = FMobaMonde::Case(U->GetActorLocation()); Fin = A + FIntPoint(1, 1); Portee = 150 + U->Radius(); }
+	if (Ta.Sorte == EVise::Piece) { Pi = M->Pieces.Find(Ta.Id); if (!Pi) { Ta = FMobaHabitant::FTache(); return; } A = Pi->T; Fin = Pi->T + Pi->Taille(); Portee = 130; } else if (Ta.Sorte == EVise::Lieu) { if (!M->G->Lieux.IsValidIndex(Ta.Id)) { Ta = FMobaHabitant::FTache(); return; } const FMobaLieu& L = M->G->Lieux[Ta.Id]; A = L.Sorte == ELieu::Depart ? FMobaMonde::Case(Marchand()) : L.T; Fin = A + FIntPoint(1, 1); Portee = L.Sorte == ELieu::Depart || L.Sorte == ELieu::Sanctuaire ? 280 : L.Sorte == ELieu::Entree || L.Sorte == ELieu::Filandiere ? 330 : 170; } else if (Ta.Sorte == EVise::Sac) { const int32 I = Ta.Id; const FMobaSac* X = Sacs.FindByPredicate([I](const FMobaSac& Y) { return Y.Id == I; }); if (!X) { Ta = FMobaHabitant::FTache(); return; } A = FMobaMonde::Case(X->P); Fin = A + FIntPoint(1, 1); } else if (Ta.Sorte == EVise::Noeud && Ta.Id == EGise::arbre_vieux_) { Portee = 150; } else if (Ta.Sorte == EVise::Bete) { const AMobaSauvage* U = nullptr; for (const AMobaSauvage* X : Sauvages) { if (IsValid(X) && X->BeteId == Ta.Id) { U = X; } } if (!U || U->bDead) { Ta = FMobaHabitant::FTache(); return; } A = FMobaMonde::Case(U->GetActorLocation()); Fin = A + FIntPoint(1, 1); Portee = 150 + U->Radius(); }
 	if (Distance(Ici, A, Fin) > Portee)
 	{
 		if (Ta.bVa && H->Order == EMobaOrder::Move) { if (Ta.Sorte != EVise::Bete) { return; } } else if (Ta.bVa && Ta.Sorte != EVise::Bete) { Ta = FMobaHabitant::FTache(); return; }      // arrive aussi pres que possible : ce n'est pas assez
@@ -402,8 +409,8 @@ void AMobaTerres::Travaille(FMobaHabitant& B, float Dt)
 	case EVise::Culture:
 	{
 		// Toute la planche mure a portee de main vient d'un geste
-		if (Ta.CoupT > 0) { return; } int32 N = 0; for (int32 b = -1; b <= 1; ++b) { for (int32 a = -1; a <= 1; ++a) { const FIntPoint Q = Ta.T + FIntPoint(a, b); FMobaSillon* S = M->Sillons.Find(Q); if (!S || S->Culture < 0 || S->Pousse < 3) { continue; } const FMobaTerreCulture& C = GTerreCultures[S->Culture]; Butin(B, C.Butin, But); S->Culture = -1; S->Pousse = 0; M->Touche(Q, false); ++N; } } if (N) { H->PlayAttackAnim(0.5f); H->GainXP(3 * N); Moba::Sound(this, TEXT("S_Hit"), But, 0.25f, 1.4f); }
-		FIntPoint Suite(0, 0); double Bd = 420; for (int32 b = -4; b <= 4; ++b) { for (int32 a = -4; a <= 4; ++a) { const FIntPoint Q = Ta.T + FIntPoint(a, b); const FMobaSillon* S = M->Sillons.Find(Q); if (!S || S->Culture < 0 || S->Pousse < 3) { continue; } const double D = FVector::Dist2D(FMobaMonde::Milieu(Q), Ici); if (D < Bd) { Bd = D; Suite = Q; } } } Ta = FMobaHabitant::FTache(); if (Suite != FIntPoint(0, 0)) { Ta.Sorte = EVise::Culture; Ta.T = Suite; Ta.CoupT = 0.35f; } return;
+		if (Ta.CoupT > 0) { return; } if (Protege(Ta.T, B.Id)) { Dit(H, TEXT("Cette terre est à quelqu’un d’autre")); Ta = FMobaHabitant::FTache(); return; } int32 N = 0; for (int32 b = -1; b <= 1; ++b) { for (int32 a = -1; a <= 1; ++a) { const FIntPoint Q = Ta.T + FIntPoint(a, b); FMobaSillon* S = M->Sillons.Find(Q); if (!S || S->Culture < 0 || S->Pousse < 3 || Protege(Q, B.Id)) { continue; } const FMobaTerreCulture& C = GTerreCultures[S->Culture]; Butin(B, C.Butin, But); S->Culture = -1; S->Pousse = 0; M->Touche(Q, false); ++N; } } if (N) { H->PlayAttackAnim(0.5f); H->GainXP(3 * N); Moba::Sound(this, TEXT("S_Hit"), But, 0.25f, 1.4f); }
+		FIntPoint Suite(0, 0); double Bd = 420; for (int32 b = -4; b <= 4; ++b) { for (int32 a = -4; a <= 4; ++a) { const FIntPoint Q = Ta.T + FIntPoint(a, b); const FMobaSillon* S = M->Sillons.Find(Q); if (!S || S->Culture < 0 || S->Pousse < 3 || Protege(Q, B.Id)) { continue; } const double D = FVector::Dist2D(FMobaMonde::Milieu(Q), Ici); if (D < Bd) { Bd = D; Suite = Q; } } } Ta = FMobaHabitant::FTache(); if (Suite != FIntPoint(0, 0)) { Ta.Sorte = EVise::Culture; Ta.T = Suite; Ta.CoupT = 0.35f; } return;
 	}
 	case EVise::Sac: { const int32 I = Ta.Id; Ta = FMobaHabitant::FTache(); FMobaSac* S = Sacs.FindByPredicate([I](const FMobaSac& X) { return X.Id == I; }); if (!S) { return; } TArray<FMobaPile> Re; for (const FMobaPile& X : S->C) { if (const int32 N = Donne(B, X.O, X.N); N > 0) { Re.Add(Pile(X.O, N)); } } S->C = Re; if (!Re.Num()) { S->Fin = 0; } else { Dit(H, TEXT("Le sac est plein")); } return; }
 	case EVise::Bete: { const int32 I = Ta.Id; Ta = FMobaHabitant::FTache(); for (AMobaSauvage* X : Sauvages) { if (IsValid(X) && X->BeteId == I) { Soigne(B, X); break; } } return; }
@@ -415,6 +422,7 @@ void AMobaTerres::Travaille(FMobaHabitant& B, float Dt)
 	case EVise::Piece:
 	{
 		const int32 I = Ta.Id; Ta = FMobaHabitant::FTache(); FMobaPiece* P = M->Pieces.Find(I); if (!P) { return; } const FMobaTerrePose& D = P->Def();
+			if (P->Cases.Num() && Protege(P->T, B.Id)) { Dit(H, TEXT("Ce n’est pas à vous")); return; }      // coffres, nids, postes et mangeoires d'une terre gardee
 		if (D.Genre == EPose::Lit) { FVector Q; if (Abord(Ici, P->T, P->T + P->Taille(), Q)) { Q.Z = M->Sol(Q); B.LitP = Q; if (B.Lit != I) { B.Lit = I; Dit(H, TEXT("Vous reviendrez ici")); } } H->Home = B.LitP; ++B.Version; if (FaitNuit() || Jour() > 0.74f) { B.bDort = true; } else { Dit(H, TEXT("On ne dort que la nuit")); } return; }
 		if (D.Genre == EPose::Nid) { FMobaPile& X = P->Cases.Num() ? P->Cases[0] : P->Cases.AddDefaulted_GetRef(); if (X.Vide()) { Dit(H, TEXT("Le nid est vide")); return; } const int32 Re = Donne(B, X.O, X.N); if (Re > 0) { X.N = (int16)Re; } else { X = FMobaPile(); } M->Touche(P->T, false); return; }
 		if (D.Genre == EPose::Poste) { for (FMobaPile& X : P->Cases) { if (!X.Vide()) { const int32 Re = Donne(B, X.O, X.N); if (Re > 0) { X.N = (int16)Re; } else { X = FMobaPile(); } } } }
@@ -462,7 +470,7 @@ void AMobaTerres::Blesse(AMobaUnit* V, AMobaUnit* S, bool bAttaque)
 {
 	if (AMobaHero* H = Cast<AMobaHero>(V)) { if (S && S != V) { Descend(H, true); if (FMobaHabitant* B = De(H)) { B->Canal = 0; B->bDort = false; } } } if (AMobaHero* H = Cast<AMobaHero>(S)) { if (V != S) { Descend(H, false); if (bAttaque) { Touche(H, V); } } }
 }
-void AMobaTerres::Harnache(AMobaHero* H, bool bMonte) { if (!Assis) { Assis = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Moba/Betes/AN_Cavalier.AN_Cavalier"), nullptr, LOAD_NoWarn | LOAD_Quiet); } AMobaSurvie::Selle(H, bMonte, Montures, Assis); }
+void AMobaTerres::Harnache(AMobaHero* H, bool bMonte) { if (!Assis) { Assis = UMobaBeteAnim::Cavalier(); } AMobaSurvie::Selle(H, bMonte, Montures, Assis); }
 void AMobaTerres::EnSelle(AMobaHero* H) { if (!H || H->bDead || H->bMonte) { return; } H->bMonte = true; Harnache(H, true); MobaFlux::Pas(this, H->Ground(), 2); Moba::Sound(this, TEXT("S_Dash"), H->GetActorLocation(), 0.4f); }
 void AMobaTerres::Descend(AMobaHero* H, bool bChoc) { if (!H || !H->bMonte) { return; } H->bMonte = false; Harnache(H, false); MobaFlux::Pas(this, H->Ground(), 1.6f); if (bChoc) { H->Ralentit(0.3f, 1.f); } }
 void AMobaTerres::AvanceMiroir(float Dt)
@@ -472,17 +480,18 @@ void AMobaTerres::AvanceMiroir(float Dt)
 
 void AMobaTerres::Avance(float Dt)
 {
-	if (Moba::Serveur()) { if (!Quelquun()) { if (!bVideDit) { bVideDit = true; Sauve(); UE_LOG(LogMoba, Display, TEXT("TERRES : personne, le monde attend")); } return; } bVideDit = false; Repand(Dt); }
+	if (Moba::Serveur()) { if (!Quelquun()) { if (!bVideDit) { bVideDit = true; SauveT = -1; Sauve(); UE_LOG(LogMoba, Display, TEXT("TERRES : personne, le monde attend")); } else if (SauveRatee()) { SauveT = 30; } else if (SauveT >= 0 && (SauveT += Dt) > 60) { SauveT = -1; Sauve(); } return; } bVideDit = false; Repand(Dt); }
 	Essaie(Dt); Visite(Dt); M->Maintenant = GetWorld()->GetTimeSeconds(); M->Heure += Dt; for (FAvis& A : Avis) { A.Age += Dt; } Avis.RemoveAll([](const FAvis& A) { return A.Age > 4.5f; });
-	for (const auto& B : Habitants) { if (B->H.IsValid()) { Vit(*B, Dt); } } Sacs.RemoveAll([this](const FMobaSac& S) { return S.Fin <= M->Heure; }); Machines(Dt); Cultures(Dt); Nature(Dt); Elevage(Dt); Repos(Dt); Image(Dt);
+	for (const auto& B : Habitants) { if (B->VeutHero >= 0 && Jeu()->CorpsPret(B->VeutHero)) { const int32 A = B->VeutHero; B->VeutHero = -1; if (B->H.IsValid() && !B->H->bDead) { Devient(*B, A); } } if (B->H.IsValid()) { Vit(*B, Dt); } } Sacs.RemoveAll([this](const FMobaSac& S) { return S.Fin <= M->Heure; }); Machines(Dt); Cultures(Dt); Nature(Dt); Elevage(Dt); Repos(Dt); Image(Dt);
 	static double Menage = 0; if (M->Maintenant - Menage > 5 || M->Maintenant < Menage) { Menage = M->Maintenant; for (const auto& X : TArray<FIntPoint>([this]() { TArray<FIntPoint> L; M->Troncons.GetKeys(L); return L; }())) { M->Repousse(X); } M->Oublie(M->Maintenant); for (auto It = Vides.CreateIterator(); It; ++It) { if (It->Value < M->Heure) { It.RemoveCurrent(); } } for (auto It = Entames.CreateIterator(); It; ++It) { if (It->Value.Value < M->Heure) { It.RemoveCurrent(); } } }
-	if ((SauveT += Dt) > 60) { SauveT = 0; Sauve(false); }
+	if ((SauveT += Dt) > 60) { SauveT = 0; Sauve(); } if (SauveRatee()) { SauveT = 30; Jeu()->PourChacun([&](AMobaHero*, EMobaTeam) { Jeu()->Announce(TEXT("Le monde n’a pas pu être sauvé : vérifiez la place sur le disque"), FLinearColor(1, 0.35f, 0.25f)); }); }
 }
 
 /** Dormir : quand tout le monde est couche, la nuit passe. */
 void AMobaTerres::Repos(float Dt)
 {
-	int32 N = 0, D = 0; for (const auto& B : Habitants) { if (B->H.IsValid() && !B->H->bDead) { ++N; D += B->bDort; } } if (!N || D < N) { ReposT = 0; } else if ((ReposT += Dt) > 2.5f) { ReposT = 0; const double J = Jour(); M->Heure += (J > 0.5 ? 1.25 - J : 0.25 - J) * DureeJour; for (const auto& B : Habitants) { if (B->bDort) { B->bDort = false; if (AMobaHero* H = B->H.Get()) { H->Heal(H->Stats.HP * 0.5f, false); } } } Jeu()->PourChacun([&](AMobaHero*, EMobaTeam) { Jeu()->Announce(TEXT("Le jour se lève"), FLinearColor(1, 0.85f, 0.5f)); }); }
+	int32 N = 0, D = 0; for (const auto& B : Habitants) { if (B->H.IsValid() && !B->H->bDead) { ++N; D += B->bDort; } } if (!N || D < N) { ReposT = 0; } else if ((ReposT += Dt) > 2.5f) { ReposT = 0; const double J = Jour(), Saut = (J > 0.5 ? 1.25 - J : 0.25 - J) * DureeJour; M->Heure += Saut; for (FMobaSac& S : Sacs) { S.Fin += Saut; }      // ce qui est au sol n'a pas vieilli d'une nuit
+		 for (const auto& B : Habitants) { if (B->bDort) { B->bDort = false; if (AMobaHero* H = B->H.Get()) { H->Heal(H->Stats.HP * 0.5f, false); } } } Jeu()->PourChacun([&](AMobaHero*, EMobaTeam) { Jeu()->Announce(TEXT("Le jour se lève"), FLinearColor(1, 0.85f, 0.5f)); }); }
 	const bool bNuit = FaitNuit(); if (bNuit != bNuitDite) { bNuitDite = bNuit; if (bNuit && M->Heure > 5) { const bool bDec = NuitDecousue(); Jeu()->PourChacun([&](AMobaHero*, EMobaTeam) { Jeu()->Announce(bDec ? TEXT("Nuit décousue : ils marchent sur les foyers") : TEXT("La nuit tombe"), bDec ? FLinearColor(0.8f, 0.45f, 1) : FLinearColor(0.55f, 0.65f, 1)); }); } }
 }
 
@@ -505,8 +514,9 @@ void AMobaTerres::Machines(float Dt)
 		if (Q.Genre == EPose::Porte) { continue; }
 		else if (Q.Genre == EPose::Poste)
 		{
-			if (!P->File.Num()) { continue; } FMobaPiece::FOuvrage& O = P->File[0]; if ((O.Reste -= D) > 0) { continue; } const FMobaTerreRecette& R = GTerreRecettes[O.Recette]; int32 N = R.N; const int32 Mx = GTerreObjets[R.Objet].Pile; for (int32 T = 0; T < 2; ++T) { for (FMobaPile& X : P->Cases) { if (N > 0 && (T ? X.Vide() : (X.O == R.Objet && X.N < Mx))) { if (X.Vide()) { X = Pile(R.Objet, 0); } const int32 K = FMath::Min(N, Mx - X.N); X.N += (int16)K; N -= K; } } }
-			if (N >= R.N) { O.Reste = 1; continue; } O.Reste = R.T; if (--O.N <= 0) { P->File.RemoveAt(0); }
+			if (!P->File.Num()) { continue; } FMobaPiece::FOuvrage& O = P->File[0]; if ((O.Reste -= D) > 0) { continue; } const FMobaTerreRecette& R = GTerreRecettes[O.Recette]; int32 N = R.N, Place = 0; const int32 Mx = GTerreObjets[R.Objet].Pile; for (const FMobaPile& X : P->Cases) { Place += X.Vide() ? Mx : (X.O == R.Objet ? FMath::Max(0, Mx - X.N) : 0); } if (Place < R.N) { O.Reste = 1; continue; }      // il attend d'avoir la place de tout poser
+			for (int32 T = 0; T < 2; ++T) { for (FMobaPile& X : P->Cases) { if (N > 0 && (T ? X.Vide() : (X.O == R.Objet && X.N < Mx))) { if (X.Vide()) { X = Pile(R.Objet, 0); } const int32 K = FMath::Min(N, Mx - X.N); X.N += (int16)K; N -= K; } } }
+			O.Reste = R.T; if (--O.N <= 0) { P->File.RemoveAt(0); }
 		}
 		else if (Q.Genre == EPose::Tour)
 		{
@@ -567,16 +577,15 @@ void AMobaTerres::MontrePose(const FVector& Sol, bool bMontre)
 
 void AMobaTerres::Vision()
 {
-	if (Moba::Serveur()) { VisionServeur(); return; } AMobaGameMode* G = Jeu(); UMobaVision* V = G->Vision; if (!V) { return; } const bool bMi = Moba::Miroir(); const AMobaHero* Mo = G->PlayerHero; auto Loin = [&](const AMobaUnit* U) { return bMi && U != Mo && !U->Suivi.bLa; }; if (!Mo) { return; } const FVector Ici = Mo->GetActorLocation(); V->Recentre(Ici, *M); const float Nuit = Paysage ? Paysage->Nuit : 0; const bool bG = FMobaGraine::SousTerre(FMobaMonde::Case(Ici));
+	if (Moba::Serveur()) { VisionServeur(); return; } AMobaGameMode* G = Jeu(); UMobaVision* V = G->Vision; if (!V) { return; } const bool bMi = Moba::Miroir(); const AMobaHero* Mo = G->PlayerHero; auto Loin = [bMi, Mo](const AMobaUnit* U) { return bMi && U != Mo && !U->Suivi.bLa; }; if (!Mo) { return; } const FVector Ici = Mo->GetActorLocation(); V->Recentre(Ici, *M); const float Nuit = Paysage ? Paysage->Nuit : 0; const bool bG = FMobaGraine::SousTerre(FMobaMonde::Case(Ici));
 	TMap<AMobaUnit*, int32> Rang; for (AMobaUnit* U : G->Units) { if (IsValid(U)) { const int32 R = U->bDead ? -1 : V->HerbeEn(U->GetActorLocation()); U->BrushId = V->TouffeDe(R); Rang.Add(U, R); } }
 	const FMobaHabitant* B = Moi(); const bool bVoit = B && (B->NuitT > 0 || B->Port[4].O == tal_aube_), bLan = B && Compte(*B, lanterne_) > 0; V->Efface(); const float R0 = bVoit ? 1350.f : (bG ? 960.f : FMath::Lerp(1400.f, 800.f, Nuit)) + (bLan ? 260.f * Nuit : 0.f);
 	for (const AMobaUnit* U : G->Units) { if (IsValid(U) && !U->bDead && U->Team == EMobaTeam::Blue && !Loin(U)) { V->Eclaire(0, U->GetActorLocation(), U->IsHero() ? R0 : 700.f, Rang.FindRef(U)); } }
 	if (Paysage && Nuit > 0.2f) { for (const FMobaLueur& L : Paysage->Autour(Ici, 5200)) { V->Eclaire(0, L.P, L.R * 0.95f, -1); } }
 	for (const AMobaGameMode::FRegard& R : G->Regards) { if (R.Team == EMobaTeam::Blue) { V->Eclaire(0, R.At, R.R, V->HerbeEn(R.At)); } if (R.bRevele) { for (AMobaUnit* U : G->Units) { if (IsValid(U) && U->Team != R.Team && FVector::DistSquared2D(U->GetActorLocation(), R.At) < R.R * R.R) { U->VuT = FMath::Max(U->VuT, 0.3f); } } } }
-	for (AMobaUnit* U : G->Units)
+	V->Puis([G, V, Loin, Ici] { for (AMobaUnit* U : G->Units)
 	{
 		if (!IsValid(U)) { continue; } if (Loin(U)) { U->bVisibleToEnemy = false; U->SetVisibleForPlayer(false); continue; } if (U->Team == EMobaTeam::Blue) { U->bVisibleToEnemy = true; U->SetVisibleForPlayer(true); continue; } const FVector P = U->GetActorLocation();
 		const bool bVu = !(U->IsStealthed() && U->RevealT <= 0 && U->VuT <= 0) && ((U->VuT > 0.31f && FVector::DistSquared2D(P, Ici) < 1600.f * 1600.f) || V->Voit(0, P, U->RevealT > 0 || U->VuT > 0)); if (bVu && !U->bDead) { V->Halo(P, U->Radius() + 90.f); } U->bVisibleToEnemy = bVu; U->SetVisibleForPlayer(bVu);
-	}
-	V->Termine();
+	} });
 }

@@ -75,7 +75,7 @@ void AMobaArene::Additionne(FLutteur& L)
 		const FMobaBroderie& B = T[i]; if (B.Fleurs > 0) { Q.Fleurs = FMath::Max(Q.Fleurs, B.Fleurs); } if (B.Invocateurs > 0) { Q.Invo *= B.Invocateurs; } Q.Garde += B.Garde; Q.Degats += B.Degats; Q.Loin += B.Loin; Q.TropPlein = FMath::Max(Q.TropPlein, B.TropPlein); Q.Partage = FMath::Max(Q.Partage, B.Partage); Q.Releve = FMath::Max(Q.Releve, B.Releve); Q.Acheve = FMath::Max(Q.Acheve, B.Acheve);
 		Q.DonsOr += B.DonsOr; Q.Ralentis += B.Ralentis; Q.PvActuels += B.PvActuels; Q.Ensemble += B.Ensemble; Q.Traque = FMath::Max(Q.Traque, B.Traque); Q.Passeur = FMath::Max(Q.Passeur, B.Passeur); Q.Souffle = FMath::Max(Q.Souffle, B.Souffle); if (B.Secours > 0) { Q.Secours = B.Secours; } Ta *= B.Taille; Q.bLames |= B.bLames; Q.bBond |= B.bBond; Q.bVoile |= B.bVoile;
 	}
-	if (const FMobaDecret* D = LeDecret()) { Ta *= D->Taille; } Q.Taille = FMath::Clamp(Ta, 0.6f, 1.75f); L.Q = Q; if (AMobaHero* H = L.H.Get()) { Gabarit(H, Q.Taille); H->DemandeStats(); }
+	if (const FMobaDecret* D = LeDecret()) { Ta *= D->Taille; } Q.Taille = FMath::Clamp(Ta, 0.6f, 1.75f); L.Q = Q; if (AMobaHero* H = L.H.Get()) { Gabarit(H, Q.Taille); if (!Moba::Miroir()) { H->DemandeStats(); } }
 }
 void AMobaArene::Coud(FLutteur& L, int32 i)
 {
@@ -361,12 +361,14 @@ void AMobaArene::Rentre(FDuel& D)
 {
 	D.bRentre = true; for (FPilier& P : D.Piliers) { if (P.Etat) { Debout(P, true); } } for (int32 Du : { D.A, D.B }) { for (int32 k = 0; k < 2; ++k) { FLutteur& L = Tous[Du * 2 + k]; AMobaHero* H = L.H.Get(); if (!H) { continue; } if (Duos[Du].Place) { Eteint(L); continue; } Neuf(H); Mene(H, Arrivee(Du * 2 + k), false); H->Home = H->Ground(); L.AchatT = FMath::FRandRange(1.f, 4.f); } }
 	if (!bFinie && Duos[0].Place && !Moba::Serveur()) { bFinie = true; MaPlace = Duos[0].Place; Jeu()->EndMatch(EMobaTeam::Red, FVector(Zone(D.Zone).C, 0)); return; }
+	// Serveur : plus personne ne joue, l'ordinateur ne se bat pas pour rien
+	if (!bFinie && Moba::Serveur() && GensSortis) { bool bGens = false; for (const FLutteur& L : Tous) { bGens |= !Duos[L.Duo].Place && L.H.IsValid() && L.H->bPlayer; } while (!bGens && EnVie() > 1) { int32 B = -1; for (int32 i = 0; i < Duos.Num(); ++i) { if (!Duos[i].Place && (B < 0 || Duos[i].Vie < Duos[B].Vie)) { B = i; } } Classe(B, EnVie()); } }
 	if (!bFinie && EnVie() <= 1) { int32 W = 0; for (int32 i = 0; i < Duos.Num(); ++i) { if (!Duos[i].Place) { W = i; } } Classe(W, 1); bFinie = true; MaPlace = Duos[0].Place; const AMobaHero* H = Tous[W * 2].H.Get(); Jeu()->EndMatch(Moba::Serveur() ? (H ? H->Team : EMobaTeam::Neutral) : (W == 0 ? EMobaTeam::Blue : EMobaTeam::Red), H ? H->GetActorLocation() : Naissance()); }
 }
 void AMobaArene::Classe(int32 Du, int32 Place)
 {
 	Duos[Du].Place = FMath::Max(1, Place); UE_LOG(LogMoba, Display, TEXT("LICE duo %d (%s, %s) : place %d, %d victoires, manche %d"), Du, Tous[Du * 2].H.IsValid() ? *Tous[Du * 2].H->DisplayName : TEXT("?"), Tous[Du * 2 + 1].H.IsValid() ? *Tous[Du * 2 + 1].H->DisplayName : TEXT("?"), Place, Duos[Du].Victoires, Manche);
-	if (Moba::Serveur() && Place > 1) { for (int32 k = 0; k < 2; ++k) { AMobaHero* H = Tous[Du * 2 + k].H.Get(); if (H && H->bPlayer) { FMobaDit::Fini(H, Place); } } }
+	if (Moba::Serveur() && Place > 1) { for (int32 k = 0; k < 2; ++k) { AMobaHero* H = Tous[Du * 2 + k].H.Get(); if (H && H->bPlayer) { ++GensSortis; FMobaDit::Fini(H, Place); } } }
 }
 /** Un duo vaincu quitte la Lice : ses champions s'effacent. */
 void AMobaArene::Eteint(FLutteur& L) { AMobaHero* H = L.H.Get(); if (!H) { return; } L.File.Reset(); const FString Nom = H->Personne; H->Absente(); H->Personne = Nom; H->SetActorLocation(FVector(Zone(0).C, 0) + FVector(0, 0, -3000)); }
@@ -448,7 +450,6 @@ void AMobaArene::Conduite(FLutteur& C, AMobaHero* H)
 }
 
 // ================================================================= Montrer
-void AMobaArene::AvanceMiroir(float Dt) { Reste = FMath::Max(0.f, Reste - Dt); for (FDuel& D : Duels) { if (!D.bFini && Moment == ELice::Combat) { D.T += Dt; const float F = FeuT(); D.R = D.T < F ? D.R0 : (D.T < F + 32 ? FMath::Lerp(D.R0, 360.f, (D.T - F) / 32) : FMath::Lerp(360.f, 0.f, FMath::Clamp((D.T - F - 32) / 26, 0.f, 1.f))); } } for (FDuo& D : Duos) { D.DerT = FMath::Max(0.f, D.DerT - Dt); } }
 void AMobaArene::Montre(float Dt)
 {
 	const FLutteur* L = Tous.Num() && !Moba::Serveur() ? &Tous[0] : nullptr; const FDuel* D = L && EnCombat(*L) ? DuelDe(*L) : nullptr; if (Moment == ELice::Entree && MomentVu != Moment && D) { if (AMobaPlayerController* PC = Cast<AMobaPlayerController>(GetWorld()->GetFirstPlayerController())) { PC->bShopOpen = false; } } MomentVu = Moment; LamesA += Dt * 260; int32 nF = 0, nC = 0, nP = 0, nQ = 0, nH = 0, nL = 0;

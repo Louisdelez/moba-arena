@@ -55,7 +55,7 @@ namespace
 		PlieT(A, Q.C); auto Petit = [&A](TMap<uint16, uint8>& T) { const int32 N = Compte2(A, T.Num(), 1024); if (A.bLit) { for (int32 i = 0; i < N && A.Bon(); ++i) { uint16 K = 0; uint8 X = 0; A.V(K); A.V(X); T.Add(K & 1023, X); } } else { for (auto& X : T) { uint16 K = X.Key; A.V(K); A.V(X.Value); } } }; Petit(Q.Tuiles); Petit(Q.Plants);
 		int32 N = Compte2(A, Q.Cueillis.Num(), 1024); if (A.bLit) { for (int32 i = 0; i < N && A.Bon(); ++i) { uint16 K = 0; int32 X = 0; A.V(K); A.Nb(X); Q.Cueillis.Add(K & 1023, X); } } else { for (auto& X : Q.Cueillis) { uint16 K = X.Key; int32 V = (int32)FMath::Min(2e9, X.Value); A.V(K); A.Nb(V); } }
 		// Les proprietaires sont peu nombreux : une petite table, et chaque piece dit lequel
-		TArray<uint64> Qui; if (!A.bLit) { for (const FMobaPiece& P : Q.P) { Qui.AddUnique(P.Qui); } } N = Compte2(A, Qui.Num(), 1024); if (A.bLit) { Qui.SetNumZeroed(N); } for (uint64& U : Qui) { A.V(U); }
+		TArray<uint64> Qui; if (!A.bLit) { for (const FMobaPiece& P : Q.P) { Qui.AddUnique(P.Qui); } } N = Compte2(A, Qui.Num(), 1024); if (A.bLit) { Qui.SetNumZeroed(N); } for (uint64& U : Qui) { uint64 X = A.bLit ? 0 : Moba::Alias(U); A.V(X); if (A.bLit) { U = X; } }
 		N = Compte2(A, Q.P.Num(), 2048); if (A.bLit) { Q.P.SetNum(N); } for (FMobaPiece& P : Q.P) { PlieVue(A, P); int32 I = Qui.IndexOfByKey(P.Qui); A.Nb(I); if (A.bLit) { P.Qui = Qui.IsValidIndex(I) ? Qui[I] : 0; } if (!A.Bon()) { return; } }
 		N = Compte2(A, Q.S.Num(), 1024); if (A.bLit) { Q.S.SetNum(N); } for (TPair<uint16, FMobaSillon>& X : Q.S) { A.V(X.Key); A.V(X.Value.Culture); A.Q8(X.Value.Pousse, 3.2f); bool bE = X.Value.Eau > 0; A.B(bE); A.B(X.Value.bEngrais); if (A.bLit) { X.Key &= 1023; X.Value.Eau = bE ? 1.f : 0.f; if (X.Value.Culture >= (int32)UE_ARRAY_COUNT(GTerreCultures)) { X.Value.Culture = -1; } } }
 	}
@@ -114,7 +114,7 @@ void AMobaTerres::Repand(float Dt)
 	if (--PharesN <= 0)
 	{
 		PharesN = 5; FMobaPli A = Lettre(LesPhares); TArray<const FMobaPiece*> L; for (const auto& X : M->Pieces) { const int32 Ge = X.Value.Def().Genre; if (Ge == EPose::Foyer || Ge == EPose::Balise) { L.Add(&X.Value); } } L.Sort([](const FMobaPiece& P, const FMobaPiece& Q) { return P.Id < Q.Id; }); int32 N = FMath::Min(L.Num(), 2000); A.Nb(N);
-		for (int32 i = 0; i < N; ++i) { FMobaPiece P; P.Id = L[i]->Id; P.Genre = L[i]->Genre; P.Cap = L[i]->Cap; P.T = L[i]->T; P.PV = L[i]->PV; P.Texte = L[i]->Texte; P.Qui = L[i]->Qui; PlieVue(A, P); A.V(P.Qui); } PharesO = MoveTemp(A.O);
+		for (int32 i = 0; i < N; ++i) { FMobaPiece P; P.Id = L[i]->Id; P.Genre = L[i]->Genre; P.Cap = L[i]->Cap; P.T = L[i]->T; P.PV = L[i]->PV; P.Texte = L[i]->Texte; P.Qui = Moba::Alias(L[i]->Qui); PlieVue(A, P); A.V(P.Qui); } PharesO = MoveTemp(A.O);
 	}
 	TMap<int32, float> Cp = MoveTemp(Coups); Coups.Reset();
 	for (int32 K = 0; K < Suivis.Num(); ++K)

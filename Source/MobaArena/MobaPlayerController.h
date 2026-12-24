@@ -18,6 +18,7 @@ class MOBAARENA_API AMobaCameraPawn : public APawn
 public:
 	AMobaCameraPawn();
 	virtual void Tick(float Dt) override;
+	virtual void CalcCamera(float Dt, struct FMinimalViewInfo& V) override;
 	void SetView(float Pitch, float Distance, float Height, bool bInstant);
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
 	float WantPitch = -56, WantDist = 2500, WantHeight = 0;
@@ -71,6 +72,7 @@ public:
 	bool bShopOpen = false, bScoreboard = false, bMenu = false, bForceScore = false, bForceStats = false, bForceTarget = false;
 	bool bStats = false;             // touche des statistiques tenue
 	bool bChampions = false;         // le curseur ne prend que les champions
+	bool bSourisTenue = false;       // la souris ne sort pas de la fenetre
 	bool bMapDrag = false;           // la vue suit la souris sur la mini-carte tant que le bouton est tenu
 	FString Message; float MessageT = 0;
 
@@ -104,7 +106,7 @@ private:
 	float OmbreBuisson = 0;
 	int32 Tenu = -1; FKey TenuKey;                       // sort lance au relachement de sa touche
 	int32 ApprocheS = -1; FVector ApprocheP;             // sort vise trop loin : on avance puis on lance
-	TWeakObjectPtr<AMobaHero> Vu; float VuT = 0;
+	TWeakObjectPtr<AMobaHero> Vu; float VuT = 0; TWeakObjectPtr<AMobaHero> Suit;
 	bool PoseTerres(const FVector& P, bool bGround, bool bOverUI); FIntPoint PoseEn = FIntPoint(INT32_MAX, 0);
 	FVector2D PanV = FVector2D::ZeroVector, Dyn = FVector2D::ZeroVector, Glisse = FVector2D::ZeroVector;
 	bool bGlisse = false, bMarche = false, bEclaire = false, bRecul = false; float MarcheT = 0;

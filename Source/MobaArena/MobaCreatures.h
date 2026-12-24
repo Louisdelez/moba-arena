@@ -12,6 +12,7 @@ class MOBAARENA_API AMobaCreature : public AMobaUnit
 {
 	GENERATED_BODY()
 public:
+	AMobaCreature(const FObjectInitializer& O = FObjectInitializer::Get());
 	/** Chute jouee a la mort. */
 	virtual EGeste GesteMort() const;
 	virtual void TombeMiroir() override;
@@ -144,6 +145,6 @@ private:
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> RangeRing;
 	UPROPERTY() TObjectPtr<class UPointLightComponent> Glow;
 	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> CrystalMats;
-	float Spin = 0, ModelScale = 1.f;
+	float Spin = 0, FlashVu = 0, ModelScale = 1.f;
 	FVector CrystalAt = FVector::ZeroVector;
 };

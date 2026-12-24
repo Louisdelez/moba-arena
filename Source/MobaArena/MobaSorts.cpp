@@ -27,7 +27,7 @@ namespace
 	enum : int32
 	{
 		KUne = 100, KFeu = 101, KPeste = 102, KFestin = 103, KVenin = 104, KSang = 105, KEpines = 110, KEtoile = 120, KBoulon = 125, KTresor = 130, KReflet = 131, KProie = 132, KMot = 133, KPlume = 134, KSceau = 135,
-		KPasse = 136, KFaucon = 140, KArgent = 141, KNuit = 142, KSouffle = 145, KSaigne = 146, KFureur = 147, KDeuil = 148, KMaree = 149, KMareeFin = 150, KGarde = 151, KDore = 153, KRefrain = 154, KTombe = 160, KLanterne = 161, KDague = 162, KAme = 163, KCollet = 164, KSonde = 165
+		KPasse = 136, KFaucon = 140, KArgent = 141, KNuit = 142, KSouffle = 145, KSaigne = 146, KFureur = 147, KDeuil = 148, KMaree = 149, KMareeFin = 150, KGarde = 151, KRuee = 152, KDore = 153, KRefrain = 154, KTombe = 160, KLanterne = 161, KDague = 162, KAme = 163, KCollet = 164, KSonde = 165
 	};
 	FVector Cote(const FVector& D) { return FVector(-D.Y, D.X, 0); }
 	/** Un controle seul, sans degats ni effet en chaine. */
@@ -86,7 +86,7 @@ void AMobaHero::Fonce(const FVector& Where, float Dist, float V, const FMobaAbil
 /** Le sort n'a servi a rien : mana et recharge rendues. */
 void AMobaHero::Rembourse(int32 S, const TCHAR* Pourquoi)
 {
-	Mana = FMath::Min(Stats.Mana, Mana + Sort(S).Mana); Cooldown[S] = 0.35f; if (Sort(S).Charges > 0) { ++Reserve[S]; }
+	bRendu = true; Mana = FMath::Min(Stats.Mana, Mana + Paye); Cooldown[S] = 0.35f; if (Sort(S).Charges > 0) { ++Reserve[S]; }
 	if (FMobaPour Pr(this); bPlayer) { GM()->AddFloatingText(this, Pourquoi, FLinearColor(0.78f, 0.78f, 0.74f), 0.9f); }
 }
 void AMobaHero::Enleve(int32 K) { for (int32 i = Posees.Num() - 1; i >= 0; --i) { AMobaZone* Z = Posees[i].Get(); if (!Z) { Posees.RemoveAt(i); } else if (Z->Code == K) { Z->Fin = nullptr; Z->Finit(); Z->Code = 0; Posees.RemoveAt(i); } } }
@@ -210,6 +210,7 @@ float AMobaHero::PassifFacteur(const AMobaUnit* T, const FMobaHit& H) const
 	case 8: return H.Sort == 1 && T->Marque(this, KBoulon) > 0 ? (T->IsHero() ? 0.4f : 0.3f) : 1;
 	case 9: return H.Sort == 0 && T->Marque(this, KUne) > 0 ? 0 : 1;
 	case 14: return H.Sort == 0 && T->Marque(this, KPlume) > 0 ? 0.5f : 1;
+	case 26: return H.Sort == 3 && T->Marque(this, KRuee) > 0 ? 0 : 1;      // cinq tirs qui se recouvrent : un seul blesse
 	case 28: return !H.bRune && T->Marque(this, KDore) > 0 ? 1.15f : 1;
 	default: return Facteur60(T, H);
 	}
@@ -312,6 +313,7 @@ void AMobaHero::PassifCoup(AMobaUnit* T, float Total, const FMobaHit& H)
 	case 22: if ((H.bAttaque && !H.bFamilier)) { Saigne(T); } break;
 	case 23: if (bH) { PU[0] = T; } break;
 	case 25: if ((H.bAttaque && !H.bFamilier) || H.Sort == 0) { Maree(T); } break;
+	case 26: if (H.Sort == 3) { T->Marquer(this, KRuee, 4, 1, 1); } break;
 	case 28: if (bSort && ++PN[0] >= 9) { PN[0] = 0; Heal(Par(35, 95) + 0.2f * Stats.AP); MobaFlux::Impact(this, Style(), GetActorLocation() + FVector(0, 0, 70), FVector(0, 0, 1), Def().Accent, 1.f); } break;
 	default: if (HeroIdx >= 30) { Coup60(T, Total, H); } break;
 	}
@@ -387,6 +389,11 @@ void AMobaHero::PassifMortProche(AMobaUnit* V)
 void AMobaHero::PassifMort()
 {
 	GetMesh()->SetVisibility(true, true); CanalT = 0;
+	// Les effets s'arretent, les recharges continuent : seul PT[0] en est une, et seulement chez ces champions.
+	{
+		static const TSet<int32> Recharge = { 1, 3, 4, 5, 9, 16, 26, 32, 37, 41, 46, 54, 58, 68, 72, 73, 75, 77, 81, 83, 86 }; for (int32 i = Recharge.Contains(HeroIdx) ? 1 : 0; i < 8; ++i) { PT[i] = 0; }
+		static const TSet<int32> Avec0 = { 10, 43, 51, 61, 63, 65, 66, 67, 70, 89 }; if (Avec0.Contains(HeroIdx)) { PN[0] = 0; } if (HeroIdx == 15 || HeroIdx == 56) { PN[1] = 0; }      // compteurs qui finissent avec leur duree
+	}
 	switch (HeroIdx)
 	{
 	case 6: if (AMobaPet* O = Premier(EPet::Ours)) { O->Duree = FMath::Min(O->Duree, 8.f); } break;                 // Bastien venge sa maitresse, puis tombe
@@ -514,7 +521,7 @@ int32 AMobaHero::CompteurPassif() const
 /** Ysra passe d'une peau a l'autre, Magda du marteau au canon, Azhar devient dragon. Les deux premieres gardent des recharges a part pour chaque forme. */
 void AMobaHero::ChangeForme(int32 F)
 {
-	if (Forme == F || (HeroIdx != 13 && HeroIdx != 66 && HeroIdx != 69)) { return; } Forme = F; WindupT = 0; bStats = true;
+	if (Forme == F || (HeroIdx != 13 && HeroIdx != 66 && HeroIdx != 69)) { return; } Forme = F; AnnuleElan(); bStats = true;
 	if (HeroIdx != 69) { for (int32 i = 0; i < 3; ++i) { Swap(Cooldown[i], PN[4 + i]); } PN[0] = 0; }
 	if (HeroIdx == 66) { Arme66(); }
 	else
@@ -708,7 +715,7 @@ bool AMobaHero::SortSpecial(int32 Slot, const FVector& Where, AMobaUnit* Vise, F
 		}
 		MobaFlux::Pas(this, Sol, 1.f); return true;
 	case 132:
-		if (Forme) { return false; } { AMobaUnit* T = Vise ? Vise : this; Soigne(T, (Ab.Heal + Ab.HealPerLevel * (R - 1) + Ab.APRatio * AP) * (2 - Part(T))); T->BuffAS = Ab.BuffAS + 0.05f * R; T->BuffAST = Ab.BuffDur; Benit(T); Son(TEXT("S_Buff")); } return true;
+		if (Forme) { return false; } { AMobaUnit* T = Vise ? Vise : this; Soigne(T, (Ab.Heal + Ab.HealPerLevel * (R - 1) + Ab.APRatio * AP) * (2 - Part(T))); T->Cadence(Ab.BuffAS + 0.05f * R, Ab.BuffDur); Benit(T); Son(TEXT("S_Buff")); } return true;
 	case 133: ChangeForme(Forme ? 0 : 1); return true;
 
 	// ----------------------------------------------------------------- Ravane
@@ -838,7 +845,7 @@ bool AMobaHero::SortSpecial(int32 Slot, const FVector& Where, AMobaUnit* Vise, F
 	// ----------------------------------------------------------------- Zaia
 	case 200:
 		if (AMobaProjectile* P = Trait(Ici, Dir, H, Ab, TEXT("SM_P_Disque"))) { P->bRetour = true; P->Tourne = 1100; const float Mini = H.Damage * 0.45f; P->Touche = [Mini](AMobaProjectile* X, AMobaUnit*) { X->Hit.Damage = FMath::Max(Mini, X->Hit.Damage * 0.92f); }; } Son(TEXT("S_Slash"), 0.6f); return true;
-	case 201: PT[1] = Ab.BuffDur; BuffAS = Ab.BuffAS + 0.05f * R; BuffAST = Ab.BuffDur; Benit(this); Son(TEXT("S_Buff"), 0.5f); return true;
+	case 201: PT[1] = Ab.BuffDur; Cadence(Ab.BuffAS + 0.05f * R, Ab.BuffDur); Benit(this); Son(TEXT("S_Buff"), 0.5f); return true;
 	case 202: PT[7] = Ab.BuffDur; MobaFlux::Onde(this, St, Ici, 95, C); Son(TEXT("S_Buff")); return true;
 	case 203: for (AMobaHero* X : G->Heroes) { if (X && !X->bDead && X->Team == Team && FVector::Dist2D(X->GetActorLocation(), Ici) < Ab.Radius) { X->Accelere(Ab.BuffMS + 0.06f * (R - 1), Ab.BuffDur); Benit(X); } } MobaFlux::Onde(this, St, Ici, 420, C, true); Son(TEXT("S_Boom"), 0.5f); return true;
 
@@ -874,7 +881,7 @@ bool AMobaHero::SortSpecial(int32 Slot, const FVector& Where, AMobaUnit* Vise, F
 
 	// ----------------------------------------------------------------- Itzel
 	case 230: PN[1] = 3; PT[1] = 5; AttackCD = 0; MobaFlux::Depart(this, St, Ici, Haut3, C); Son(TEXT("S_Buff"), 0.4f); return true;
-	case 231: { bool bT = false; for (AMobaUnit* U : Bande(Ici, Dir, Ab.Range, Ab.Radius)) { U->TakeHit(this, H); bT |= U->IsHero(); } for (float X = 90; X < Ab.Range; X += 130) { MobaFlux::Impact(this, St, Ici + Dir * X + FVector(0, 0, 25), Dir, C, 0.8f); } if (bT) { BuffAS = Ab.BuffAS; BuffAST = Ab.BuffDur; } Son(TEXT("S_Slash"), 0.7f); return true; }
+	case 231: { bool bT = false; for (AMobaUnit* U : Bande(Ici, Dir, Ab.Range, Ab.Radius)) { U->TakeHit(this, H); bT |= U->IsHero(); } for (float X = 90; X < Ab.Range; X += 130) { MobaFlux::Impact(this, St, Ici + Dir * X + FVector(0, 0, 25), Dir, C, 0.8f); } if (bT) { Cadence(Ab.BuffAS, Ab.BuffDur); } Son(TEXT("S_Slash"), 0.7f); return true; }
 	case 232:
 		if (Vise) { const FVector D = (Vise->GetActorLocation() - Ici).GetSafeNormal2D(); Fonce(Vise->GetActorLocation() - D * (Vise->Radius() + 45), 800, Ab.Speed, Ab, [H, Ab, V](AMobaHero* X) { for (AMobaUnit* U : X->GM()->EnemiesInRadius(X->Team, X->GetActorLocation(), Ab.Radius)) { U->TakeHit(X, H); } X->PT[2] = 5; MobaFlux::Onde(X, Ab.Style, X->GetActorLocation(), Ab.Radius, Ab.Color); if (V.IsValid() && !V->bDead) { X->OrderAttack(V.Get()); } }); } return true;
 	case 233:

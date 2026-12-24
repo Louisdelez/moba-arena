@@ -52,8 +52,11 @@ public:
 	TArray<FName> OsRoues; float Roue = 0;
 	/** Allure imposee (cm par seconde) a un corps qui sert de modele aux autres sans bouger ; negative : aucune. */
 	float Force = -1;
+	/** Decale la foulee (0 a 1) : des voisins ne marchent pas au pas. */
+	void Decale(float P) { Phase = FMath::Frac(P); TRepos = P * 2; }
 
 	/** Modele a squelette d'un nom "SM_..." ; nul si la creature n'en a pas. */
+	static UAnimSequence* Cavalier();
 	static USkeletalMesh* Corps(const FString& NomModele, FString& Court);
 
 protected:

@@ -134,7 +134,7 @@ public:
 	float Timer = -1;
 	bool bSpawnedOnce = false;
 private:
-	void SpawnCamp();
+	void SpawnCamp(); void Nait(int32 i); int32 Reste = 0;
 	UPROPERTY() TArray<TObjectPtr<AMobaMonster>> Monsters;
 };
 
@@ -185,5 +185,8 @@ public:
 	AMobaScenery();
 	UFUNCTION(BlueprintCallable, Category = "Moba")
 	void AddBatch(UStaticMesh* InMesh, const TArray<FTransform>& Transforms, bool bCastShadow, float CullDistance);
+	/** Les exemplaires en miroir passent dans un lot a part, lui-meme en miroir : sans Nanite, le moteur ne sait retourner les faces que d'un lot entier, et on les verrait par l'interieur. */
+	void Separe();
+	virtual void BeginPlay() override;
 	UPROPERTY(VisibleAnywhere, Category = "Moba") TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>> Batches;
 };

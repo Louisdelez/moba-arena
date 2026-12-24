@@ -57,7 +57,7 @@ def mats():
     Q["ambre"] = paint("lampe_ambre", (.60, .20, .020), (1.0, .50, .09), (1.0, .84, .40), .05, .4, tint=1.2, emis=.80, **vif)
     Q["nacre"] = paint("lueur_nacre", (.42, .46, .58), (.80, .84, .94), (1.0, 1.0, 1.0), .05, .25, tint=2.4, emis=.55, **{**vif, "edge": 1.2})
     Q["perl"] = paint("lueur_perle", (.250, .290, .390), (.580, .630, .750), (.960, .980, 1.0), .05, .22, tint=2.6, emis=.20, **{**vif, "edge": 1.4})
-    Q["pris"] = paint("cristal_prisme", (.070, .012, .260), (.170, .034, .500), (.470, .210, .820), .05, .2, tint=2.6, emis=.07, **{**vif, "edge": 1.4})
+    Q["pris"] = paint("cristal_prisme", (.040, .006, .170), (.100, .018, .330), (.300, .110, .620), .05, .2, tint=1.7, emis=.06, **{**vif, "edge": 1.4})
     Q["cire"] = paint("cire_rouge", (.070, .006, .008), (.230, .022, .022), (.520, .110, .080), .05, .35, tint=1.0, **pl)
     Q["eclair"] = paint("lueur_eclair", (.050, .250, .800), (.300, .700, 1.0), (.800, .960, 1.0), .05, .3, tint=1.4, emis=.50, **vif)
     Q["sang"] = paint("fiole_rouge", (.110, .002, .006), (.480, .010, .018), (.950, .160, .080), .05, .2, tint=2.4, emis=.40, **{**vif, "edge": 1.2})
@@ -1156,7 +1156,7 @@ def soinp():
     for i in range(6):                                       # six griffes d'or qui tiennent le ventre
         b = i * TAU / 6 + .26
         c, s = math.cos(b), math.sin(b)
-        K = echine([(17, 0, 7), (23.4, 0, 12), (26.8, 0, 20), (26.8, 0, 27.5), (24.6, 0, 33), (22.6, 0, 36.6), (24.8, 0, 40)], 26)
+        K = echine([(17, 0, 7), (23.4, 0, 12), (26.8, 0, 20), (26.6, 0, 27.5), (24.2, 0, 32.4), (20.8, 0, 36.4), (18.6, 0, 39.2)], 26)
         w = np.interp(np.linspace(0, 1, 26), [0, .5, .85, 1], [2.6, 2.2, 1.9, .7])
         q = tube(K, w, 8, M["orv"])
         P = getV(q)
@@ -1180,7 +1180,7 @@ def soinp():
     P[:, :2] *= (1 + .07 * cou * (P[:, 2] < 66))[:, None]
     setV(q, P + getN(q) * (fbm(P / 4, 3, 793) * .5)[:, None])
     o.append(mode(q, "img"))
-    rendre(o, "SoinP", (60, 60, 70), 700, 512, sol=None, dist=185, cible=(0, 0, 32), touche=1.0, saillie=1.6)
+    rendre(o, "SoinP", (60, 60, 70), 700, 512, sol=None, dist=185, cible=(0, 0, 32), touche=1.0, saillie=3.0)
 
 
 # ================================================================== 8. Armes de la Nuee
@@ -2630,18 +2630,30 @@ def public(v):
     zone(q, lambda c: np.sum(((c - hc - np.array((9.5, 0, -1.5))) / np.array((8.9, 8.1, 10.5))) ** 2, 1) < 1, "void")
     o.append(mode(net(q, 34), "peau"))
     # mantelet : sa propre etoffe, plis creux, bord dechire et galon passe
+    def mantelet(a, t, plis):
+        """Points du mantelet ; plis=0 : la forme moyenne, pour le leger."""
+        dech = 4.5 * np.abs(np.mod(a / TAU * 11 + .25 * np.sin(a * 3 + v), 1) - .5) * 2 + 3.4 * fbm(np.stack([np.cos(a) * 3, np.sin(a) * 3, 0 * a + v], -1).reshape(-1, 3), 3, 3115).reshape(a.shape)
+        pl = crete(a * 5 + .5 * np.sin(a * 2 + v) + .4 * t) ** .85
+        ex = (pl - .4) * 4.4 * sstep(.15, .8, t) * plis + (1 - plis) * .9
+        rx, ry = np.interp(t, [0, .25, .55, 1], [11, 14, 19.5, 21.5]) + ex, np.interp(t, [0, .25, .55, 1], [10, lar + 3, lar + 9.5, lar + 10.5]) + ex
+        zc = np.interp(t, [0, .25, .55, 1], [ht + 1, ht - 4, ht - 14, ht - 35]) + dech * sstep(.75, 1, t) + (1 - plis) * .8 * (t > .9)
+        cx = -3 + pen * (1.05 - .25 * t)
+        return np.stack([cx + np.cos(a) * rx, np.sin(a) * ry, zc], -1), pl
     a, t = np.meshgrid(np.linspace(0, TAU, 181)[:-1], np.linspace(0, 1, 56), indexing="xy")
-    dech = 4.5 * np.abs(np.mod(a / TAU * 11 + .25 * np.sin(a * 3 + v), 1) - .5) * 2 + 3.4 * fbm(np.stack([np.cos(a) * 3, np.sin(a) * 3, 0 * a + v], -1).reshape(-1, 3), 3, 3115).reshape(a.shape)
-    pl = crete(a * 5 + .5 * np.sin(a * 2 + v) + .4 * t) ** .85
-    ex = (pl - .4) * 4.4 * sstep(.15, .8, t)
-    rx, ry = np.interp(t, [0, .25, .55, 1], [11, 14, 19.5, 21.5]) + ex, np.interp(t, [0, .25, .55, 1], [10, lar + 3, lar + 9.5, lar + 10.5]) + ex
-    zc = np.interp(t, [0, .25, .55, 1], [ht + 1, ht - 4, ht - 14, ht - 35]) + dech * sstep(.75, 1, t)
-    cx = -3 + pen * (1.05 - .25 * t)
-    q = nappe(np.stack([cx + np.cos(a) * rx, np.sin(a) * ry, zc], -1), sec, boucle=True, t=np.clip(.04 + .80 * pl + .12 * np.sin(a * 60) * np.sin(t * 90), 0, 1))
-    dehors(q, (cx.mean(), 0, ht - 20))
+    X, pl = mantelet(a, t, 1)
+    q = nappe(X, sec, boucle=True, t=np.clip(.04 + .80 * pl + .12 * np.sin(a * 60) * np.sin(t * 90), 0, 1))
+    mil = (-3 + pen * .92, 0, ht - 20)
+    dehors(q, mil)
     q.data.materials.append(M["ocre"])
     q.data.polygons.foreach_set("material_index", ((t > .86) & (t < .915))[:-1].reshape(-1).astype(np.int32))
     o.append(mode(q, "img"))
+    aa = np.linspace(0, TAU, 4001)                           # leger : un sommet par pointe et par creux de l'ourlet
+    ph = aa / TAU * 11 + .25 * np.sin(aa * 3 + v)
+    a_ = np.interp(np.ceil(ph[0] * 2) / 2 + np.arange(22) / 2, ph, aa)
+    a, t = np.meshgrid(a_, np.array((.06, .40, .74, 1.0)), indexing="xy")
+    q = nappe(mantelet(a, t, 0)[0], sec, boucle=True)
+    dehors(q, mil)
+    o.append(mode(q, "lo"))
     b = np.linspace(0, TAU, 45)                              # bourrelet de la capuche autour du vide
     y, z = np.cos(b) * 8.1, -1.5 + np.sin(b) * 10.3
     x = 12.6 * np.sqrt(np.clip(1 - (y / 11.4) ** 2 - (z / 14.6) ** 2, .02, 1)) - .7
@@ -2667,12 +2679,12 @@ def public(v):
         q = nappe(np.stack([np.cos(a) * rr, np.sin(a) * rr, z], -1), "paille", boucle=True, t=np.clip(.30 * np.abs(np.sin(rr * 1.45)) + .22 * np.abs(np.sin(a * 16)) - .10, 0, 1))
         if getN(q)[:, 2].mean() < 0:
             q.data.flip_normals()
-        L = [mode(q, "img"), mode(lathe([(8, -4), (27, -6.4), (15, 3.6), (.01, 15.2)], 11, M["paille"], smooth=False, cap=False), "lo")]
+        L = [mode(q, "img"), mode(lathe([(8, -4), (25.4, -5.4), (15, 3.2), (.01, 15.2)], 13, M["paille"], smooth=False, cap=False), "lo")]
         for i in range(9):                                   # brins casses
             b = i * TAU / 9 + g.normal() * .2
             L.append(mode(tube([(math.cos(b) * 24, math.sin(b) * 24, -3), (math.cos(b + .05) * 28, math.sin(b + .05) * 28, -6.5)], [.6, .2], 4, M["paille"]), "img"))
         o += pose(L, tuple(hc + (-1.5, 0, 6.5)), (0, 9, 0))
-    rendre(o, "Public%d" % v, (60, 60, 135), 640, 512, sol=None, dist=300, cible=(0, 0, 62), touche=1.6, maille=1.5, saillie=3.6, az=-38, el=22)
+    rendre(o, "Public%d" % v, (60, 60, 135), 640, 512, sol=None, dist=300, cible=(0, 0, 62), touche=1.6, maille=1.5, saillie=3.8, cache=False, az=-38, el=22)
 
 # ================================================================== 13. Echoppes, forge, coffre
 def bobine_l(o, loc, r=Z3, R=9.0, L=24.0, seed=1, mat="filo", bois="chene"):
@@ -2947,7 +2959,8 @@ def forgedons():
         o.append(mode(teinte(place(q, (ox + math.cos(a) * 52, oy + math.sin(a) * 52, 80), (0, g.normal() * 2, math.degrees(a))), g.uniform(.1, .9)), "img"))
     b = np.arange(12) / 12 * TAU
     o.append(mode(place(tore([np.stack([np.cos(b) * r, np.sin(b) * r, 0 * b + z], 1) for r, z in ((43, 80), (43, 95), (61, 95), (61, 80))], "brique", False), (ox, oy, 0)), "lo"))
-    lit_braises(o, 45, 82, 103, 4550, 70, (6, 13), "charbon", True, (ox, oy))
+    lit_braises(o, 45, 82, 103, 4550, 70, (6, 13), "charbon", False, (ox, oy))
+    o.append(mode(place(lathe([(45, 86), (36, 100), (20, 107), (.01, 109)], 10, M["charbon"], smooth=False, cap=False), (ox, oy, 0)), "lo"))
     for i in range(7):                                       # langues d'or
         a = i * 2.4
         r = 8 + 4 * i
@@ -3061,7 +3074,7 @@ def forgedons():
     o += pose(L, (118, 88, 0))
     o.append(mode(place(caillou(64, 52, 46, 4670, "charbon", 16, 3), (66, -118, 6)), "roc"))
     for i in range(7):
-        o.append(mode(place(caillou(17, 15, 13, 4671 + i, "charbon", 11, 2), (66 + g.uniform(-34, 34), -118 + g.uniform(-26, 26), 24 + g.uniform(-14, 6))), "img"))
+        o.append(mode(place(caillou(17, 15, 13, 4671 + i, "charbon", 11, 2), (66 + g.uniform(-34, 34), -118 + g.uniform(-26, 26), 20 + g.uniform(-14, 6))), "roc"))
     poutre(o, (24, -108, 70), (24, 78, 70), 7, 5, 4680, "ferm", (0, 0, 1))
     for i in range(6):                                       # outils pendus a la barre
         y = -96 + i * 17
@@ -3070,7 +3083,7 @@ def forgedons():
         o.append(mode(place(taille(5, 12 if i % 2 else 6, 9, 4690 + i, M["ferm"], 6, 1, .3, .2), (30, y, 66 - l)), "img"))
         o.append(bx(27.4, 32, y - 3, y + 3, 64 - l, 75, "ferm", "bX" if False else "b"))
     pierre_(o, 34, 172, -146, 134, -22, 5, 4700, "ancs", 5, 1.4, 1.6, 22, 24)      # dalle de travail
-    rendre(o, "ForgeDons", (360, 300, 330), 6800, 1024, dist=830, cible=(-10, 0, 118), touche=2.8, saillie=3.8, cache=False, az=-32, el=28)
+    rendre(o, "ForgeDons", (360, 300, 330), 6800, 1024, dist=830, cible=(-10, 0, 118), touche=2.8, saillie=5.6, cache=False, az=-32, el=28)
 
 
 def coffrer():
@@ -3265,7 +3278,8 @@ def vasque():
         e = a + TAU / 6
         o.append(mode(tube([(math.cos(e) * 65 + math.cos(e) * 1.5, math.sin(e) * 65 + math.sin(e) * 1.5, 128)] * 1 + [(math.cos(e) * (66 + 1.5) - math.sin(e) * math.sin(w) * 8, math.sin(e) * (66 + 1.5) + math.cos(e) * math.sin(w) * 8, 119 + math.cos(w) * 8) for w in b], [1.8] * 22, 6, M["ferm"]), "img"))
     M["braise"] = M["ambre"]
-    lit_braises(o, 53, 135, 147, 5210, 54, (7, 13))
+    lit_braises(o, 53, 135, 147, 5210, 54, (7, 13), lo=False)
+    o.append(mode(lathe([(54, 138), (43, 147), (25, 151.5), (.01, 153)], 12, M["charbon"], smooth=False, cap=False), "lo"))
     for i in range(15):                                      # flammes : langues minces, couchees par le meme vent
         a = i * 2.39996
         r = 3 + 2.9 * i
@@ -3273,7 +3287,7 @@ def vasque():
         h = (47, 42, 45, 36, 40, 31, 35, 27, 32, 24, 28, 19, 23, 15, 18)[i]
         p = np.array((c * r, s * r, 141))
         pique(o, [p, p + (c * 4 - s * 2, s * 4 + c * 2, h * .32), p + (-s * 5 - 2, c * 5 + 5, h * .68), p + (-c * 2 - 5, -s * 2 + 11, h)], (3.4, 5.6 - i * .16, 2.9, .2), "craq", "ambre", .34, 20, 8, 4, 4, (.0, .85))
-    rendre(o, "Vasque", (130, 130, 190), 1500, 1024, dist=430, cible=(0, 0, 84), touche=1.8, saillie=2.6, cache=False, az=-38, el=26)
+    rendre(o, "Vasque", (130, 130, 190), 1500, 1024, dist=430, cible=(0, 0, 84), touche=1.8, saillie=5.4, cache=False, az=-38, el=26)
 
 
 def menhir(v):
@@ -3376,11 +3390,11 @@ def gerbe():
     f = np.abs(np.sin(a * 23 + .8 * np.sin(P[:, 2] * .05))) * .8 + np.abs(np.sin(a * 41 + 2)) * .5
     setV(q, P + np.stack([np.cos(a), np.sin(a), 0 * a], 1) * ((f - .5) * 4.4 * sstep(4, 20, r) + 4 * fbm(np.stack([np.cos(a) * 2, np.sin(a) * 2, P[:, 2] / 50], 1), 3, 5501))[:, None])
     set_col(q, "tint", np.clip(.05 + .62 * f + .2 * sstep(20, 0, P[:, 2]) * 0, 0, 1).astype(np.float32))
-    o += [mode(q, "img"), mode(lathe([(47, -20), (47, 0), (36, 36), (27, 64), (28, 78), (42, 102), (53, 116), (41, 137), (22, 149), (.01, 153)], 13, M["paille"], smooth=False, cap=False), "lo")]
+    o += [mode(q, "img"), mode(lathe([(52, -20), (51, 0), (39, 36), (28.5, 64), (29, 78), (43, 100), (58, 116), (55, 129), (40, 146), (20, 156), (.01, 159)], 16, M["paille"], smooth=False, cap=False), "lo")]
     q = lathe([(30, 80), (41, 101), (51, 115), (39, 135), (21, 147), (.01, 151)], 60, M["paille"], cap=False)      # fond sombre entre les epis
     o.append(mode(teinte(q, .0), "img"))
 
-    def epi(p, n, l, lo):
+    def epi(p, n, l, lo, gros=1.35):
         """Epi de ble : grains en chevrons sur deux rangs, barbes fines."""
         n = n / np.linalg.norm(n)
         q = lathe([(.3, 0)] + [(2.35 * (1 - .55 * abs(2 * w - .8) ** 1.7) * (1.22 if i % 2 else .74), w * l) for i, w in enumerate(np.linspace(.06, .95, 17))] + [(.1, l)], 8, M["paille"])
@@ -3388,6 +3402,7 @@ def gerbe():
         b = np.arctan2(X[:, 1], X[:, 0])
         X[:, 2] += 1.2 * np.abs(np.cos(b)) * sstep(0, 3, X[:, 2])
         X[:, 0] *= 1.25
+        X[:, :2] *= gros
         setV(q, X)
         set_col(q, "tint", np.clip(.42 + .5 * np.sin(X[:, 2] / l * 53) + g.uniform(-.15, .15), 0, 1).astype(np.float32))
         L = [mode(q, "img")]
@@ -3396,16 +3411,23 @@ def gerbe():
             z0 = l * (.35 + .13 * j)
             L.append(mode(teinte(tube([(math.cos(b) * 1.6, math.sin(b) * 1.6, z0), (math.cos(b) * 3.6, math.sin(b) * 3.6, z0 + l * .45)], [.34, .10], 3, M["paille"]), .95), "img"))
         if lo:
-            L.append(mode(lathe([(1.8, -4), (3.1, l * .45), (.1, l * 1.05)], 4, M["paille"], smooth=False, cap=False), "lo"))
+            L.append(mode(lathe([(2.6, -6), (4.4, l * .42), (.1, l * 1.08)], 4, M["paille"], smooth=False, cap=False), "lo"))
         rot = g.uniform(0, 180)
         o.extend(aligne(k, p, p + n) for k in [place(k, Z3, (0, 0, rot)) for k in L])
-    for i in range(210):                                     # dome d'epis serres
-        a = i * 2.39996
-        k = math.sqrt((i + .5) / 210)
-        c, s = math.cos(a), math.sin(a)
-        p = np.array((c * 52 * k, s * 52 * k, 151 - 35 * k ** 2.2))
-        n = np.array((c * k * 1.15, s * k * 1.15, 1.05 - .75 * k)) + g.normal(0, .10, 3)
-        epi(p - n / np.linalg.norm(n) * 5, n, g.uniform(20, 27), i % 4 == 0 and k > .2)
+    def dome(k):
+        return np.array((52 * k, 151 - 35 * k ** 2.2))
+    for j, k in enumerate(np.linspace(.05, .97, 11)):        # dome d'epis couches en tuiles, du bord vers la pointe
+        d = dome(k + .02) - dome(k - .02)
+        d /= np.linalg.norm(d)
+        nb = max(3, int(TAU * 52 * k / 5.6))
+        for i in range(nb):
+            a = (i + .5 * (j % 2)) * TAU / nb + g.normal() * .05
+            c, s = math.cos(a), math.sin(a)
+            fier = j > 1 and i % 5 == j % 5                  # un epi sur cinq se dresse : c'est lui qui fait la silhouette
+            ph = (.75 if fier else .27 + .5 * max(0, .35 - k) / .35) + g.normal() * .07
+            u = (d[0] * math.cos(ph) - d[1] * math.sin(ph), d[1] * math.cos(ph) + d[0] * math.sin(ph))
+            r, z = dome(k)
+            epi(np.array((c * r, s * r, z + 1.0)), np.array((c * u[0], s * u[0], u[1])) + g.normal(0, .05, 3), g.uniform(21, 28), fier)
     for i in range(44):                                      # epis couches qui debordent au-dessus du lien
         a = i * TAU / 44 + g.normal() * .06
         c, s = math.cos(a), math.sin(a)
@@ -3417,7 +3439,7 @@ def gerbe():
     for i in range(46):                                      # pieds de tiges
         a = i * TAU / 46 + g.normal() * .05
         c, s = math.cos(a), math.sin(a)
-        r0 = 44 + g.uniform(0, 12)
+        r0 = 45 + g.uniform(0, 8)
         o.append(mode(teinte(tube([(c * 32, s * 32, 44), (c * r0 * .9, s * r0 * .9, 14), (c * r0, s * r0, -4)], [1.5, 1.6, 1.5], 5, M["paille"]), g.uniform(.1, .8)), "img"))
         if i % 5 == 0:
             o.append(mode(boyau([(c * 34, s * 34, 38), (c * r0 * 1.05, s * r0 * 1.05, -6)], (3.4, 3.0), 3, "paille"), "lo"))
@@ -3429,7 +3451,7 @@ def gerbe():
     for s in (-1, 1):
         fil(o, [(27, -14, 72), (34, -14 + s * 9, 82), (38, -14 + s * 17, 74), (34, -14 + s * 10, 64), (30, -14, 71)], 2.4, "filo", 4, .7)
         fil(o, [(30, -14, 71), (37, -14 + s * 5, 58), (40, -14 + s * 9, 38)], 2.3, "filo", 4, .7)
-    rendre(o, "Gerbe", (150, 150, 170), 2200, 1024, dist=400, cible=(0, 0, 76), touche=1.6, saillie=4.2, cache=False, az=-38, el=28)
+    rendre(o, "Gerbe", (150, 150, 170), 2600, 1024, dist=400, cible=(0, 0, 76), touche=1.6, saillie=8.5, cache=False, az=-38, el=28)
 
 
 def rideaut():
@@ -3535,7 +3557,7 @@ def blocgel():
         r = g.uniform(.94, 1.04)
         q = facettes(aiguille((math.cos(a) * 100 * r - 4, math.sin(a) * 86 * r, -8), g.uniform(7, 14), g.uniform(26, 54), 5760 + i, (math.cos(a) * .7, math.sin(a) * .7, 1), ("glac", "glacv", "glac")[i % 3], 5), 5760 + i)
         o += [mode(copy(q), "lo"), mode(q, "img")]
-    rendre(o, "BlocGel", (240, 200, 170), 2100, 1024, dist=520, cible=(0, 0, 62), touche=2.6, maille=2.0, saillie=3.2, az=-40, el=32)
+    rendre(o, "BlocGel", (240, 200, 170), 2100, 1024, dist=520, cible=(0, 0, 62), touche=2.6, maille=2.0, saillie=5.0, az=-40, el=32)
 
 
 def fosse():
@@ -3646,7 +3668,7 @@ USAGE = {
     "Meule": "arme : meule lancee a plat", "Croissant": "arme : lame de lune a plat, tranchant vers +X", "Couteau": "arme : couteau de lancer, pointe vers +X", "LanceG": "arme : lance de givre, pointe vers +X", "Papillon": "arme : papillon de nuit, tete vers +X", "Corbeau": "arme : corbeau en pique, bec vers +X", "PotFeu": "arme : pot a feu", "Automate": "arme : automate sur trois pattes, canon vers +X", "Ronce": "arme : gerbe de ronces qui sort du sol", "Comete": "arme : comete, tete vers +X, traine vers -X", "Prisme": "arme : prisme dans son anneau",
     "Faucheuse": "machine : moissonneuse de guerre, faux vers +X", "Canon": "machine : canon de siege, gueule vers +X", "Fontaine": "machine : fontaine des marais, trois lanternes", "Givrier": "machine : coeur de glace en cage",
     "Metier": "piece maitresse de la Lice, seize fils tendus, face vers +X", "Porte": "porte d'arene, passage selon X de 372 de large et 316 de haut sous la clef", "Herse": "rideau de fils rouges qui ferme la porte ; il se leve d'un bloc", "Tribune": "gradins vers +X, a repeter tous les 600 ; assises a 51, 99 et 147, a X = 64, -8 et -80",
-    "Public0": "spectateur tasse sur ses genoux", "Public1": "spectateur au fanion leve", "Public2": "spectateur a la lanterne", "Public3": "spectateur large, chapeau de paille", "Echoppe0": "echoppe des tissus et bobines, comptoir vers +X", "Echoppe1": "echoppe des armes et fioles, comptoir vers +X", "ForgeDons": "forge aux dons : foyer dore, soufflet, enclume", "CoffreR": "coffre aux reliques, lueur blanche",
+    "Public0": "spectateur tasse sur ses genoux", "Public1": "spectateur au fanion leve", "Public2": "spectateur a la lanterne", "Public3": "spectateur large, chapeau conique de jonc", "Echoppe0": "echoppe des tissus et bobines, comptoir vers +X", "Echoppe1": "echoppe des armes et fioles, comptoir vers +X", "ForgeDons": "forge aux dons : foyer dore, soufflet, enclume", "CoffreR": "coffre aux reliques, lueur blanche",
     "Bannerole0": "mat a potence, etoffe d'equipe", "Bannerole1": "crosse de bois, etoffe d'equipe fendue", "Vasque": "vasque a feu", "Menhir0": "pierre levee a spirale", "Menhir1": "pierre levee percee d'un chas", "Gerbe": "gerbe de ble liee d'or", "RideauT": "rideau de theatre dechire", "BlocGel": "bloc de glace taille, sangle de fer et neige", "Fosse": "bouche de lave froide, presque plate",
 }
 

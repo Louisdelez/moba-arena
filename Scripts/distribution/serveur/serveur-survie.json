@@ -1,6 +1,5 @@
 {
-	"nom": "Mon monde partage",
-	"mot_de_passe": "",
+	"nom": "Moba Arena",
 	"port": 7780,
 	"cartes": ["Terres"],
 	"monde": "monde",
@@ -9,5 +8,8 @@
 	"difficulte": 1,
 	"garder_inventaire": false,
 	"foyers_proteges": true,
-	"mods": []
+	"mods": [],
+	"central": "wss://moba-arena.epicube.ch",
+	"cle_central": "",
+	"parties_auto": false
 }

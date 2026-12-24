@@ -4,8 +4,8 @@ param([string]$Name = 'reseau', [string]$Carte = 'BoisTordu', [int]$Joueurs = 2,
 
 $Racine = Split-Path $PSScriptRoot -Parent; $Exe = 'D:\Programmes\UE_5.9\Engine\Binaries\Win64\UnrealEditor.exe'; $Proj = "$Racine\MobaArena.uproject"; $P = "`"$Proj`" "; if ($Fabrique) { $Exe = "$Racine\Saved\Fabrique\Windows\MobaArena\Binaries\Win64\MobaArena.exe"; $P = '' }
 $Out = "$Racine\Saved\Tests\$Name"; New-Item -ItemType Directory -Force $Out | Out-Null; Get-ChildItem $Out -Filter *.log -ErrorAction SilentlyContinue | Remove-Item -Force -Confirm:$false
-$Cartes = @('BoisTordu', 'Val', 'Pont', 'Cratere', 'Ile', 'Terres'); $n = [Array]::IndexOf($Cartes, $Carte)
-$Commun = '-game -nullrhi -nosound -unattended -nosplash -nopause -RenderOffScreen'
+$Cartes = @('BoisTordu', 'Val', 'Pont', 'Cratere', 'Ile', 'Terres', 'Lice', 'Nuee'); $n = [Array]::IndexOf($Cartes, $Carte); if ($n -gt 5) { $Carte = 'Terres' }      # la Lice et la Nuee se jouent sur le niveau des Terres
+$Commun = '-MobaLangue=fr -game -nullrhi -nosound -unattended -nosplash -nopause -RenderOffScreen'
 $Quoi = "-MobaCarte=$n"; if ($Config) { $Quoi = "-MobaConfig=`"$Config`"" }
 $a = "$P/Game/Moba/Maps/$Carte $Commun -MobaServeur -MobaPort=$Port $Quoi -MobaLanceA=$Joueurs -MobaOut=`"$Out`" -abslog=`"$Out\serveur.log`" $ExtraServeur"
 if ($Taille) { $a += " -MobaTaille=$Taille" }; if ($Equipe) { $a += " -MobaEquipe=$Equipe" }

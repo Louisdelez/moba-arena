@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include "CoreMinimal.h"
 #include "AIController.h"
 #include "GameFramework/Character.h"
@@ -26,7 +26,7 @@ class MOBAARENA_API AMobaUnit : public ACharacter
 {
 	GENERATED_BODY()
 public:
-	AMobaUnit();
+	AMobaUnit(const FObjectInitializer& O = FObjectInitializer::Get());
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	virtual void Tick(float Dt) override;
@@ -51,12 +51,16 @@ public:
 	float RevealT = 0;
 
 	float StunT = 0, RootT = 0, SlowPct = 0, SlowT = 0;
+	/** Ralentissements en cours. SlowPct et SlowT : le plus fort et ce qu'il lui reste ; a sa fin, le suivant prend le relais. */
+	struct FLent { float Pct = 0; double Fin = 0; };
+	TArray<FLent> Lents; void SuiteLent();
 	/** Autres controles (voir ECC), et celui qui charme, effraie ou provoque. */
 	float CCt[ECC::Nb] = {}; TWeakObjectPtr<AMobaUnit> CCDe; float AirTotal = 0;
 	float StaseT = 0, IntouchT = 0;        // hors d'atteinte : fige, ou seulement impossible a viser
 	float InarretT = 0;                    // insensible aux controles
 	float CamoT = 0;                       // camouflage : visible de tout pres seulement
 	float VuT = 0;                         // revele par une balise ou un sort
+	float NoirH = 0;                       // bataille royale : plonge dans le noir, il ne voit plus que de tout pres
 	/** Duel : personne d'autre que l'adversaire ne peut viser ni blesser. */
 	float DuelT = 0; TWeakObjectPtr<AMobaUnit> Duel; bool HorsDuel(const AMobaUnit* Autre) const;
 	bool bFantome = false;                 // traverse les unites
@@ -100,12 +104,15 @@ public:
 	FMobaRegleur Mods;
 	/** Bonus de vitesse passager : le plus fort l'emporte. */
 	void Accelere(float Pct, float Duree);
+	/** Bonus de cadence passager : meme regle. */
+	void Cadence(float Pct, float Duree);
 	EMobaBuff Crest = EMobaBuff::None; float CrestT = 0;
 	bool bBossBuff = false; float BossBuffT = 0;
 
 	// --- Ordres ---
 	void OrderMove(const FVector& Loc);
-	void OrderAttackMove(const FVector& Loc);
+	/** Vers : cible choisie d'avance, sinon la plus proche. */
+	void OrderAttackMove(const FVector& Loc, AMobaUnit* Vers = nullptr);
 	void OrderAttack(AMobaUnit* Target);
 	void OrderStop();
 	EMobaOrder Order = EMobaOrder::Idle;
@@ -167,7 +174,7 @@ public:
 
 	// --- En ligne ---
 	/** Numero chez le serveur, et camps qui la voient (1 bleu, 2 rouge). */
-	uint32 NumR = 0; uint8 VuPar = 3;
+	uint32 NumR = 0; uint8 VuPar = 3; mutable uint32 VuCle = 0; mutable bool bVuCle = false;
 	FMobaSuivi Suivi; bool bConnu = false;
 	/** Cadence et vitesse calculees par le serveur. */
 	float CadR = 0, VitR = 0;
@@ -176,7 +183,7 @@ public:
 	virtual void PlieFiche(FMobaPli& A); void PlieVif(FMobaPli& A);
 	void JoueCoup(); virtual void JoueGeste() {}
 	virtual void TombeMiroir(); virtual void ReleveMiroir();
-	void TickPantin(float Dt);
+	virtual void TickPantin(float Dt);
 
 protected:
 	friend class AMobaTerres; friend class AMobaEpreuve; friend class AMobaArene; friend class AMobaNuee;
@@ -223,7 +230,9 @@ protected:
 	TArray<FVector2D> Route; int32 RouteI = 0; bool bRouteCourte = false; float RouteAttend = 0; double RouteReste = 1e18;
 	void FaceTo(const FVector& Loc, float Dt, float Speed = 12.f);
 	void FireAttack();
-	void Separate(float Dt);
+	/** Attaque annulee avant le coup : la recharge est rendue. */
+	void AnnuleElan() { if (WindupT > 0) { WindupT = 0; AttackCD = 0; } }
+	void Separate(float Dt); float SerreT = 0;
 	void ApplyModel(const FString& MeshName, float Scale);
 
 	AMobaGameMode* GM() const;

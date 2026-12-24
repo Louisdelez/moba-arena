@@ -1,18 +1,21 @@
-﻿SERVEUR MOBA ARENA
+SERVEUR MOBA ARENA
 ==================
 
 DÉMARRER
-  Lancer le serveur.bat          les parties : 3 contre 3, 5 contre 5, une voie, Domination, bataille royale
+  Lancer le serveur.bat          les parties : 3 contre 3, 5 contre 5, une voie, Domination, bataille royale,
+                                 la Lice (8 équipes de 2) et la Nuée (1 à 4 joueurs contre la foule)
   Lancer le monde survie.bat     un monde partagé qui reste ouvert, comme un serveur Minecraft
+  Start the server.bat, Start the survival world.bat : les mêmes, avec les messages en anglais.
   Fermer la fenêtre du serveur l'arrête. Le monde survie est alors sauvegardé.
 
   Il faut un Windows 64 bits, et aucune carte graphique. Un seul serveur par port.
 
 REJOINDRE
-  Dans le jeu : Jouer, En ligne, puis choisir le serveur dans la liste (même réseau)
-  ou taper son adresse, par exemple 82.10.20.30 ou 82.10.20.30:7780.
+  Dans le jeu : page Serveurs, puis choisir le serveur dans la liste
+  ou taper son adresse IP ou son nom de domaine, par exemple 203.0.113.20 ou jeu.exemple.fr:7780.
 
-  Pour des gens hors de chez vous :
+  Le serveur apparaît dans la liste de tout le monde, même hors de chez vous, et il n'y a aucun port à ouvrir.
+  Pour rester chez vous seulement, videz la ligne « central » (plus bas). Pour ouvrir alors aux autres vous-même :
   1. autorisez le programme quand Windows le demande (pare-feu) ;
   2. sur une box, redirigez le port UDP 7780 vers cette machine ;
      sur une machine louée, ouvrez le port UDP 7780 dans son tableau de bord ;
@@ -20,19 +23,25 @@ REJOINDRE
 
 RÉGLAGES : serveur.json et serveur-survie.json, avec le Bloc-notes
   nom                 ce que les joueurs lisent dans la liste
-  mot_de_passe        vide : tout le monde peut entrer
   port                7780 par défaut
   cartes              une ou plusieurs : BoisTordu (3v3), Val (5v5), Pont (une voie),
-                      Cratere (Domination), Ile (bataille royale, 50 places), ou une carte d'un mod.
+                      Cratere (Domination), Ile (bataille royale, 50 places), Lice (8 équipes de 2),
+                      Nuee (1 à 4 joueurs contre la foule), ou une carte d'un mod.
                       Plusieurs cartes : elles tournent d'une partie à l'autre.
                       Terres (survie) reste toujours seule.
   par_equipe          joueurs par équipe ; 0 : le nombre prévu par la carte
+                      Nuee : le nombre de places, de 1 à 4
   difficulte          0, 1 ou 2 : force des ordinateurs qui prennent les places vides
+  terre               Nuee seulement : 1 à 4 pour un terrain précis, 0 pour un terrain au hasard
   depart              "auto" : la partie part toute seule ; "hote" : la première personne arrivée décide
   minimum             personnes nécessaires pour un départ automatique
   attente             secondes d'attente avant ce départ
   mods                dossiers du dossier Mods à activer, par exemple ["exemple-champion"]
                       Les joueurs les reçoivent tout seuls en se connectant.
+  central             adresse du service commun, déjà remplie ; vide : sans service
+  cle_central         clé donnée par la personne qui tient le service ; vide : serveur ordinaire
+  parties_auto        true : le serveur attend les parties de la recherche automatique ;
+                      false : il reste ouvert dans la liste
 
   Pour le monde survie :
   monde               nom de la sauvegarde ; un autre nom crée un autre monde
@@ -41,8 +50,15 @@ RÉGLAGES : serveur.json et serveur-survie.json, avec le Bloc-notes
   garder_inventaire   true : on garde son sac en mourant
   foyers_proteges     true : personne ne construit ni ne casse autour du foyer d'un autre
 
+QUI PEUT ENTRER
+  Un serveur est public : tout le monde peut y entrer.
+  Pour jouer seulement avec ses amis, on ouvre une partie privée depuis le jeu, page Serveurs.
+
 SAUVEGARDER UN MONDE
   Copiez le dossier MobaArena\Saved\Mondes, serveur arrêté.
+  Le serveur garde aussi trois copies de chaque monde : monde_avant.bin, monde_avant2.bin
+  (un jour au moins) et monde_avant3.bin (une semaine au moins). Si monde.bin est abîmé,
+  il reprend la plus récente qui se lit. Un monde ne s'ouvre que dans un jeu à la fois.
 
 FAIRE UN MOD
   Ouvrez Mods\GUIDE.html.

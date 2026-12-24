@@ -233,7 +233,7 @@ float AMobaHero::Reduit60(float Dmg, AMobaUnit* Src, const FMobaHit& H)
 }
 bool AMobaHero::Pare60(const FMobaHit& H)
 {
-	if (HeroIdx == 58 && PT[7] > 0) { PT[7] = 0; BuffAS = 0.4f + 0.05f * Rank[1]; BuffAST = 5; MobaFlux::Onde(this, Style(), GetActorLocation(), 120, Def().Accent, true); return true; }        // le voile du souffleur
+	if (HeroIdx == 58 && PT[7] > 0) { PT[7] = 0; Cadence(0.4f + 0.05f * Rank[1], 5); MobaFlux::Onde(this, Style(), GetActorLocation(), 120, Def().Accent, true); return true; }        // le voile du souffleur
 	if (HeroIdx == 64 && PT[0] > 0) { if (H.Fige()) { PN[0] = 1; } return true; }                                    // la cape d'Esteban
 	return false;
 }

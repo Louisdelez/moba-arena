@@ -304,10 +304,12 @@ void AMobaCamp::Tick(float Dt)
 		if (!bCombat) { for (AMobaMonster* M : Monsters) { if (IsValid(M) && !M->bDead) { M->Destroy(); } } Monsters.Reset(); SetActorTickEnabled(false); }
 		return;
 	}
+	// Une bete par image, tous camps confondus : a la minute ou la jungle se peuple, rien ne saccade.
+	if (Reste > 0) { static uint64 Image = 0; if (Image != GFrameCounter) { Image = GFrameCounter; Nait(Helpers + 1 - Reste); --Reste; } return; }
 	if (IsAlive()) { return; }
 	if (Monsters.Num() > 0) { Monsters.Reset(); Timer = RespawnTime; if (RespawnTime <= 0) { SetActorTickEnabled(false); return; } }
 	Timer -= Dt;
-	if (Timer <= 0) { SpawnCamp(); }
+	if (Timer <= 0) { bSpawnedOnce = true; Reste = Helpers + 1; }
 }
 void AMobaCamp::Essaime(const FVector& Ici, int32 N, int32 Niveau, AMobaUnit* Contre)
 {
@@ -319,22 +321,19 @@ void AMobaCamp::Essaime(const FVector& Ici, int32 N, int32 Niveau, AMobaUnit* Co
 	}
 	MobaFlux::Pas(this, Ici, 1.8f);
 }
-void AMobaCamp::SpawnCamp()
+void AMobaCamp::SpawnCamp() { bSpawnedOnce = true; for (int32 i = 0; i <= Helpers; ++i) { Nait(i); } }
+void AMobaCamp::Nait(int32 i)
 {
-	bSpawnedOnce = true;
 	const AMobaGameMode* G = AMobaGameMode::Get(this);
 	const int32 Lv = 1 + FMath::FloorToInt(G->MatchTime / 60.f);
 	const FVector Facing = GetActorForwardVector();                                       // dos au mur, face au passage
-	for (int32 i = 0; i <= Helpers; ++i)
+	// Le chef contre le mur, les autres devant lui, de part et d'autre.
+	const FVector P = GetActorLocation() + (i == 0 ? FVector::ZeroVector : Facing.RotateAngleAxis(i % 2 ? 48.f : -48.f, FVector::UpVector) * 165.f);
+	const float Z = Moba::FloorZ(this, P);
+	if (AMobaMonster* M = GetWorld()->SpawnActor<AMobaMonster>(FVector(P.X, P.Y, Z + 80), Facing.IsNearlyZero() ? GetActorRotation() : Facing.Rotation()))
 	{
-		// Le chef contre le mur, les autres devant lui, de part et d'autre.
-		const FVector P = GetActorLocation() + (i == 0 ? FVector::ZeroVector : Facing.RotateAngleAxis(i % 2 ? 48.f : -48.f, FVector::UpVector) * 165.f);
-		const float Z = Moba::FloorZ(this, P);
-		if (AMobaMonster* M = GetWorld()->SpawnActor<AMobaMonster>(FVector(P.X, P.Y, Z + 80), Facing.IsNearlyZero() ? GetActorRotation() : Facing.Rotation()))
-		{
-			M->Setup(Type, this, FVector(P.X, P.Y, Z), Lv, i == 0);
-			Monsters.Add(M);
-		}
+		M->Setup(Type, this, FVector(P.X, P.Y, Z), Lv, i == 0);
+		Monsters.Add(M);
 	}
 }
 
@@ -379,7 +378,7 @@ void AMobaRelic::Tick(float Dt)
 		if (!H || H->bDead || FVector::Dist2D(H->GetActorLocation(), GetActorLocation()) > 125) { continue; }
 		if (Forme == 2) { H->AddShield(220 + 28 * H->Level, 30); H->bBossBuff = true; H->BossBuffT = FMath::Max(H->BossBuffT, 30.f); }
 		H->Heal(H->Stats.HP * Soin); H->Mana = FMath::Min(H->Stats.Mana, H->Mana + H->Stats.Mana * Soin * (Forme == 1 ? 1.6f : 1.f));
-		H->BuffMS = 0.3f; H->BuffMST = 2.5f;
+		H->Accelere(0.3f, 2.5f);
 		AMobaFx::Column(this, GetActorLocation(), 90, 420, FLinearColor(0.3f, 1, 0.5f), 0.8f);
 		AMobaFx::Ring(this, GetActorLocation(), 260, FLinearColor(0.3f, 1, 0.5f), 0.6f);
 		Moba::Sound(this, TEXT("S_Buff"), GetActorLocation(), 0.6f);
@@ -411,4 +410,19 @@ void AMobaScenery::AddBatch(UStaticMesh* InMesh, const TArray<FTransform>& Trans
 	C->RegisterComponent();
 	C->AddInstances(Transforms, false, true);
 	Batches.Add(C);
+}
+void AMobaScenery::BeginPlay() { Super::BeginPlay(); Separe(); }
+void AMobaScenery::Separe()
+{
+	const TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>> Tous = Batches; int32 Nb = 0;
+	for (UHierarchicalInstancedStaticMeshComponent* C : Tous)
+	{
+		if (!C || !C->GetStaticMesh() || C->GetRelativeScale3D().X < 0) { continue; } TArray<int32> Qui; TArray<FTransform> Ou; const FMatrix Tourne = FScaleMatrix(FVector(-1, 1, 1));
+		for (int32 i = 0; i < C->PerInstanceSMData.Num(); ++i) { const FMatrix M(C->PerInstanceSMData[i].Transform); if (M.Determinant() < 0) { Qui.Add(i); Ou.Add(FTransform(M * Tourne)); } }
+		if (!Qui.Num()) { continue; }
+		UHierarchicalInstancedStaticMeshComponent* N = NewObject<UHierarchicalInstancedStaticMeshComponent>(this, NAME_None, RF_Transient); N->SetMobility(C->Mobility); N->SetStaticMesh(C->GetStaticMesh()); for (int32 i = 0; i < C->GetNumMaterials(); ++i) { N->SetMaterial(i, C->GetMaterial(i)); }
+		N->SetCollisionEnabled(ECollisionEnabled::NoCollision); N->SetCanEverAffectNavigation(false); N->SetCastShadow(C->CastShadow); N->SetCullDistances(C->InstanceStartCullDistance, C->InstanceEndCullDistance);
+		N->SetupAttachment(RootComponent); N->SetRelativeScale3D(FVector(-1, 1, 1)); N->RegisterComponent(); N->AddInstances(Ou, false, false); C->RemoveInstances(Qui); Batches.Add(N); Nb += Qui.Num();
+	}
+	if (Nb) { UE_LOG(LogMoba, Display, TEXT("DECOR : %d exemplaires en miroir mis a part"), Nb); }
 }

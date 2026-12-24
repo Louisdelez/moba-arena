@@ -7,6 +7,7 @@
 #include "MobaFx.h"
 #include "MobaGameMode.h"
 #include "MobaHero.h"
+#include "MobaMarche.h"
 #include "MobaMiroir.h"
 #include "MobaParticules.h"
 #include "MobaPlayerController.h"
@@ -94,7 +95,7 @@ UStaticMeshComponent* AMobaSurvie::Decor(const TCHAR* Nom, const FVector& P, flo
 void AMobaSurvie::Bouche(const FVector& P, float Yaw, const FVector& E)
 {
 	UBoxComponent* B = NewObject<UBoxComponent>(this); B->SetupAttachment(RootComponent); B->InitBoxExtent(E); B->SetRelativeLocationAndRotation(P, FRotator(0, Yaw, 0)); B->SetCollisionProfileName(TEXT("BlockAll")); B->SetCollisionResponseToAllChannels(ECR_Ignore); B->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
-	B->SetCanEverAffectNavigation(true); B->bDynamicObstacle = true; B->SetAreaClassOverride(UNavArea_Null::StaticClass()); B->RegisterComponent();
+	B->SetCanEverAffectNavigation(true); B->bDynamicObstacle = true; B->SetAreaClassOverride(UNavArea_Null::StaticClass()); B->RegisterComponent(); FMobaSol::Ici().Oublie(P, E.Size2D());
 }
 void AMobaSurvie::MonteEtal(const FLieu& E)
 {
@@ -117,7 +118,7 @@ void AMobaSurvie::Peuple()
 	for (FLieu& E : Etals) { E.CD = Lacet(E.P); MonteEtal(E); }
 	for (const FLieu& E : Fontaines) { Decor(TEXT("SM_K_Source"), E.P, FMath::FRand() * 360); Bouche(E.P + FVector(0, 0, 60), 0, FVector(70, 70, 100)); }
 	for (const FLieu& E : Tremplins) { Decor(TEXT("SM_K_Ressort"), E.P, FMath::FRand() * 360); }
-	Assis = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Moba/Betes/AN_Cavalier.AN_Cavalier"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	Assis = UMobaBeteAnim::Cavalier();
 	UE_LOG(LogMoba, Display, TEXT("Survie : %d regions, %d coffres poses sur %d places, %d marchands, %d sources, %d tremplins"), Regions.Num(), Nb, Coffres.Num(), Etals.Num(), Fontaines.Num(), Tremplins.Num());
 }
 
@@ -134,7 +135,8 @@ void AMobaSurvie::Enleve(int32 i)
 FVector AMobaSurvie::Sol(const FVector2D& P, float Ecart) const
 {
 	FVector N; if (Moba::ProjectToNav(this, FVector(P.X, P.Y, 0), N, Ecart)) { return N; }
-	const int32 R = Region1(FVector(P.X, P.Y, 0)); if (R >= 0 && Moba::ProjectToNav(this, Regions[R].P, N, 1500)) { return N; } return FVector(P.X, P.Y, 0);
+	const FVector A(P.X, P.Y, 0); const int32 R = Region1(A); const FVector B = R >= 0 ? FVector(Regions[R].P.X, Regions[R].P.Y, 0) : FVector::ZeroVector;      // au large : on revient vers la terre, pas a pas
+	for (int32 k = 1; k <= 48; ++k) { if (Moba::ProjectToNav(this, k <= 24 ? FMath::Lerp(A, B, k / 24.f) : FMath::Lerp(B, FVector::ZeroVector, (k - 24) / 24.f), N, 900)) { return N; } } return A;
 }
 FVector AMobaSurvie::Hasard(const FVector2D& C, float R) const
 {
@@ -222,14 +224,14 @@ void AMobaSurvie::Rangs(FCombattant& C)
 {
 	AMobaHero* H = C.H.Get(); if (!H) { return; } static const int32 R[4] = { 1, 2, 4, 5 }; for (int32 i = 0; i < 3; ++i) { H->Rank[i] = C.Q[i] < 0 ? 0 : R[C.Q[i]]; } H->Rank[3] = FMath::Clamp(C.Q[3], 1, 3) + (H->HeroIdx == 13 || H->HeroIdx == 66 ? 1 : 0); if (C.Q[0] >= 0 && C.Q[1] >= 0 && C.Q[2] >= 0) { H->SkillPoints = 0; } H->RecomputeStats();
 }
-void AMobaSurvie::Choisi(AMobaHero* H, int32 S) { if (FMobaOrdre::Part(EOrdre::Choix, S)) { return; } if (FCombattant* C = Trouve(H)) { if (S < 3 && C->Q[S] < 0) { C->Q[S] = 0; } H->SkillPoints = 0; Rangs(*C); } }
+void AMobaSurvie::Choisi(AMobaHero* H, int32 S) { if (FMobaOrdre::Part(EOrdre::Choix, S)) { return; } if (FCombattant* C = Trouve(H); C && S >= 0 && H->SkillPoints > 0) { if (S < 3 && C->Q[S] < 0) { C->Q[S] = 0; } H->SkillPoints = 0; Rangs(*C); } }
 
 // ================================================================= Depart
 void AMobaSurvie::MontePorteur(FPorteur& P)
 {
 	FString Court; if (USkeletalMesh* SK = UMobaBeteAnim::Corps(TEXT("C_Porteciel"), Court))
 	{
-		USkeletalMeshComponent* C = NewObject<USkeletalMeshComponent>(this); C->SetupAttachment(RootComponent); C->SetCollisionEnabled(ECollisionEnabled::NoCollision); C->SetCanEverAffectNavigation(false); C->SetRenderCustomDepth(true); C->SetCustomDepthStencilValue(1); C->SetBoundsScale(1.6f); C->SetSkeletalMeshAsset(SK); C->SetAnimInstanceClass(UMobaBeteAnim::StaticClass()); C->RegisterComponent();
+		USkeletalMeshComponent* C = NewObject<USkeletalMeshComponent>(this); C->SetupAttachment(RootComponent); C->SetCollisionEnabled(ECollisionEnabled::NoCollision); C->SetCanEverAffectNavigation(false); Moba::Marque(C); C->SetBoundsScale(1.6f); C->SetSkeletalMeshAsset(SK); C->SetAnimInstanceClass(UMobaBeteAnim::StaticClass()); C->RegisterComponent();
 		if (UMobaBeteAnim* B = Cast<UMobaBeteAnim>(C->GetAnimInstance())) { B->Prepare(Court); } P.Corps = C; Betes.Add(C);
 	}
 }
@@ -255,7 +257,7 @@ void AMobaSurvie::Depart()
 		if (H->bPlayer && !H->bBot) { C.SautT = 0; continue; }
 		// Ou descendre : chacun son temperament, pas plus de six au meme endroit
 		const FPorteur& P = Porteurs[C.Porteur]; float Mieux = -1e9f;
-		for (int32 k = 0; k < 24; ++k)
+		for (int32 k = 0; k < 24 && Coffres.Num(); ++k)
 		{
 			const int32 Q = Rand(Coffres.Num()); if (!Coffres[Q].bLa || Coffres[Q].Region < 0) { continue; } const int32 Re = Coffres[Q].Region; FVector Pr = FMath::ClosestPointOnSegment(FVector(Coffres[Q].P.X, Coffres[Q].P.Y, P.A.Z), P.A, P.B); const float D = FVector::Dist2D(Pr, Coffres[Q].P); if (D > 9000 || Foule[Re] >= 6) { continue; }
 			const float Vie = Regions[Re].R / 1000.f, Note = (C.Humeur == 1 ? Vie * 0.6f : (C.Humeur == 2 ? -Vie * 0.5f : 0)) - Foule[Re] * (C.Humeur == 1 ? 0.2f : 0.7f) + Coffres[Q].Sorte * (C.Humeur == 0 ? 1.4f : 0.5f) - D / 9000 + FMath::FRand() * 2;
@@ -369,7 +371,8 @@ void AMobaSurvie::Vole(FCombattant& C, float Dt)
 	if (H->Vol == 1)
 	{
 		const FPorteur& P = Porteurs[C.Porteur]; const FRotator R = (P.B - P.A).Rotation(); H->SetActorLocationAndRotation(FMath::Lerp(P.A, P.B, T / P.Duree) + R.RotateVector(C.Siege) + FVector(0, 0, Demi + FMath::Sin(T * 0.7f + C.Porteur) * 35), R); M->Velocity = FVector::ZeroVector;
-		if ((H->bBot && C.SautT > 0 && T >= C.SautT) || T > P.Duree * 0.97f) { Saute(H); } return;
+		if ((H->bBot && C.SautT > 0 && T >= C.SautT) || T > P.Duree * 0.97f) { Saute(H); return; }
+		if (!H->bBot && T > P.Duree * 0.5f) { const FVector Av = (P.B - P.A).GetSafeNormal() * 1500, Ici = H->GetActorLocation(); FVector N; if (!Moba::ProjectToNav(this, Ici + Av, N, 1500) && !Moba::ProjectToNav(this, Ici + Av * 2, N, 1500)) { Saute(H); } } return;      // plus que la mer devant : on descend
 	}
 	if (H->Vol == 3)
 	{
@@ -382,7 +385,7 @@ void AMobaSurvie::Vole(FCombattant& C, float Dt)
 }
 void AMobaSurvie::Atterrit(FCombattant& C)
 {
-	AMobaHero* H = C.H.Get(); FVector N; const FVector P = H->Vol == 3 ? C.Vers : H->GetActorLocation(); if (!Moba::ProjectToNav(this, P, N, 700) && !Moba::ProjectToNav(this, P, N, 3500)) { N = Sol(FVector2D(C.Vers)); }
+	AMobaHero* H = C.H.Get(); FVector N; const FVector P = H->Vol == 3 ? C.Vers : H->GetActorLocation(); if (!Moba::ProjectToNav(this, P, N, 700) && !Moba::ProjectToNav(this, P, N, 3500)) { N = Sol(FVector2D(C.Vers)); } if (H == Jeu()->PlayerHero) { UE_LOG(LogMoba, Display, TEXT("ATTERRIT de %s vers %s : pose en %s"), *P.ToCompactString(), *C.Vers.ToCompactString(), *N.ToCompactString()); }
 	const bool bBond = H->Vol == 3; H->SetActorEnableCollision(true); H->SetActorLocation(N + FVector(0, 0, H->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 3)); H->GetCharacterMovement()->Velocity = FVector::ZeroVector; H->GetCharacterMovement()->SetComponentTickEnabled(true); H->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
 	H->Vol = 0; H->bHasGood = false; H->LastMoveDest = FVector(1e9f); H->OrderStop(); C.bVers = false; C.But = 0; C.FixeP = N; if (!bBond) { H->ProtegeT = 1.f; }
 	if (H->Montre()) { MobaFlux::Pas(this, N, 2.f); Moba::Sound(this, TEXT("S_Hit"), N, 0.4f); }
@@ -500,7 +503,7 @@ void AMobaSurvie::Selle(AMobaHero* H, bool bMonte, TMap<TObjectPtr<AMobaHero>, T
 		USkeletalMeshComponent* K = nullptr; if (TObjectPtr<USkeletalMeshComponent>* X = Montures.Find(H)) { K = *X; }
 		if (!K)
 		{
-			K = NewObject<USkeletalMeshComponent>(H); K->SetupAttachment(H->GetRootComponent()); K->SetRelativeLocation(FVector(0, 0, -H->GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight())); K->SetCollisionEnabled(ECollisionEnabled::NoCollision); K->SetCanEverAffectNavigation(false); K->SetRenderCustomDepth(true); K->SetCustomDepthStencilValue(1); K->SetBoundsScale(1.6f);
+			K = NewObject<USkeletalMeshComponent>(H); K->SetupAttachment(H->GetRootComponent()); K->SetRelativeLocation(FVector(0, 0, -H->GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight())); K->SetCollisionEnabled(ECollisionEnabled::NoCollision); K->SetCanEverAffectNavigation(false); Moba::Marque(K); K->SetBoundsScale(1.6f);
 			K->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered; K->SetSkeletalMeshAsset(SK); K->SetAnimInstanceClass(UMobaBeteAnim::StaticClass()); K->RegisterComponent(); Montures.Add(H, K);
 		}
 		K->SetVisibility(true); K->SetComponentTickEnabled(true); if (UMobaBeteAnim* B = Cast<UMobaBeteAnim>(K->GetAnimInstance())) { B->Prepare(Court); B->Geste(EGeste::Appel, 0.7f); }

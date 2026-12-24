@@ -1,6 +1,9 @@
 #include "MobaMiroir.h"
+#include "MobaHeroAnim.h"
 #include "MobaTerres.h"
+#include "MobaArene.h"
 #include "MobaEpreuve.h"
+#include "MobaNuee.h"
 #include "MobaMods.h"
 #include "MobaArena.h"
 #include "MobaBeteAnim.h"
@@ -13,6 +16,7 @@
 #include "MobaHero.h"
 #include "MobaParticules.h"
 #include "MobaPlayerController.h"
+#include "MobaPrevu.h"
 #include "MobaReglages.h"
 #include "MobaSurvie.h"
 #include "MobaTerresBetes.h"
@@ -29,6 +33,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Math/Float16.h"
+#include "Misc/App.h"
 
 namespace Moba
 {
@@ -44,7 +49,7 @@ double FMobaSuivi::Quand = 0;
 namespace
 {
 	/** Familles de donnees. Leur ordre est celui de la lecture : d'abord l'etat du jeu, puis les fiches, puis les mouvements. */
-	enum EGenre : uint8 { GHeure = 1, GJeu, GFiche, GAutel, GRelique, GPoint, GCampJ, GSurvie, GLieux, GCoffres, GCombattant, GAmis, GVif = 20, GProjectile = 30, GAire, GZone, GSol = 38, GMoi = 40, GMoiFiche, GMoiStats, GMoiSurvie };
+	enum EGenre : uint8 { GHeure = 1, GJeu, GFiche, GAutel, GRelique, GPoint, GCampJ, GSurvie, GLieux, GCoffres, GCombattant, GAmis, GNuee, GButin, GJoueurN, GFoule, GTirs, GVif = 20, GLice, GDuos, GLutteur, GProjectile = 30, GAire, GZone, GSol = 38, GMoi = 40, GMoiFiche, GMoiStats, GMoiSurvie, GMonLutteur, GMonDuel, GMarche };
 	constexpr uint32 Num24 = 0xFFFFFF;
 
 	uint16 Demi16(float X) { return FFloat16(X).Encoded; }
@@ -67,8 +72,8 @@ namespace
 // =====================================================================================
 //  Ecriture commune
 // =====================================================================================
-float MobaMiroir::Pas() { return Moba::Carte().Total > 0 ? 1.6f : 1.f; }
-void MobaMiroir::Lieu(FMobaPli& A, FVector& P) { if (Moba::Carte().Regle == EMobaRegle::Terres) { int32 X = FMath::RoundToInt32(P.X), Y = FMath::RoundToInt32(P.Y); float Z = P.Z; A.V(X); A.V(Y); A.Q16(Z, 1.f); if (A.bLit) { P = FVector(X, Y, Z); } return; } const float K = Pas(); float X = P.X, Y = P.Y, Z = P.Z; A.Q16(X, K); A.Q16(Y, K); A.Q16(Z, 1.f); if (A.bLit) { P = FVector(X, Y, Z); } }
+float MobaMiroir::Pas() { return Moba::Carte().Total > 0 && !Moba::Carte().bEpreuve() ? 0.8f : 0.5f; }
+void MobaMiroir::Lieu(FMobaPli& A, FVector& P) { if (Moba::Carte().Regle == EMobaRegle::Terres) { int32 X = FMath::RoundToInt32(P.X * 4), Y = FMath::RoundToInt32(P.Y * 4); float Z = P.Z; A.V(X); A.V(Y); A.Q16(Z, 1.f); if (A.bLit) { P = FVector(X * 0.25, Y * 0.25, Z); } return; } const float K = Pas(); float X = P.X, Y = P.Y, Z = P.Z; A.Q16(X, K); A.Q16(Y, K); A.Q16(Z, 1.f); if (A.bLit) { P = FVector(X, Y, Z); } }
 void MobaMiroir::Pose(FMobaPli& A, FVector& P, float& Y) { Lieu(A, P); Lacet(A, Y); }
 void MobaMiroir::Camp(FMobaPli& A, EMobaTeam& T) { A.V(T); if (A.bLit) { T = Moba::Camp(T); } }
 void MobaMiroir::Temps(FMobaPli& A, float& T) { uint8 B = T <= 0 ? 0 : (uint8)FMath::Clamp(FMath::CeilToInt(FMath::Sqrt(FMath::Min(T, 160.f) / 160.f) * 255.f - 0.001f), 1, 255); A.V(B); if (A.bLit) { T = FMath::Square(B / 255.f) * 160.f; } }
@@ -93,12 +98,12 @@ TArray<FName> MobaMiroir::Noms;
 uint16 MobaMiroir::Numero(FName N) { if (N.IsNone()) { return 0; } int32 i = Noms.Find(N); if (i == INDEX_NONE) { i = Noms.Add(N); } return (uint16)(i + 1); }
 FName MobaMiroir::Nom(uint16 N) { return N > 0 && Noms.IsValidIndex(N - 1) ? Noms[N - 1] : FName(NAME_None); }
 namespace { struct FMobaMouvement : public UCharacterMovementComponent { static void Met(UCharacterMovementComponent* M, const FVector& A) { M->*(&FMobaMouvement::Acceleration) = A; } }; }
-void MobaMiroir::Avance(UCharacterMovementComponent* M, const FVector& V) { if (M) { M->Velocity = V; FMobaMouvement::Met(M, V.GetSafeNormal2D() * M->MaxAcceleration); } }
+void MobaMiroir::Avance(UCharacterMovementComponent* M, const FVector& V) { if (M) { if (M->MovementMode == MOVE_Falling) { M->MovementMode = MOVE_Walking; } M->Velocity = V; FMobaMouvement::Met(M, V.GetSafeNormal2D() * M->MaxAcceleration); } }      // sans ca, l'animation le croit en chute et ses jambes se figent
 
 void FMobaSuivi::Vise(const FVector& P, float Y, double T)
 {
 	P1 = P; Y1 = Y; T1 = T; const double D = (T1 - T0) / 1000; const FVector E = P1 - P0; const bool bSaut = E.SizeSquared2D() > 620.0 * 620.0;
-	V = D > 0.002 && !bSaut ? E / D : FVector::ZeroVector;
+	const FVector N = D > 0.002 && !bSaut ? E / D : FVector::ZeroVector; V = V.SizeSquared2D() > 400 && FVector::DotProduct(V, N) > 0 ? FMath::Lerp(V, N, 0.45) : N;      // l'arrondi des positions ne doit pas faire trembler les jambes
 }
 FVector FMobaSuivi::Ici(float& Y) const
 {
@@ -212,17 +217,18 @@ void FMobaDit::Entend(AMobaGameMode* G, FMobaPli& A)
 	}
 }
 
-TFunction<void(EOrdre, const TArray<uint8>&)> FMobaOrdre::Envoie;
+TFunction<void(EOrdre, const TArray<uint8>&)> FMobaOrdre::Envoie; uint16 FMobaOrdre::No = 0;
 bool FMobaOrdre::Part(EOrdre K, int32 A, const FVector* P, const AMobaUnit* U, int32 B)
 {
 	if (!Moba::GMiroir) { return false; } if (!Envoie) { return true; }
 	FMobaPli W; W.V(K); W.Nb(A); uint8 F = (P ? 1 : 0) | (U && U->NumR ? 2 : 0) | (B ? 4 : 0); W.V(F); if (P) { FVector L = *P; MobaMiroir::Lieu(W, L); } if (F & 2) { uint32 N = U->NumR; W.Var(N); } if (B) { W.Nb(B); }
-	Envoie(K, W.O); return true;
+	if (K != EOrdre::Curseur && K != EOrdre::Reglages) { ++No; W.V(No); } Envoie(K, W.O); return true;
 }
 void FMobaOrdre::Joue(AMobaGameMode* G, AMobaHero* H, FMobaPli& W)
 {
 	EOrdre K = EOrdre::Nb; int32 A = 0, B = 0; uint8 F = 0; FVector P = FVector::ZeroVector; AMobaUnit* U = nullptr; W.V(K); W.Nb(A); W.V(F); if (F & 1) { MobaMiroir::Lieu(W, P); } if (F & 2) { uint32 N = 0; W.Var(N); for (AMobaUnit* X : G->Units) { if (IsValid(X) && X->NumR == N) { U = X; break; } } } if (F & 4) { W.Nb(B); }
-	if (!W.Bon() || !H || !G->IsPlaying() || P.ContainsNaN()) { return; } FString Why; const bool bAir = G->Survie && H->Vol > 0; FVector N;
+	uint16 Num = 0; const bool bNum = W.Reste() >= 2; if (bNum) { W.V(Num); } if (!W.Bon() || !H) { return; } if (bNum) { H->OrdreN = Num; H->OrdreAge = 0; }
+	if (!G->IsPlaying() || P.ContainsNaN()) { return; } FString Why; const bool bAir = G->Survie && H->Vol > 0; FVector N;
 	if (U && U->Team != H->Team && !FMobaRegie::Voit(G, H, U)) { U = nullptr; if (K == EOrdre::Attaque) { return; } }      // on ne vise pas ce qu'on ne voit pas
 	auto Refuse = [&]() { if (!Why.IsEmpty()) { FMobaDit::Refus(H, Why); } };
 	switch (K)
@@ -245,7 +251,7 @@ void FMobaOrdre::Joue(AMobaGameMode* G, AMobaHero* H, FMobaPli& W)
 	case EOrdre::Lanterne: H->PrendLanterne(P); return;
 	case EOrdre::Etal: if (G->Survie) { G->Survie->Achete(H, A); } return;
 	case EOrdre::Choix: if (G->Survie && A >= 0 && A < 4) { G->Survie->Choisi(H, A); } return;
-	case EOrdre::Curseur: H->Curseur = P; return;
+	case EOrdre::Curseur: H->Curseur = P; H->Regarde = FVector(A * 10.0, B * 10.0, 0); return;
 	case EOrdre::Reglages: H->bRiposte = (A & 1) != 0; return;
 	case EOrdre::Epreuve: if (G->Epreuve) { G->Epreuve->Fait(H, A, B); } return;
 	case EOrdre::Terres: if (G->Terres) { G->Terres->Fait(H, (uint8)(A & 255), A >> 8, B, F & 1 ? &P : nullptr); } return;
@@ -294,11 +300,11 @@ void AMobaUnit::PlieVif(FMobaPli& A)
 	const bool bNeuf = !bConnu; const float PvAvant = HP; const uint8 CoupsAvant = NbCoups, GestesAvant = NbGestes;
 	int32 Pv = FMath::CeilToInt(HP), Ma = FMath::CeilToInt(Mana), Bo = FMath::CeilToInt(Shield); A.Nb(Pv); A.Nb(Ma); A.Nb(Bo);
 	const bool bCorpsVu = !IsHero() || GetMesh()->IsVisible(); const AMobaBalise* Ba = Kind == EMobaKind::Ward ? static_cast<const AMobaBalise*>(this) : nullptr;
-	uint16 F = (bDead ? 1 : 0) | (bInvulnerable ? 2 : 0) | (bDashing ? 4 : 0) | (bMonte ? 8 : 0) | ((Vol & 3) << 4) | (bCorpsVu ? 64 : 0) | (bBossBuff ? 128 : 0) | (((int32)Crest & 3) << 8) | (Haut > 0.5f ? 1024 : 0) | (Ba && Ba->EteintT > 0 ? 2048 : 0) | (EngagedTarget.IsValid() ? 4096 : 0); A.V(F);
+	uint16 F = (bDead ? 1 : 0) | (bInvulnerable ? 2 : 0) | (bDashing ? 4 : 0) | (bMonte ? 8 : 0) | ((Vol & 3) << 4) | (bCorpsVu ? 64 : 0) | (bBossBuff ? 128 : 0) | (((int32)Crest & 3) << 8) | (Haut > 0.5f ? 1024 : 0) | (Ba && Ba->EteintT > 0 ? 2048 : 0) | (EngagedTarget.IsValid() ? 4096 : 0) | (NoirH > 0 ? 8192 : 0); A.V(F);
 	TArray<float*, TInlineAllocator<32>> L; Durees(L); uint32 M = 0; if (!A.bLit) { for (int32 i = 0; i < L.Num(); ++i) { if (*L[i] > 0) { M |= 1u << i; } } } A.Var(M); for (int32 i = 0; i < L.Num(); ++i) { if (M & (1u << i)) { MobaMiroir::Temps(A, *L[i]); } else if (A.bLit) { *L[i] = 0; } }
 	A.V(NbCoups); A.Q8(DurCoup, 1.6f); A.Q8(ArmeCoup, 1.f); A.V(QuelCoup); A.V(NbGestes); float Hh = Haut; if (F & 1024) { A.Q16(Hh, 0.5f); }
 	if (!A.bLit || !A.Bon()) { return; }
-	bConnu = true; HP = Pv; Mana = Ma; Shield = Bo; Haut = F & 1024 ? Hh : 0; bInvulnerable = (F & 2) != 0; bBossBuff = (F & 128) != 0; Crest = (EMobaBuff)FMath::Min(2, (F >> 8) & 3); Vol = (F >> 4) & 3;
+	bConnu = true; NoirH = F & 8192 ? 0.5f : 0.f; HP = Pv; Mana = Ma; Shield = Bo; Haut = F & 1024 ? Hh : 0; bInvulnerable = (F & 2) != 0; bBossBuff = (F & 128) != 0; Crest = (EMobaBuff)FMath::Min(2, (F >> 8) & 3); Vol = (F >> 4) & 3;
 	if (AMobaBalise* B2 = Cast<AMobaBalise>(this)) { B2->EteintT = F & 2048 ? 1.f : 0.f; }
 	if (!bNeuf && HP < PvAvant - 0.5f) { FlashT = 0.2f; }
 	const bool bElan = (F & 4) != 0; if (bElan && !bDashing && !bNeuf) { if (UMobaBeteAnim* B = Bete()) { B->Geste(EGeste::Bond, 0.55f, 0, 0.05f); } } bDashing = bElan;
@@ -312,12 +318,12 @@ void AMobaUnit::JoueCoup()
 {
 	AttackAnimT = AttackAnimDur = DurCoup; if (Moba::Miroir()) { WindupTotal = ArmeCoup; }
 	if (UMobaBeteAnim* B = Bete()) { B->Coup(DurCoup, ArmeCoup, QuelCoup); return; }
-	if (AttackAnimSeq && GetMesh()->GetSkeletalMeshAsset()) { if (UAnimInstance* AI = GetMesh()->GetAnimInstance()) { AI->PlaySlotAnimationAsDynamicMontage(AttackAnimSeq, TEXT("DefaultSlot"), 0.06f, 0.15f, FMath::Clamp(FMath::Max(0.1f, AttackAnimSeq->GetPlayLength()) / FMath::Max(0.25f, DurCoup), 0.8f, 3.5f)); } }
+	if (AttackAnimSeq && GetMesh()->GetSkeletalMeshAsset()) { if (UAnimInstance* AI = GetMesh()->GetAnimInstance()) { AI->PlaySlotAnimationAsDynamicMontage(AttackAnimSeq, UMobaHeroAnim::Emplacement(AI), 0.06f, 0.15f, FMath::Clamp(FMath::Max(0.1f, AttackAnimSeq->GetPlayLength()) / FMath::Max(0.25f, DurCoup), 0.8f, 3.5f)); } }
 }
 void AMobaHero::JoueGeste()
 {
 	if (UMobaBeteAnim* B = Bete()) { B->Coup(0.5f, 0.2f, -1); return; }
-	UAnimSequence* Sq = AttackAnimSeq ? AttackAnimSeq : CastAnim; if (Sq && GetMesh()->GetAnimInstance()) { GetMesh()->GetAnimInstance()->PlaySlotAnimationAsDynamicMontage(Sq, TEXT("DefaultSlot"), 0.05f, 0.2f, 1.7f); }
+	UAnimSequence* Sq = AttackAnimSeq ? AttackAnimSeq : CastAnim; if (Sq && GetMesh()->GetAnimInstance()) { GetMesh()->GetAnimInstance()->PlaySlotAnimationAsDynamicMontage(Sq, UMobaHeroAnim::Emplacement(GetMesh()->GetAnimInstance()), 0.05f, 0.2f, 1.7f); }
 }
 
 void AMobaUnit::TombeMiroir()
@@ -383,12 +389,12 @@ void AMobaProjectile::Plie(FMobaPli& A)
 {
 	uint16 N = A.bLit ? 0 : MobaMiroir::Numero(NomModele); A.V(N); FLinearColor C = Color; MobaMiroir::Couleur(A, C); float T = Size, Ech = GetActorScale3D().X; uint8 St = (uint8)Style; A.Q8(T, 6.f); ::Demi(A, Ech); A.V(St); A.Q16(Tourne, 1.f);
 	uint8 F = (bHoming ? 1 : 0) | (bAuto ? 2 : 0) | (IsHidden() ? 4 : 0); A.V(F); if (!A.bLit || !A.Bon()) { return; }
-	const FName M = MobaMiroir::Nom(N); bAuto = (F & 2) != 0; bHoming = (F & 1) != 0; Style = St; if (M != NomModele || !C.Equals(Color, 0.01f)) { SetupMesh(M.IsNone() ? FName(TEXT("SM_Bolt")) : M, C, 1.f); NomModele = M; } Size = T; SetActorScale3D(FVector(FMath::Clamp(Ech, 0.05f, 12.f))); if (IsHidden() != ((F & 4) != 0)) { SetActorHiddenInGame((F & 4) != 0); }
+	const FName M = MobaMiroir::Nom(N); bAuto = (F & 2) != 0; bHoming = (F & 1) != 0; Style = St; if (M != NomModele || !C.Equals(Color, 0.01f)) { SetupMesh(M.IsNone() ? FName(TEXT("SM_Bolt")) : M, C, 1.f); NomModele = M; } Size = T; Ech = FMath::Clamp(Ech, 0.05f, 12.f); SetActorScale3D(!bAuto && NomModele == FName(TEXT("SM_Bolt")) ? FVector(Ech, Ech * 0.494f, Ech * 0.494f) : FVector(Ech)); if (IsHidden() != ((F & 4) != 0)) { SetActorHiddenInGame((F & 4) != 0); }
 }
 void AMobaArea::Plie(FMobaPli& A)
 {
-	FLinearColor C = Ability.Color; float R = Ability.Radius, D = Ability.Delay, Ag = FMath::FloorToFloat(Age * 2) * 0.5f; uint8 St = (uint8)Ability.Style; MobaMiroir::Couleur(A, C); Demi(A, R); Demi(A, D); A.V(St); A.Q8(Ag, 10.f);
-	if (!A.bLit || !A.Bon() || Mat) { return; } FMobaAbility Ab; Ab.Color = C; Ab.Radius = R; Ab.Delay = D; Ab.Style = St; Init(nullptr, Ab, FMobaHit()); Age = Ag;
+	FLinearColor C = Ability.Color; float R = Ability.Radius, D = Ability.Delay, Ag = FMath::FloorToFloat(Age * 2) * 0.5f; uint8 St = (uint8)Ability.Style; EMobaTeam Te = Team; MobaMiroir::Camp(A, Te); MobaMiroir::Couleur(A, C); Demi(A, R); Demi(A, D); A.V(St); A.Q8(Ag, 10.f);
+	if (!A.bLit || !A.Bon() || Mat) { return; } FMobaAbility Ab; Ab.Color = C; Ab.Radius = R; Ab.Delay = D; Ab.Style = St; Init(nullptr, Ab, FMobaHit()); Age = Ag; Team = Te; AvT = Te == EMobaTeam::Blue ? 0.f : FMath::Min(FMobaPrevu::Avance, 0.12f);
 }
 void AMobaZone::Plie(FMobaPli& A)
 {
@@ -418,19 +424,19 @@ void AMobaGameMode::PlieJeu(FMobaPli& A)
 /** Chez un joueur : le brouillard s'ouvre autour de son equipe. Ce qui est cache ne lui a meme pas ete envoye. */
 void AMobaGameMode::VisionMiroir()
 {
-	if (Terres) { Terres->Vision(); return; }
+	if (Terres) { Terres->Vision(); return; } if (Epreuve) { Epreuve->Vision(); return; }
 	if (Survie) { for (AMobaUnit* U : Units) { if (IsValid(U)) { U->BrushId = U->bDead || U->Vol > 0 ? -1 : Vision->HerbeEn(U->GetActorLocation()); } } }
 	else { for (AMobaUnit* U : Units) { if (!IsValid(U)) { continue; } U->BrushId = -1; if (!U->IsStructure()) { for (const AMobaBrush* B : Brushes) { if (B->Contains(U->GetActorLocation())) { U->BrushId = B->Id; break; } } } } }
-	Vision->Efface(); const float Noir = NoirT[0] > 0 ? 0.2f : 1.f;
+	Vision->Efface(); const float Noir = NoirT[0] > 0 ? 0.2f : 1.f; static TArray<UMobaVision::FRegardU> Yeux; Yeux.Reset();
 	for (const AMobaUnit* V : Units)
 	{
 		if (!IsValid(V) || V->bDead || V->Team != EMobaTeam::Blue || (V->Kind == EMobaKind::Ward && static_cast<const AMobaBalise*>(V)->EteintT > 0)) { continue; }
-		Vision->Eclaire(0, V->GetActorLocation(), V->IsHero() ? (V->Vol > 0 ? 2400.f : 1250.f) * (NoirT[0] > 0 ? 0.36f : 1.f) : (V->IsStructure() ? 1150.f : (V->Kind == EMobaKind::Ward ? 900.f : (V->Kind == EMobaKind::Pet ? 700.f : 1000.f))) * Noir, V->BrushId);
+		Yeux.Add({ 0, V->GetActorLocation(), V->IsHero() ? (V->Vol > 0 ? 2400.f : 1250.f) * (NoirT[0] > 0 || V->NoirH > 0 ? 0.36f : 1.f) : (V->IsStructure() ? 1150.f : (V->Kind == EMobaKind::Ward ? 900.f : (V->Kind == EMobaKind::Pet ? 700.f : 1000.f))) * Noir, V->BrushId, V->GetUniqueID() });
 	}
+	Vision->EclaireTout(Yeux);
 	for (const FRegard& R : Regards) { int32 Bu = -1; if (Survie) { Bu = Vision->HerbeEn(R.At); } else { for (const AMobaBrush* B : Brushes) { if (B->Contains(R.At)) { Bu = B->Id; break; } } } Vision->Eclaire(0, R.At, R.R, Bu); }
 	if (!Survie) { Vision->Eclaire(0, Sources[0], 1100.f, -1); }
-	for (AMobaUnit* U : Units) { if (!IsValid(U)) { continue; } U->bVisibleToEnemy = U->Team == EMobaTeam::Blue || U->Montre(); if (U->Team != EMobaTeam::Blue && !U->IsStructure() && U->Montre() && !U->bDead && U->Vol == 0) { Vision->Halo(U->GetActorLocation(), U->Radius() + 90.f); } }
-	Vision->Termine();
+	Vision->Puis([this] { for (AMobaUnit* U : Units) { if (!IsValid(U)) { continue; } U->bVisibleToEnemy = U->Team == EMobaTeam::Blue || U->Montre(); if (U->Team != EMobaTeam::Blue && !U->IsStructure() && U->Montre() && !U->bDead && U->Vol == 0) { Vision->Halo(U->GetActorLocation(), U->Radius() + 90.f); } } });
 }
 
 // =====================================================================================
@@ -441,7 +447,7 @@ TSharedPtr<TArray<uint8>> FMobaRegie::Range(uint32 Id, FMobaPli& A)
 	FAvant& V = Avant.FindOrAdd(Id); V.Tour = Tour; if (!V.O.IsValid() || *V.O != A.O) { V.O = MakeShared<TArray<uint8>>(MoveTemp(A.O)); } return V.O;
 }
 
-void FMobaRegie::Photo(AMobaGameMode* G)
+void FMobaRegie::Photo(AMobaGameMode* G, int32 Cadence)
 {
 	++Tour; Vues.Reset(); UWorld* W = G->GetWorld();
 	auto Met = [this](uint8 Genre, uint32 N, FMobaPli& A) -> FVue& { FVue& V = Vues.AddDefaulted_GetRef(); V.Id = ((uint32)Genre << 24) | (N & Num24); V.Genre = Genre; V.O = Range(V.Id, A); return V; };
@@ -450,7 +456,10 @@ void FMobaRegie::Photo(AMobaGameMode* G)
 	static TWeakObjectPtr<AMobaGameMode> Ou; static TMap<const AMobaUnit*, int32> Rangs; if (Ou.Get() != G) { Ou = G; Rangs.Reset(); int32 n = 0; for (AMobaStructure* S : Batis(G)) { Rangs.Add(S, n++); } }
 	for (AMobaUnit* U : G->Units)
 	{
-		if (!IsValid(U) || !U->NumR) { continue; } FMobaPli A; uint8 K = (uint8)U->Kind; A.V(K); EMobaTeam T = U->Team; MobaMiroir::Camp(A, T); uint8 Ty = 0, Ma = 255, Pl = 0; int32 La = 0;
+		if (!IsValid(U) || !U->NumR || U->IsA<AMobaBete>()) { continue; }
+		// La fiche d'un sbire ou d'une tour ne change presque jamais : on la relit une photo sur quatre
+		const uint32 IdF = ((uint32)GFiche << 24) | (U->NumR & Num24); if (FAvant* Av = U->IsHero() ? nullptr : Avant.Find(IdF); Av && Av->O.IsValid() && (Tour + U->NumR) % 4) { Av->Tour = Tour; FVue& V = Vues.AddDefaulted_GetRef(); V.Id = IdF; V.Genre = GFiche; V.O = Av->O; V.U = U; V.bTous = U->IsStructure(); continue; }
+		FMobaPli A; uint8 K = (uint8)U->Kind; A.V(K); EMobaTeam T = U->Team; MobaMiroir::Camp(A, T); uint8 Ty = 0, Ma = 255, Pl = 0; int32 La = 0;
 		if (const AMobaHero* H = Cast<AMobaHero>(U)) { Pl = (uint8)G->Heroes.Find(const_cast<AMobaHero*>(H)); if (G->Terres) { La = H->HeroIdx; Ma = H->bAbsent ? 1 : 0; } }
 		else if (const AMobaMinion* M = Cast<AMobaMinion>(U)) { Ty = (uint8)M->Type; La = M->Lane; Pl = M->bPromu; }
 		else if (const AMobaMonster* Mo = Cast<AMobaMonster>(U)) { Ty = (uint8)Mo->Type; Pl = Mo->bCampLeader; if (G->Terres) { La = Mo->Level; } }
@@ -468,14 +477,21 @@ void FMobaRegie::Photo(AMobaGameMode* G)
 		{ FMobaPli A; S->PlieToile(A); Met(GSurvie, 0, A).bTous = true; } { FMobaPli A; S->PlieLieux(A); Met(GLieux, 0, A).bTous = true; } { FMobaPli A; S->PlieCoffres(A); Met(GCoffres, 0, A).bTous = true; }
 		for (int32 i = 0; i < S->Tous.Num(); ++i) { FMobaPli A; S->PlieCombattant(A, i); Met(GCombattant, i, A).bTous = true; }
 	}
+	if (AMobaNuee* Nu = G->Nuee())
+	{
+		{ FMobaPli A; Nu->PlieEtat(A); Met(GNuee, 0, A).bTous = true; } for (int32 i = 0; i < Nu->Tous.Num(); ++i) { FMobaPli A; Nu->PlieJoueur(A, i); Met(GJoueurN, i, A).bTous = true; } for (int32 i = 0; i < AMobaNuee::NbButins; ++i) { FMobaPli A; Nu->PlieButin(A, i); Met(GButin, i, A).bTous = true; } for (int32 i = 0; i < AMobaNuee::NbTirs; ++i) { FMobaPli A; Nu->PlieTirs(A, i); Met(GTirs, i, A).bTous = true; }
+		static TArray<uint8> Blocs[AMobaNuee::NbBlocs]; for (int32 i = 0; i < AMobaNuee::NbBlocs; ++i) { if ((Tour + i) % (3 * Cadence) == 0 || !Blocs[i].Num()) { FMobaPli A; Nu->PlieFoule(A, i); Blocs[i] = MoveTemp(A.O); } FMobaPli A; A.O = Blocs[i]; Met(GFoule, i, A).bTous = true; }
+	}
+	if (AMobaArene* Ar = G->Arene()) { { FMobaPli A; Ar->PlieEtat(A); Met(GLice, 0, A).bTous = true; } { FMobaPli A; Ar->PlieDuos(A); Met(GDuos, 0, A).bTous = true; } for (int32 i = 0; i < Ar->Tous.Num(); ++i) { FMobaPli A; Ar->PlieLutteur(A, i); Met(GLutteur, i, A).bTous = true; } }
 	if (G->Terres)      // les amis au loin : ou ils en sont, trois fois par seconde
 	{
-		if (Tour % 10 == 1 || !Amis.Num()) { FMobaPli A; int32 N = 0; for (const AMobaHero* H : G->Heroes) { N += H && !H->bAbsent; } A.Nb(N); for (int32 i = 0; i < G->Heroes.Num(); ++i) { const AMobaHero* H = G->Heroes[i]; if (!H || H->bAbsent) { continue; } uint8 I = (uint8)i; int32 X = FMath::RoundToInt(H->GetActorLocation().X / 100), Y = FMath::RoundToInt(H->GetActorLocation().Y / 100); float V = H->HP / FMath::Max(1.f, H->Stats.HP); A.V(I); A.Nb(X); A.Nb(Y); A.Q8(V, 1); } Amis = MoveTemp(A.O); }
+		if (Tour % (10 * Cadence) == 1 || !Amis.Num()) { FMobaPli A; int32 N = 0; for (const AMobaHero* H : G->Heroes) { N += H && !H->bAbsent; } A.Nb(N); for (int32 i = 0; i < G->Heroes.Num(); ++i) { const AMobaHero* H = G->Heroes[i]; if (!H || H->bAbsent) { continue; } uint8 I = (uint8)i; int32 X = FMath::RoundToInt(H->GetActorLocation().X / 100), Y = FMath::RoundToInt(H->GetActorLocation().Y / 100); float V = H->HP / FMath::Max(1.f, H->Stats.HP); A.V(I); A.Nb(X); A.Nb(Y); A.Q8(V, 1); } Amis = MoveTemp(A.O); }
 		FMobaPli A; A.O = Amis; Met(GAmis, 0, A).bTous = true;
 	}
 	for (AMobaUnit* U : G->Units)
 	{
-		if (!IsValid(U) || !U->NumR) { continue; } if (G->Terres && U->IsHero() && static_cast<const AMobaHero*>(U)->bAbsent) { continue; } FMobaPli A; FVector P = U->GetActorLocation(); float Y = U->GetActorRotation().Yaw; MobaMiroir::Pose(A, P, Y); U->PlieVif(A); FVue& V = Met(GVif, U->NumR, A); V.U = U; V.bTous = U->IsStructure();
+		if (!IsValid(U) || !U->NumR || U->IsA<AMobaBete>()) { continue; } if ((G->Terres || G->Epreuve) && U->IsHero() && static_cast<const AMobaHero*>(U)->bAbsent) { continue; } FMobaPli A; FVector P = U->GetActorLocation(); float Y = U->GetActorRotation().Yaw; MobaMiroir::Pose(A, P, Y); U->PlieVif(A); FVue& V = Met(GVif, U->NumR, A); V.U = U; V.P = P; V.bTous = U->IsStructure();
+		if (!V.bTous) { FAvant& Av = Avant.FindChecked(V.Id); if (!Av.Lent.IsValid() || (Tour + U->NumR) % (6 * Cadence) == 0) { Av.Lent = V.O; } V.Lent = Av.Lent; }
 	}
 	static uint32 Compte = 0;
 	for (TActorIterator<AMobaProjectile> It(W); It; ++It)
@@ -497,6 +513,11 @@ void FMobaRegie::Photo(AMobaGameMode* G)
 bool FMobaRegie::VoitLieu(const AMobaGameMode* G, const AMobaHero* H, const FVector& P)
 {
 	if (G->Terres) { return FVector::DistSquared2D(H->GetActorLocation(), P) < 3000.0 * 3000.0; }
+	if (G->Epreuve)
+	{
+		if (G->Nuee()) { return FVector::DistSquared2D(H->GetActorLocation(), P) < 2900.0 * 2900.0; } const AMobaEpreuve* E = G->Epreuve; const FVector Ici = H->GetActorLocation(); const int32 Z = E->M->G->ZoneDe(FVector2D(Ici)); if (Z != E->M->G->ZoneDe(FVector2D(P))) { return false; } if (E->Comptoir(H)) { return true; }
+		for (const AMobaHero* X : G->Heroes) { if (X && X->Team == H->Team && !X->bDead && FVector::DistSquared2D(X->GetActorLocation(), P) < FMath::Square(E->Regard(X) + 150.0) && E->M->Vue(X->GetActorLocation(), P)) { return true; } } return G->RegardVoit(H->Team, P);
+	}
 	if (G->Survie) { const float R = H->Vol == 1 || H->Vol == 2 ? 5200.f : 2700.f; return FVector::DistSquared2D(H->GetActorLocation(), P) < R * R; }
 	return (int32)H->Team < 2 && G->Vision && G->Vision->Voit((int32)H->Team, P, true);
 }
@@ -505,57 +526,69 @@ bool FMobaRegie::Voit(const AMobaGameMode* G, const AMobaHero* H, const AMobaUni
 	// Monde partage : tout ce qui est pres part, et chacun fait sa propre ombre, avec ses lampes
 	if (G->Terres) { if (U == H) { return true; } const double D = FVector::DistSquared2D(H->GetActorLocation(), U->GetActorLocation()); return D < (U->IsHero() ? 3900.0 * 3900.0 : 3000.0 * 3000.0) && (U->Team == H->Team || !U->IsStealthed() || U->RevealT > 0 || U->VuT > 0); }
 	if (U->Team == H->Team || U->IsStructure()) { return true; }
+	if (G->Epreuve)      // la Nuee montre tout ; dans la Lice, seulement son arene, et ce qu'un des deux voit
+	{
+		const AMobaEpreuve* E = G->Epreuve; if (G->Nuee()) { return !U->IsStealthed() || U->RevealT > 0; } if (E->M->G->ZoneDe(FVector2D(H->GetActorLocation())) != E->M->G->ZoneDe(FVector2D(U->GetActorLocation()))) { return false; } if (E->Comptoir(H)) { return true; }
+		for (const AMobaHero* X : G->Heroes) { if (!X || X->Team != H->Team) { continue; } if (!X->bDead && E->Voit(X, U)) { return true; } for (const TWeakObjectPtr<AMobaPet>& Q : X->Compagnons) { if (Q.IsValid() && !Q->bDead && E->Voit(Q.Get(), U)) { return true; } } for (const TWeakObjectPtr<AMobaBalise>& Q : X->Balises) { if (Q.IsValid() && !Q->bDead && Q->EteintT <= 0 && E->Voit(Q.Get(), U)) { return true; } } }
+		return G->RegardVoit(H->Team, U->GetActorLocation()) && (!U->IsStealthed() || U->RevealT > 0 || U->VuT > 0);
+	}
 	if (!G->Survie) { return (int32)H->Team < 2 && (U->VuPar & (1 << (int32)H->Team)); }
 	const double D = FVector::DistSquared2D(H->GetActorLocation(), U->GetActorLocation()); const bool bAir = H->Vol == 1 || H->Vol == 2; if (bAir) { return D < 5200.0 * 5200.0; } if (U->Vol == 1 || U->Vol == 2) { return D < 3000.0 * 3000.0; }
 	const bool bRev = U->RevealT > 0 || U->VuT > 0; if (U->IsStealthed() && !bRev) { return false; } if (U->VuT > 0.31f && D < 1600.0 * 1600.0) { return true; }
 	const FVector P = U->GetActorLocation(); auto Oeil = [&](const FVector& De, double R, int32 Bu) { return FVector::DistSquared2D(De, P) < R * R && (bRev || U->BrushId < 0 || U->BrushId == Bu) && G->Vision->Ligne(De, P); };
-	if (Oeil(H->GetActorLocation(), 1250, H->BrushId)) { return true; }
+	if (Oeil(H->GetActorLocation(), H->NoirH > 0 ? 450 : 1250, H->BrushId)) { return true; }
 	for (const TWeakObjectPtr<AMobaPet>& Q : H->Compagnons) { if (Q.IsValid() && !Q->bDead && Oeil(Q->GetActorLocation(), 700, Q->BrushId)) { return true; } }
 	for (const TWeakObjectPtr<AMobaBalise>& Q : H->Balises) { if (Q.IsValid() && !Q->bDead && Q->EteintT <= 0 && Oeil(Q->GetActorLocation(), 900, Q->BrushId)) { return true; } }
 	return G->RegardVoit(H->Team, P);
 }
 void FMobaRegie::Pour(AMobaGameMode* G, AMobaHero* H, TArray<FMobaEntite>& Out)
 {
-	Out.Reset(Vues.Num() + 4); const AMobaUnit* Dernier = nullptr; bool bDernier = false;
+	// Chacun recoit vite ce qui est pres de lui ou de l'endroit qu'il regarde ; le reste, qu'il ne voit que sur la petite carte, cinq fois par seconde. En vol au-dessus de l'ile, la vue porte plus loin
+	Out.Reset(Vues.Num() + 4); static uint32 Cle = 0; ++Cle; const FVector Ici = H->GetActorLocation(), La = H->Regarde.IsZero() ? Ici : H->Regarde; const double Pres = FMath::Square(G->Survie && H->Vol > 0 ? 4500.0 : 2700.0);
 	for (const FVue& V : Vues)
 	{
 		if (!V.bTous)
 		{
-			if (V.U) { if (V.U != Dernier) { Dernier = V.U; bDernier = Voit(G, H, V.U); } if (!bDernier) { continue; } }
+			if (V.U) { if (V.U->VuCle != Cle) { V.U->VuCle = Cle; V.U->bVuCle = Voit(G, H, V.U); } if (!V.U->bVuCle) { continue; } }
 			else if (V.Team != H->Team && (V.bCache || !VoitLieu(G, H, V.P))) { continue; } else if (G->Terres && !VoitLieu(G, H, V.P)) { continue; }
 		}
-		Out.Add({ V.Id, V.O });
+		Out.Add({ V.Id, V.Lent.IsValid() && V.U != H && FVector::DistSquared2D(V.P, Ici) > Pres && FVector::DistSquared2D(V.P, La) > Pres ? V.Lent : V.O });
 	}
 	auto Prive = [&](uint8 Genre, TFunctionRef<void(FMobaPli&)> F) { FMobaPli A; F(A); Out.Add({ (uint32)Genre << 24, MakeShared<TArray<uint8>>(MoveTemp(A.O)) }); };
 	if (G->Survie) { Prive(GSol, [&](FMobaPli& A) { G->Survie->PlieSol(A, H); }); }
 	Prive(GMoi, [&](FMobaPli& A) { H->PlieMoi(A, 0); }); Prive(GMoiFiche, [&](FMobaPli& A) { H->PlieMoi(A, 1); }); Prive(GMoiStats, [&](FMobaPli& A) { H->PlieMoi(A, 2); });
 	if (G->Survie) { Prive(GMoiSurvie, [&](FMobaPli& A) { G->Survie->PlieMoi(A, H); }); }
+	if (AMobaArene* Ar = G->Arene()) { Prive(GMonLutteur, [&](FMobaPli& A) { Ar->PlieMoi(A, H); }); Prive(GMonDuel, [&](FMobaPli& A) { Ar->PlieDuel(A, H); }); }
+	Prive(GMarche, [&](FMobaPli& A) { H->PliePas(A); });
 }
 
 // =====================================================================================
 //  Joueur : le miroir
 // =====================================================================================
-void FMobaReflet::Vide() { Suite.Reset(); Evts.Reset(); Connus.Reset(); Base = 1e18; Montre = 0; Gigue = 12; RetardMs = 60; bVise = false; Recues = 0; bPremiere = false; FMobaSuivi::Quand = 0; }
+void FMobaReflet::Vide() { Suite.Reset(); Evts.Reset(); Connus.Reset(); Base = 1e18; Montre = Neuve = 0; Gigue = 12; Ecart = 33; RetardMs = 50; bVise = false; Recues = 0; bPremiere = false; FMobaSuivi::Quand = 0; FMobaPrevu::Vide(); }
 AMobaUnit* FMobaReflet::Unite(uint32 N) const { const FConnu* C = Connus.Find(((uint32)GFiche << 24) | N); return C ? Cast<AMobaUnit>(C->Qui.Get()) : nullptr; }
 
 void FMobaReflet::Recoit(const TSharedPtr<FMobaImage>& I)
 {
 	if (!I.IsValid()) { return; } ++Recues;
-	const double D = FPlatformTime::Seconds() * 1000 - I->T; if (D < Base || Base > 1e17) { Base = D; } else { Base += (D - Base) * 0.004; }
-	Gigue = FMath::Max(Gigue * 0.985f, (float)FMath::Min(260.0, D - Base));
+	if (Base > 1e17) { T32 = I->T; T64 = I->T; } else if ((int32)(I->T - T32) > 0) { T64 += I->T - T32; T32 = I->T; }
+	const double T = EnMs(I->T), D = FApp::GetCurrentTime() * 1000 - T; const float Ec = Neuve > 0 ? (float)FMath::Clamp(T - Neuve, 0.0, 300.0) : 33.f; Neuve = FMath::Max(Neuve, T);
+	if (D < Base || Base > 1e17) { Base = D; } else { Base += (D - Base) * 0.00012 * Ec; }
+	const float Oubli = FMath::Pow(0.6f, Ec / 1000); Gigue = FMath::Max(Gigue * Oubli, (float)FMath::Min(260.0, D - Base)); Ecart = FMath::Max(Ecart * Oubli, Ec);
+	for (int32 i = I->E.Num() - 1; i >= 0 && (I->E[i].Id >> 24) == GMarche; --i) { if (I->E[i].O.IsValid()) { FMobaPli A(*I->E[i].O); FMobaPasDit Di; Di.Plie(A); if (A.Bon()) { Di.T = T; FMobaPrevu::Recoit(Di); } } }      // la marche de son champion se lit tout de suite, sans attendre son heure
 	for (const FMobaEvt& E : I->Evt) { Evts.Add(E); }
-	int32 k = Suite.Num(); while (k > 0 && Suite[k - 1]->T > I->T) { --k; } Suite.Insert(I, k); if (k == 0) { bVise = false; } while (Suite.Num() > 90) { Suite.RemoveAt(0); }
+	int32 k = Suite.Num(); while (k > 0 && (int32)(Suite[k - 1]->T - I->T) > 0) { --k; } Suite.Insert(I, k); if (k == 0) { bVise = false; } while (Suite.Num() > 90) { Suite.RemoveAt(0); }
 }
 
 void FMobaReflet::Tick(AMobaGameMode* G, float Dt)
 {
 	if (!G || Base > 1e17) { return; }
-	const float Voulu = FMath::Clamp(40.f + Gigue * 1.25f, 48.f, 240.f); RetardMs = FMath::FInterpTo(RetardMs, Voulu, Dt, Voulu > RetardMs ? 4.f : 0.5f);
-	const double Q = FPlatformTime::Seconds() * 1000 - Base - RetardMs; Montre = FMath::Abs(Q - Montre) > 1500 ? Q : FMath::Max(Montre, Q); FMobaSuivi::Quand = Montre;
-	int32 n = 0; while (n < Suite.Num() && Suite[n]->T <= Montre) { ++n; }
+	const float Voulu = FMath::Clamp(Ecart + Gigue * 1.2f + 1.5f, 15.f, 240.f); RetardMs = FMath::FInterpTo(RetardMs, Voulu, Dt, Voulu > RetardMs ? 4.f : 0.5f);
+	const double Q = FApp::GetCurrentTime() * 1000 - Base - RetardMs; Montre = FMath::Abs(Q - Montre) > 1500 ? Q : FMath::Max(Montre, Q); FMobaSuivi::Quand = Montre;
+	int32 n = 0; while (n < Suite.Num() && EnMs(Suite[n]->T) <= Montre) { ++n; }
 	if (n) { const TSharedPtr<FMobaImage> I = Suite[n - 1]; Suite.RemoveAt(0, n); Applique(G, *I); bVise = false; bPremiere = true; }
 	if (!bVise && Suite.Num() && bPremiere) { Vise(*Suite[0]); bVise = true; }
-	if (Evts.Num()) { TArray<FMobaEvt> L; for (int32 i = 0; i < Evts.Num(); ) { if (Evts[i].T <= Montre) { L.Add(Evts[i]); Evts.RemoveAt(i); } else { ++i; } } for (const FMobaEvt& E : L) { if (E.O.IsValid() && Montre - E.T < 1500) { FMobaPli A(*E.O); FMobaCapte::Joue(G, A); } } }
+	if (Evts.Num()) { TArray<FMobaEvt> L; for (int32 i = 0; i < Evts.Num(); ) { if (EnMs(Evts[i].T) <= Montre) { L.Add(Evts[i]); Evts.RemoveAt(i); } else { ++i; } } for (const FMobaEvt& E : L) { if (E.O.IsValid() && Montre - EnMs(E.T) < 1500) { FMobaPli A(*E.O); FMobaCapte::Joue(G, A); } } }
 }
 
 void FMobaReflet::Vise(const FMobaImage& I)
@@ -566,7 +599,7 @@ void FMobaReflet::Vise(const FMobaImage& I)
 		FMobaSuivi* S = nullptr;
 		if (Ge == GVif) { if (AMobaUnit* U = Unite(E.Id & Num24)) { S = &U->Suivi; } }
 		else if (FConnu* C = Connus.Find(E.Id)) { if (AMobaProjectile* P = Cast<AMobaProjectile>(C->Qui.Get())) { S = &P->Suivi; } else if (AMobaZone* Z = Cast<AMobaZone>(C->Qui.Get())) { S = &Z->Suivi; } }
-		if (!S || !S->bLa) { continue; } FMobaPli A(*E.O); FVector P; float Y = 0; MobaMiroir::Pose(A, P, Y); if (A.Bon()) { S->Vise(P, Y, I.T); }
+		if (!S || !S->bLa) { continue; } FMobaPli A(*E.O); FVector P; float Y = 0; MobaMiroir::Pose(A, P, Y); if (A.Bon()) { S->Vise(P, Y, EnMs(I.T)); }
 	}
 }
 
@@ -576,7 +609,7 @@ void FMobaReflet::Applique(AMobaGameMode* G, const FMobaImage& I)
 	for (const FMobaEntite& E : I.E)
 	{
 		if (!E.O.IsValid()) { continue; } FConnu& C = Connus.FindOrAdd(E.Id); const bool bMeme = !C.bAbsent && !C.bEncore && C.O.IsValid() && (C.O == E.O || *C.O == *E.O);
-		C.Tour = Tour; C.bAbsent = C.bEncore = false; Lis(G, E.Id, C, E, I.T, bMeme); if (FConnu* D = Connus.Find(E.Id)) { D->O = E.O; }
+		C.Tour = Tour; C.bAbsent = C.bEncore = false; Lis(G, E.Id, C, E, EnMs(I.T), bMeme); if (FConnu* D = Connus.Find(E.Id)) { D->O = E.O; }
 	}
 	for (auto It = Connus.CreateIterator(); It; ++It)
 	{
@@ -608,6 +641,16 @@ void FMobaReflet::Lis(AMobaGameMode* G, uint32 Id, FConnu& C, const FMobaEntite&
 	case GCombattant: if (!bMeme && G->Survie) { G->Survie->PlieCombattant(A, Moba::Place(N)); } return;
 	case GSol: if (!bMeme && G->Survie) { G->Survie->PlieSol(A, G->PlayerHero); } return;
 	case GMoiSurvie: if (!bMeme && G->Survie) { G->Survie->PlieMoi(A, G->PlayerHero); } return;
+	case GNuee: if (!bMeme && G->Nuee()) { G->Nuee()->PlieEtat(A); } return;
+	case GJoueurN: if (!bMeme && G->Nuee()) { G->Nuee()->PlieJoueur(A, Moba::Place(N)); } return;
+	case GButin: if (!bMeme && G->Nuee()) { G->Nuee()->PlieButin(A, N); } return;
+	case GTirs: if (!bMeme && G->Nuee() && N < AMobaNuee::NbTirs) { G->Nuee()->PlieTirs(A, N); } return;
+	case GFoule: if (!bMeme && G->Nuee() && N < AMobaNuee::NbBlocs) { G->Nuee()->PlieFoule(A, N); } return;
+	case GLice: if (!bMeme && G->Arene()) { G->Arene()->PlieEtat(A); } return;
+	case GDuos: if (!bMeme && G->Arene()) { G->Arene()->PlieDuos(A); } return;
+	case GLutteur: if (!bMeme && G->Arene()) { G->Arene()->PlieLutteur(A, Moba::Place(N)); } return;
+	case GMonLutteur: if (!bMeme && G->Arene()) { G->Arene()->PlieMoi(A, G->PlayerHero); } return;
+	case GMonDuel: if (!bMeme && G->Arene()) { G->Arene()->PlieDuel(A, G->PlayerHero); } return;
 	case GAmis:
 		if (!bMeme && G->Terres) { int32 Nb = 0; A.Nb(Nb); for (int32 i = 0; i < Nb && A.Bon(); ++i) { uint8 I = 0; int32 X = 0, Y = 0; float V = 0; A.V(I); A.Nb(X); A.Nb(Y); A.Q8(V, 1); const int32 P = Moba::Place(I); AMobaHero* H = A.Bon() && P > 0 && G->Heroes.IsValidIndex(P) ? G->Heroes[P].Get() : nullptr; if (H && !H->bAbsent && !H->Suivi.bLa) { H->SetActorLocation(FVector(X * 100.0, Y * 100.0, 100)); if (!H->bDead) { H->HP = FMath::Max(1.f, V * H->Stats.HP); } } } } return;
 	case GMoi: case GMoiFiche: case GMoiStats: if (!bMeme && G->PlayerHero) { G->PlayerHero->PlieMoi(A, Ge - GMoi); } return;
@@ -641,7 +684,7 @@ void FMobaReflet::Lis(AMobaGameMode* G, uint32 Id, FConnu& C, const FMobaEntite&
 	case GVif:
 	{
 		AMobaUnit* U = Unite(N); if (!U) { return; } FVector P; float Y = 0; MobaMiroir::Pose(A, P, Y); if (!A.Bon()) { return; } const bool bVu = !U->Suivi.bLa; U->Suivi.Pose(P, Y, T); if (bVu) { U->SetActorLocationAndRotation(P, FRotator(0, Y, 0)); }
-		if (!bMeme || bVu) { U->PlieVif(A); } if (!G->Terres || U->Team == EMobaTeam::Blue) { U->SetVisibleForPlayer(true); } return;
+		if (!bMeme || bVu) { U->PlieVif(A); } if ((!G->Terres && !G->Epreuve) || U->Team == EMobaTeam::Blue) { U->SetVisibleForPlayer(true); } return;
 	}
 	case GProjectile: case GAire: case GZone:
 	{

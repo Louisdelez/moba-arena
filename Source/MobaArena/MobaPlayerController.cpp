@@ -13,7 +13,6 @@
 #include "MobaHero.h"
 #include "MobaNuee.h"
 #include "MobaMonde.h"
-#include "MobaTerres.h"
 #include "MobaReglages.h"
 #include "MobaRunes.h"
 #include "MobaVision.h"
@@ -22,6 +21,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "HAL/PlatformApplicationMisc.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -52,6 +52,12 @@ void AMobaCameraPawn::Tick(float Dt)
 	SetActorRotation(FRotator::ZeroRotator);
 	Camera->SetRelativeLocationAndRotation(L, R);
 }
+/** Vue de haut, rien n'est jamais pres de la camera : le plan proche recule, et la carte d'ombre ne couvre que ce qu'on voit. La moitie du travail en moins, pour des ombres aussi fines. */
+void AMobaCameraPawn::CalcCamera(float Dt, FMinimalViewInfo& V)
+{
+	Super::CalcCamera(Dt, V);
+	const bool bHaut = CurPitch < -45 && CurDist > 1200; if (bHaut) { V.PerspectiveNearClipPlane = CurDist * 0.28f; } MobaOpt::Cadre(bHaut ? CurDist : 0);
+}
 
 // ---------------------------------------------------------------- Indicateurs
 AMobaIndicator::AMobaIndicator()
@@ -77,14 +83,12 @@ void AMobaIndicator::BeginPlay()
 		if (UMaterialInterface* M = Moba::Material(i == 2 ? TEXT("M_FxLine") : TEXT("M_FxRing"))) { D = UMaterialInstanceDynamic::Create(M, this); All[i]->SetMaterial(0, D); }
 		Mats.Add(D);
 	}
-	if (Mats[0]) { Mats[0]->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.25f, 0.7f, 1)); Mats[0]->SetScalarParameterValue(TEXT("Thin"), 1); Mats[0]->SetScalarParameterValue(TEXT("Fill"), 0.015f); Mats[0]->SetScalarParameterValue(TEXT("Opacity"), 0.55f); }
-	if (Mats[1]) { Mats[1]->SetScalarParameterValue(TEXT("Fill"), 0.05f); Mats[1]->SetScalarParameterValue(TEXT("Opacity"), 0.62f); }
+	if (Mats[0]) { Mats[0]->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.30f, 0.62f, 0.85f)); Mats[0]->SetScalarParameterValue(TEXT("Fill"), 0.008f); Mats[0]->SetScalarParameterValue(TEXT("Opacity"), 0.42f); }
+	if (Mats[1]) { Mats[1]->SetScalarParameterValue(TEXT("Fill"), 0.03f); Mats[1]->SetScalarParameterValue(TEXT("Opacity"), 0.50f); } if (Mats[2]) { Mats[2]->SetScalarParameterValue(TEXT("Opacity"), 0.55f); }
 }
-/** Trait de meme epaisseur a l'ecran quel que soit le rayon du cercle (R : rayon, E : epaisseur, en centimetres). */
-static void Fin(UMaterialInstanceDynamic* M, float R, float E) { if (M) { M->SetScalarParameterValue(TEXT("Thin"), (0.075f - FMath::Clamp(E / FMath::Max(R, 1.f), 0.003f, 0.12f)) / 0.059f); } }
 void AMobaIndicator::Hide() { Range->SetVisibility(false); Area->SetVisibility(false); Line->SetVisibility(false); }
-void AMobaIndicator::ShowRange(const FVector& At, float R) { Range->SetVisibility(true); Range->SetWorldLocation(FVector(At.X, At.Y, 6 + AMobaFx::FloorZ(this, At))); Range->SetWorldScale3D(FVector(R * 0.02f, R * 0.02f, 1)); Fin(Mats[0], R, 4.5f); }
-void AMobaIndicator::ShowArea(const FVector& At, float R, const FLinearColor& C) { Area->SetVisibility(true); Area->SetWorldLocation(FVector(At.X, At.Y, 7 + AMobaFx::FloorZ(this, At))); Area->SetWorldScale3D(FVector(R * 0.02f, R * 0.02f, 1)); Fin(Mats[1], R, 5.f); if (Mats[1]) { Mats[1]->SetVectorParameterValue(TEXT("Color"), C); } }
+void AMobaIndicator::ShowRange(const FVector& At, float R) { Range->SetVisibility(true); Range->SetWorldLocation(FVector(At.X, At.Y, 6 + AMobaFx::FloorZ(this, At))); Range->SetWorldScale3D(FVector(R * 0.02f, R * 0.02f, 1)); }
+void AMobaIndicator::ShowArea(const FVector& At, float R, const FLinearColor& C) { Area->SetVisibility(true); Area->SetWorldLocation(FVector(At.X, At.Y, 7 + AMobaFx::FloorZ(this, At))); Area->SetWorldScale3D(FVector(R * 0.02f, R * 0.02f, 1)); if (Mats[1]) { Mats[1]->SetVectorParameterValue(TEXT("Color"), C); } }
 void AMobaIndicator::ShowLine(const FVector& From, const FVector& Dir, float Len, float Width, const FLinearColor& C)
 {
 	Line->SetVisibility(true);
@@ -181,13 +185,16 @@ void AMobaPlayerController::PlayerTick(float Dt)
 	MessageT -= Dt;
 	if (IsPaused()) { G->HandleAutomation(Dt); }
 	KeyT -= Dt; if (KeyT <= 0) { KeyT = 1; MobaOpt::Relit(); }
+	// A deux ecrans, la souris ne quitte pas le jeu pendant la partie. Aux menus, en pause ou devant une autre fenetre, elle est libre.
+	const bool bTient = G->Phase == EMobaPhase::Playing && !bMenu && MobaOpt::Num(EOpt::Fenetre) != 2 && !Moba::Essai() && !Moba::Serveur() && FPlatformApplicationMisc::IsThisApplicationForeground();
+	if (bTient != bSourisTenue) { bSourisTenue = bTient; FInputModeGameAndUI Mode; Mode.SetLockMouseToViewportBehavior(bTient ? EMouseLockMode::LockAlways : EMouseLockMode::LockInFullscreen); Mode.SetHideCursorDuringCapture(false); SetInputMode(Mode); }
 	if (AMobaCameraPawn* Cam = Cast<AMobaCameraPawn>(GetPawn()))
 	{
 		// Reglages de l'image : au milieu (50), l'image du jeu telle qu'elle a ete faite
 		auto Ecart = [](EOpt O) { return (MobaOpt::Val(O) - 50) / 50; }; FPostProcessSettings& I = Cam->Camera->PostProcessSettings; const float Co = Ecart(EOpt::Couleurs), Ga = Ecart(EOpt::Gamma), Lu = Ecart(EOpt::Lumiere), Ct = Ecart(EOpt::Contraste);
 		I.bOverride_ColorSaturation = Co != 0; I.ColorSaturation = FVector4(1, 1, 1, 1) * (1.07f * (1 + 0.6f * Co)); I.ColorSaturation.W = 1; I.bOverride_ColorGamma = Ga != 0; I.ColorGamma = FVector4(1, 1, 1, 1) * (1 + 0.35f * Ga); I.ColorGamma.W = 1;
 		// Cache dans un buisson : l'ecran s'assombrit un peu, surtout sur les bords
-		OmbreBuisson = FMath::FInterpTo(OmbreBuisson, Hero && !Hero->bDead && (Hero->BrushId >= 0 || G->NoirT[0] > 0) && G->Phase == EMobaPhase::Playing ? (G->NoirT[0] > 0 ? 1.9f : 1.f) : 0.f, Dt, 7.f); if (OmbreBuisson < 0.004f) { OmbreBuisson = 0; }
+		OmbreBuisson = FMath::FInterpTo(OmbreBuisson, Hero && !Hero->bDead && (Hero->BrushId >= 0 || G->NoirT[0] > 0 || Hero->NoirH > 0) && G->Phase == EMobaPhase::Playing ? (G->NoirT[0] > 0 || Hero->NoirH > 0 ? 1.9f : 1.f) : 0.f, Dt, 7.f); if (OmbreBuisson < 0.004f) { OmbreBuisson = 0; }
 		I.bOverride_VignetteIntensity = OmbreBuisson > 0; I.VignetteIntensity = 0.32f + 0.38f * OmbreBuisson;
 		I.bOverride_AutoExposureBias = Lu != 0 || OmbreBuisson > 0; I.AutoExposureBias = 0.9f + 0.9f * Lu - 0.42f * OmbreBuisson; I.bOverride_ColorContrast = Ct != 0; I.ColorContrast = FVector4(1, 1, 1, 1) * (1.05f * (1 + 0.25f * Ct)); I.ColorContrast.W = 1;
 	}
@@ -225,6 +232,7 @@ void AMobaPlayerController::PlayerTick(float Dt)
 		else if (bShopOpen) { bShopOpen = false; }
 		else if (G->Phase == EMobaPhase::Playing) { SetGamePaused(!bMenu); }
 	}
+	if (G->Phase == EMobaPhase::Ended && !bEcrit && WasInputKeyJustPressed(EKeys::Enter)) { Hud->Confirm(); }
 	if (G->Phase == EMobaPhase::Select)
 	{
 		if (!bEcrit && WasInputKeyJustPressed(EKeys::Enter)) { Hud->Confirm(); }
@@ -240,14 +248,15 @@ void AMobaPlayerController::PlayerTick(float Dt)
 		Indicator->Hide(); Survole(nullptr); CurrentMouseCursor = EMouseCursor::Default;
 		return;
 	}
-	if (!Hero) { return; }
+	if (!Hero) { return; } if (Suit != Hero) { Suit = Hero; Hero->AddTickPrerequisiteActor(this); }      // le clic d'abord, le champion ensuite : il part dans la meme image
 
 	FVector Ground = Hero->GetActorLocation();
 	const bool bGround = CursorGround(Ground); if (bGround) { Hero->Curseur = Ground; }
 	if (Moba::Miroir())          // le serveur a besoin de savoir ou pointe la souris, et de deux ou trois reglages
 	{
 		static double Tc = 0; static FVector Pc = FVector::ZeroVector; static int32 Re = -1; static TWeakObjectPtr<AMobaHero> De; const double Tn = FPlatformTime::Seconds();
-		if (bGround && Tn - Tc > 0.1 && FVector::DistSquared2D(Ground, Pc) > 1600) { Tc = Tn; Pc = Ground; FMobaOrdre::Part(EOrdre::Curseur, 0, &Ground); }
+		static FVector Oc = FVector::ZeroVector; const FVector Oeil = GetPawn() ? GetPawn()->GetActorLocation() : Hero->GetActorLocation(); const double Saut = FVector::DistSquared2D(Oeil, Oc);      // le serveur soigne ce que l'on regarde
+		if ((bGround && Tn - Tc > 0.1 && (FVector::DistSquared2D(Ground, Pc) > 1600 || Saut > 200.0 * 200.0)) || Saut > 1200.0 * 1200.0) { Tc = Tn; Oc = Oeil; if (bGround) { Pc = Ground; } FMobaOrdre::Part(EOrdre::Curseur, FMath::RoundToInt32(Oeil.X / 10), &Pc, nullptr, FMath::RoundToInt32(Oeil.Y / 10)); }
 		const int32 Rn = MobaOpt::Oui(EOpt::AttaqueAuto) ? 1 : 0; if (Rn != Re || De.Get() != Hero) { Re = Rn; De = Hero; FMobaOrdre::Part(EOrdre::Reglages, Rn); }
 	}
  const bool bOverUI = Hud->IsOverUI(Mouse), bClav = MobaOpt::Clavier();
@@ -271,7 +280,7 @@ void AMobaPlayerController::PlayerTick(float Dt)
 	bScoreboard = bForceScore || (!bEcrit && MobaOpt::Tenue(this, ETouche::Scores)); bStats = bForceStats || (!bEcrit && MobaOpt::Tenue(this, ETouche::Stats));
 	if (!bEcrit && MobaOpt::Appuie(this, ETouche::Boutique)) { if (!G->Nuee() && (!G->Survie || bShopOpen || G->Survie->EtalPres(Hero) >= 0)) { bShopOpen = !bShopOpen; } }
 	if (!IsInputKeyDown(EKeys::LeftMouseButton)) { if (bMapDrag) { bMapDrag = false; if (bCamLocked && MobaOpt::Num(EOpt::CamMode) != 2) { CenterOnHero(); } } }
-	else if (bMapDrag && !WasInputKeyJustPressed(EKeys::LeftMouseButton)) { Hud->HandleClick(Mouse, false); }
+	else if (bMapDrag && !WasInputKeyJustPressed(EKeys::LeftMouseButton)) { Hud->GlisseCarte(Mouse); }
 	if (!bEcrit && MobaOpt::Appuie(this, ETouche::Verrou)) { BasculeCam(); }
 
 	// --- Souris ---
@@ -406,7 +415,7 @@ void AMobaPlayerController::RightClick(const FVector& P, bool bFirst)
 		if (bFirst) { if (MobaOpt::Oui(EOpt::CadreCible)) { Selected = U; } Hero->OrderAttack(U); MobaFlux::Clic(this, U->GetActorLocation(), FLinearColor(1, 0.13f, 0.07f), U->Radius() * 1.25f + 12); }
 		return;
 	}
-	if (!bFirst && Hero->Order == EMobaOrder::Attack) { return; }
+	if (!bFirst && Hero->Order == EMobaOrder::Attack && Hero->OrderTarget.IsValid() && !Hero->OrderTarget->bDead) { return; }      // bouton tenu : la cible tombee, on reprend la marche
 	FVector N; if (!Moba::ProjectToNav(this, P, N, 1500)) { return; }
 	Hero->OrderMove(N);
 	if (bFirst) { MobaFlux::Clic(this, N, FLinearColor(0.35f, 1.0f, 0.55f), 46); }
@@ -444,7 +453,7 @@ void AMobaPlayerController::AttaqueVers(const FVector& P)
 	AMobaUnit* U = Hovered.Get();
 	if (U && U->Team != Hero->Team && U->CanBeTargetedBy(Hero)) { Hero->OrderAttack(U); MobaFlux::Clic(this, U->GetActorLocation(), FLinearColor(1, 0.13f, 0.07f), U->Radius() * 1.25f + 12); return; }
 	FVector N; if (!Moba::ProjectToNav(this, P, N, 1500)) { return; }
-	AMobaUnit* Pres = MobaOpt::Oui(EOpt::AttaqueCurseur) ? PresDuCurseur(P, 250) : nullptr; if (!FMobaOrdre::Part(EOrdre::AttaqueVers, 0, &N, Pres)) { Hero->OrderAttackMove(N); if (Pres) { Hero->EngagedTarget = Pres; } }
+	AMobaUnit* Pres = MobaOpt::Oui(EOpt::AttaqueCurseur) ? PresDuCurseur(P, 250) : nullptr; Hero->OrderAttackMove(N, Pres);
 	MobaFlux::Clic(this, N, FLinearColor(1, 0.45f, 0.10f), 50);
 }
 

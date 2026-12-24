@@ -1,12 +1,15 @@
 {
-	"nom": "Mon serveur Moba Arena",
-	"mot_de_passe": "",
+	"nom": "Moba Arena",
 	"port": 7780,
-	"cartes": ["BoisTordu", "Val", "Pont", "Cratere", "Ile"],
+	"cartes": ["BoisTordu", "Val", "Pont", "Cratere", "Ile", "Lice", "Nuee"],
 	"par_equipe": 0,
+	"terre": 0,
 	"difficulte": 1,
 	"depart": "auto",
 	"minimum": 2,
 	"attente": 45,
-	"mods": []
+	"mods": [],
+	"central": "wss://moba-arena.epicube.ch",
+	"cle_central": "",
+	"parties_auto": false
 }

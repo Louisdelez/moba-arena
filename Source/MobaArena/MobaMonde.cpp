@@ -1,5 +1,6 @@
 #include "MobaMonde.h"
 #include "Algo/Reverse.h"
+#include "Async/Async.h"
 #include "Math/RandomStream.h"
 
 // =====================================================================================
@@ -241,30 +242,31 @@ void FMobaGraine::Genere(FIntPoint C, FMobaTroncon& O) const
 namespace
 {
 	enum EDec : int32 { RockA, RockB, RockC, Talus0, Talus1, RocheG0, RocheG1, Congere0, Congere1, Congere2, Falaise0, Falaise1, Falaise2, RocNoir0, RocNoir1, RocNoir2, TreeT0, TreeT1, TreeT2, TreeT3, TreeN0, TreeN1, TreeN2, TreeN3, TreeR0, TreeR1, TreeDead, Sapin0, Sapin1, Sapin2, Cristal0, Cristal1, Cristal2,
-		Fern, Tuft0, Tuft1, Tuft2, Mushroom, Grass0, Grass1, Grass2, FlowerA, FlowerB, Broad, Roseau0, Roseau1, Glacon0, Galet0, Galet1, Gravats0, Gravats1, Gravats2, Shard, Stalag0, Stalag1, ChampiLum0, ChampiLum1, Ossements, Balafre, FilsPendus, NbDec };
+		Fern, Tuft0, Tuft1, Tuft2, Mushroom, Grass0, Grass1, Grass2, FlowerA, FlowerB, Broad, Roseau0, Roseau1, Glacon0, Galet0, Galet1, Gravats0, Gravats1, Gravats2, Shard, Stalag0, Stalag1, ChampiLum0, ChampiLum1, Ossements, Balafre, FilsPendus, RocS0, RocS1, RocS2, RocC0, RocC1, RocC2, NbDec };
 	struct FPousse { TArray<int32> Bord, Coeur, Pied, Sol; float DSol, LBord0, LBord1; };
 	const FPousse& Pousse(int32 B)
 	{
 		static const FPousse P[EBio::Nb] = {
 			{ { RockA, RockB, RockC, Talus0, Talus1 }, { TreeT0, TreeT1, TreeT2, TreeT3 }, { Fern, Tuft0, Tuft1 }, { Grass0, Grass1, Grass2, Tuft0, Tuft1, FlowerA, FlowerB, Grass0, Grass1 }, 0.30f, 190, 330 },
-			{ { RockA, RockB, RockC, Talus0, Talus1 }, { TreeT0, TreeT1, TreeT2, TreeT3, TreeN0, TreeN1 }, { Fern, Tuft0, Mushroom, Fern }, { Fern, Tuft1, Broad, Grass1, Fern, Mushroom, Tuft2 }, 0.17f, 190, 330 },
-			{ { RockA, RockC, Talus0, Talus1 }, { TreeN0, TreeN1, TreeN2, TreeDead }, { Fern, Tuft0, Mushroom }, { Tuft0, Tuft1, Fern, Broad, Grass2 }, 0.20f, 180, 300 },
+			{ { RockA, RockB, RockC, Talus0, Talus1 }, { TreeT0, TreeT1, TreeT2, TreeT3, TreeN0, TreeN1 }, { Fern, Tuft0, Tuft1, Fern }, { Fern, Tuft1, Broad, Grass1, Fern, Tuft0, Tuft2 }, 0.17f, 190, 330 },
+			{ { RockA, RockC, Talus0, Talus1 }, { TreeN0, TreeN1, TreeN2, TreeDead }, { Fern, Tuft0, Tuft2 }, { Tuft0, Tuft1, Fern, Broad, Grass2 }, 0.20f, 180, 300 },
 			{ { RockA, RockB, RockC, Talus1 }, { TreeR0, TreeR1, TreeDead }, { Tuft0, Tuft2 }, { Tuft0, Tuft1, Tuft2, Grass2, FlowerA }, 0.26f, 190, 330 },
 			{ { RocheG0, RocheG1, Congere0, Congere1 }, { Sapin0, Sapin1, Sapin2 }, { Glacon0, Galet0, Congere2 }, { Galet0, Congere2, Galet1 }, 0.025f, 190, 340 },
-			{ { Falaise0, Falaise1, Falaise2, RockB }, { Falaise1, RockC, Falaise2 }, { Gravats0, Gravats1, Galet1 }, { Gravats0, Galet1, Gravats1 }, 0.020f, 200, 360 },
-			{ { Falaise0, Falaise1, RockB, RockC }, { TreeDead, Falaise1, RockC, TreeDead }, { Gravats0, Gravats1, Gravats2 }, { Gravats0, Gravats1, Gravats2 }, 0.035f, 200, 350 },
+			{ { RocS0, RocS1, RocS2, RocS0 }, { RocS1, RocS2, RocS0 }, { Gravats0, Gravats1, Galet1 }, { Gravats0, Galet1, Gravats1 }, 0.020f, 200, 360 },
+			{ { RocC0, RocC1, RocC2, RocC0 }, { TreeDead, RocC1, RocC2, TreeDead }, { Gravats0, Gravats1, Gravats2 }, { Gravats0, Gravats1, Gravats2 }, 0.035f, 200, 350 },
 			{ { RockA, RockB, Falaise2 }, { TreeDead, Cristal0, Cristal1, Cristal2 }, { Gravats1, Shard }, { Shard, Gravats0, Shard }, 0.030f, 190, 340 },
 			{ { RocNoir0, RocNoir1, RocNoir2 }, {}, { Gravats0, Stalag0, Stalag1, Gravats2, ChampiLum0, ChampiLum1, Ossements }, { Gravats0, Gravats1 }, 0.030f, 170, 260 } };
 		return P[FMath::Clamp(B, 0, EBio::Nb - 1)];
 	}
 	uint8 Oct(float V) { return (uint8)FMath::Clamp(FMath::RoundToInt(V * 255), 0, 255); }
 }
+/** Une place vide (Shard) : ces eclats a facettes ne se sont jamais vus dans le jeu fabrique. Elle reste, pour que rien d'autre ne change de place dans les mondes deja commences. */
 const TArray<FMobaGraine::FDecor>& FMobaGraine::Decors()
 {
 	static const TArray<FDecor> L = { { TEXT("SM_RockA"), true }, { TEXT("SM_RockB"), true }, { TEXT("SM_RockC"), true }, { TEXT("SM_Talus0"), false }, { TEXT("SM_Talus1"), false }, { TEXT("SM_K_RocheG0"), true }, { TEXT("SM_K_RocheG1"), true }, { TEXT("SM_K_Congere0"), true }, { TEXT("SM_K_Congere1"), true }, { TEXT("SM_K_Congere2"), false },
 		{ TEXT("SM_K_Falaise0"), true }, { TEXT("SM_K_Falaise1"), true }, { TEXT("SM_K_Falaise2"), true }, { TEXT("SM_S_RocNoir0"), true }, { TEXT("SM_S_RocNoir1"), true }, { TEXT("SM_S_RocNoir2"), true }, { TEXT("SM_TreeT0"), true }, { TEXT("SM_TreeT1"), true }, { TEXT("SM_TreeT2"), true }, { TEXT("SM_TreeT3"), true }, { TEXT("SM_TreeN0"), true }, { TEXT("SM_TreeN1"), true }, { TEXT("SM_TreeN2"), true }, { TEXT("SM_TreeN3"), true }, { TEXT("SM_TreeR0"), true }, { TEXT("SM_TreeR1"), true }, { TEXT("SM_TreeDead"), true },
 		{ TEXT("SM_K_Sapin0"), true }, { TEXT("SM_K_Sapin1"), true }, { TEXT("SM_K_Sapin2"), true }, { TEXT("SM_K_Cristal0"), true }, { TEXT("SM_K_Cristal1"), true }, { TEXT("SM_K_Cristal2"), true }, { TEXT("SM_Fern"), false }, { TEXT("SM_Tuft0"), false }, { TEXT("SM_Tuft1"), false }, { TEXT("SM_Tuft2"), false }, { TEXT("SM_Mushroom"), false }, { TEXT("SM_Grass0"), false }, { TEXT("SM_Grass1"), false }, { TEXT("SM_Grass2"), false }, { TEXT("SM_FlowerA"), false }, { TEXT("SM_FlowerB"), false }, { TEXT("SM_Broad"), false },
-		{ TEXT("SM_K_Roseau0"), false }, { TEXT("SM_K_Roseau1"), false }, { TEXT("SM_K_Glacon0"), true }, { TEXT("SM_K_Galet0"), false }, { TEXT("SM_K_Galet1"), false }, { TEXT("SM_Gravats0"), false }, { TEXT("SM_Gravats1"), false }, { TEXT("SM_Gravats2"), false }, { TEXT("SM_Shard"), false }, { TEXT("SM_S_Stalagmite0"), true }, { TEXT("SM_S_Stalagmite1"), true }, { TEXT("SM_S_ChampiLum0"), false }, { TEXT("SM_S_ChampiLum1"), false }, { TEXT("SM_S_Ossements"), false }, { TEXT("SM_S_Balafre"), true }, { TEXT("SM_S_FilsPendus"), true } };
+		{ TEXT("SM_K_Roseau0"), false }, { TEXT("SM_K_Roseau1"), false }, { TEXT("SM_K_Glacon0"), true }, { TEXT("SM_K_Galet0"), false }, { TEXT("SM_K_Galet1"), false }, { TEXT("SM_Gravats0"), false }, { TEXT("SM_Gravats1"), false }, { TEXT("SM_Gravats2"), false }, { TEXT(""), false }, { TEXT("SM_S_Stalagmite0"), true }, { TEXT("SM_S_Stalagmite1"), true }, { TEXT("SM_S_ChampiLum0"), false }, { TEXT("SM_S_ChampiLum1"), false }, { TEXT("SM_S_Ossements"), false }, { TEXT("SM_S_Balafre"), true }, { TEXT("SM_S_FilsPendus"), true }, { TEXT("SM_E_RocS0"), true }, { TEXT("SM_E_RocS1"), true }, { TEXT("SM_E_RocS2"), true }, { TEXT("SM_E_RocC0"), true }, { TEXT("SM_E_RocC1"), true }, { TEXT("SM_E_RocC2"), true } };
 	return L;
 }
 
@@ -381,6 +383,11 @@ FMobaTroncon& FMobaMonde::Troncon(const FIntPoint& C)
 	TUniquePtr<FMobaTroncon>& X = Troncons.FindOrAdd(C); if (!X.IsValid()) { X = MakeUnique<FMobaTroncon>(); G->Genere(C, *X); Recalcule(*X); } DC = C; DT = X.Get(); DT->Vu = Maintenant; return *DT;
 }
 void FMobaMonde::Recoit(TUniquePtr<FMobaTroncon>&& X) { if (!X.IsValid()) { return; } const FIntPoint C = X->C; TUniquePtr<FMobaTroncon>& Y = Troncons.FindOrAdd(C); if (Y.IsValid()) { return; } Y = MoveTemp(X); Y->Vu = Maintenant; Recalcule(*Y); }
+FMobaTroncon* FMobaMonde::Attend(const FIntPoint& C)
+{
+	if (FMobaTroncon* X = Charge(C)) { X->Vu = Maintenant; return X; } if (Naissances.Contains(C) || Naissances.Num() >= 6) { bool b = false; for (auto It = Naissances.CreateIterator(); It; ++It) { if (It->Value->bFini) { b |= It->Key == C; Recoit(MoveTemp(It->Value->T)); It.RemoveCurrent(); } } return b ? Charge(C) : nullptr; }
+	TSharedPtr<FNaissance, ESPMode::ThreadSafe> N = MakeShared<FNaissance, ESPMode::ThreadSafe>(); Naissances.Add(C, N); Async(EAsyncExecution::ThreadPool, [N, Q = G, C]() { TUniquePtr<FMobaTroncon> T = MakeUnique<FMobaTroncon>(); Q->Genere(C, *T); N->T = MoveTemp(T); N->bFini = true; }); return nullptr;
+}
 void FMobaMonde::Oublie(double Now) { for (auto It = Troncons.CreateIterator(); It; ++It) { if (Now - It->Value->Vu > 45) { It.RemoveCurrent(); } } DC = FIntPoint(INT32_MAX, 0); DT = nullptr; }
 
 uint8 FMobaMonde::Flags(const FIntPoint& T) { return Troncon(De(T)).F[Dans(T)]; }

@@ -92,7 +92,7 @@ void FMobaGraine::PoseEpreuve()
 			B.Herbes(V(-560, -560), 250, 150, -45); B.Herbes(V(560, -560), 250, 150, 45); Z.Fleurs = { V(0, -1420), V(0, 1420) }; Z.Cardons = { V(-1380, -1250), V(1380, 1250), V(1380, -1250), V(-1380, 1250) };
 		}
 		{   // La Cour de givre
-			FZone& Z = Zones[2]; Z.Forme = 2; Z.Pave = 0.35f; Z.Jour = 0.785f; Poids(Z, 1, 0, 0, 0, 0, 0, 0, EBio::Givre); FBati B(Z, 22); B.Portes(); B.Enceinte({ TEXT("SM_K_Parapet0"), TEXT("SM_K_Parapet1"), TEXT("SM_K_Parapet2") }, 300, 40); B.Gradins(0.5f);
+			FZone& Z = Zones[2]; Z.Forme = 2; Z.Pave = 0.35f; Z.Jour = 0.760f; Poids(Z, 1, 0, 0, 0, 0, 0, 0, EBio::Givre); FBati B(Z, 22); B.Portes(); B.Enceinte({ TEXT("SM_K_Parapet0"), TEXT("SM_K_Parapet1"), TEXT("SM_K_Parapet2") }, 300, 40); B.Gradins(0.5f);
 			B.Rond(Gue, V(-260, 60), V(260, -60), 420); B.Deux(TEXT("SM_E_BlocGel"), V(-700, -620), 25, -1, 125, 105); B.Deux(TEXT("SM_E_BlocGel"), V(-520, 700), 100, -1, 110, 120); B.Deux(TEXT("SM_K_Glacon1"), V(0, -1080), 0, -1, 110); B.Deux(TEXT("SM_K_PileGel"), V(-1130, -160), 0, -1, 80); B.Feux(V(-1130, -160), 330, 720, 1.0f, Bleu, true); B.Feu(V(0, 0), 120, 900, 0.6f, Bleu, false);
 			B.Herbes(V(-1230, 720), 270, 150, 70); B.Herbes(V(-230, -720), 230, 130, 10); Z.Fleurs = { V(-60, -1480), V(60, 1480) }; Z.Cardons = { V(-1150, -1050), V(1150, 1050) }; Z.Sol = 1;
 		}
@@ -106,12 +106,12 @@ void FMobaGraine::PoseEpreuve()
 			B.Herbes(V(-1300, 420), 270, 150, 60); B.Herbes(V(-120, -1230), 270, 140, 0); Z.Fleurs = { V(0, 0) }; Z.Cardons = { V(-1180, -560), V(1180, 560) };
 		}
 		{   // La Forge froide : deux paires de passes et des bouches de feu
-			FZone& Z = Zones[5]; Z.Forme = 2; Z.Pave = 0.45f; Z.Jour = 0.80f; Poids(Z, 0, 0, 0, 0, 1, 0, 0, EBio::Cendres); FBati B(Z, 25); B.Portes(); B.Enceinte({ TEXT("SM_K_Muret0"), TEXT("SM_K_Muret0"), TEXT("SM_K_Muret1") }, 300, 30); B.Gradins(0.55f);
+			FZone& Z = Zones[5]; Z.Forme = 2; Z.Pave = 0.45f; Z.Jour = 0.764f; Poids(Z, 0, 0, 0, 0, 1, 0, 0, EBio::Cendres); FBati B(Z, 25); B.Portes(); B.Enceinte({ TEXT("SM_K_Muret0"), TEXT("SM_K_Muret0"), TEXT("SM_K_Muret1") }, 300, 30); B.Gradins(0.55f);
 			B.Met(TEXT("SM_S_Enclume"), V(0, 0), 90, 260, 130); B.Rond(Butte, V(0, 0), V(0, 0), 300, 44); for (const V& P : { V(-760, -260), V(-420, 760) }) { B.Deux(TEXT("SM_E_Fosse"), P, 30); Z.Laves.Add(P); Z.Laves.Add(P * -1); B.Feux(P, 60, 640, 1.2f, FLinearColor(1, 0.40f, 0.10f), true); } Z.Passes = { V(-1150, -1080), V(1150, 1080), V(1150, -1080), V(-1150, 1080) };
 			B.Deux(TEXT("SM_K_Colonne0"), V(-300, -760), 0, -1, 70); B.Herbes(V(-1330, 330), 240, 140, 90); B.Herbes(V(250, -1330), 260, 130, 0); Z.Fleurs = { V(-690, -1230), V(690, 1230) }; Z.Cardons = { V(420, -300), V(-420, 300) }; Z.Meca = 2;
 		}
 		{   // Le Theatre effiloche : la scene a des trous
-			FZone& Z = Zones[6]; Z.Pave = 0.8f; Z.Jour = 0.77f; Poids(Z, 0, 0, 0.85f, 0, 0, 0, 0, EBio::Effiloche); FBati B(Z, 26); B.Portes(); B.Enceinte({ TEXT("SM_K_Muraille0") }, 300, 50); B.Gradins(0.75f);
+			FZone& Z = Zones[6]; Z.Pave = 0.8f; Z.Jour = 0.758f; Poids(Z, 0, 0, 0.85f, 0, 0, 0, 0, EBio::Effiloche); FBati B(Z, 26); B.Portes(); B.Enceinte({ TEXT("SM_K_Muraille0") }, 300, 50); B.Gradins(0.75f);
 			B.Ronds(Trou, V(-640, -480), V(-520, -600), 210); B.Ronds(Trou, V(-620, 600), V(-560, 660), 170); for (int32 k = 0; k < 6; ++k) { const float A = k * PI / 3 + PI / 6; const V P = V(FMath::Cos(A), FMath::Sin(A)); B.Met(TEXT("SM_E_RideauT"), P * 1990, FMath::RadiansToDegrees(A) + 180); } B.Deux(TEXT("SM_S_FilsPendus"), V(-330, -330), 30); B.Deux(TEXT("SM_K_Cristal1"), V(-1180, -200), 20, -1, 80); B.Feux(V(-1180, -200), 130, 760, 1.1f, Vi, false); B.Feu(V(0, 0), 320, 1100, 1.0f, FLinearColor(1, 0.80f, 0.60f), false);
 			B.Herbes(V(-1180, 900), 250, 140, -40); B.Herbes(V(0, -930), 280, 130, 0); Z.Fleurs = { V(0, 1450), V(0, -1450) }; Z.Cardons = { V(-1250, -850), V(1250, 850) };
 		}
@@ -134,7 +134,7 @@ void FMobaGraine::PoseEpreuve()
 		B.Rond(Pave, V(0, 0), V(0, 0), 420);
 		// Quatre machines, une par quartier ; un decor propre a chaque champ
 		static const TCHAR* Ma[4] = { TEXT("SM_E_Faucheuse"), TEXT("SM_E_Canon"), TEXT("SM_E_Fontaine"), TEXT("SM_E_Givrier") }; for (int32 q = 0; q < 4; ++q) { const float A = q * PI / 2 + 0.62f + 0.3f * B.H.FRand(); const V P(FMath::Cos(A) * 5600, FMath::Sin(A) * 5600); Z.Piliers.Add(P); B.Met(Ma[K], P, 90, -1, K == 0 ? 160 : 130); B.Rond(Pave, P, P, 260); B.Feu(P + V(0, 150), 200, 760, 0.9f, K == 2 ? Vert : (K == 3 ? Bleu : Or), false); }
-		static const TCHAR* De[4][5] = { { TEXT("SM_S_Epouvantail"), TEXT("SM_E_Gerbe"), TEXT("SM_K_Charrette"), TEXT("SM_S_RuineA"), TEXT("SM_E_Gerbe") }, { TEXT("SM_K_MurSable0"), TEXT("SM_K_Stele"), TEXT("SM_S_Ossements"), TEXT("SM_K_MurSable1"), TEXT("SM_Carcasse") }, { TEXT("SM_K_Lanternes"), TEXT("SM_K_Stele"), TEXT("SM_S_RuineB"), TEXT("SM_K_Barque"), TEXT("SM_K_Lanternes") }, { TEXT("SM_S_Pics"), TEXT("SM_K_Caisse0"), TEXT("SM_S_RuineA"), TEXT("SM_K_Colonne0"), TEXT("SM_K_Muret1") } };
+		static const TCHAR* De[4][5] = { { TEXT("SM_S_Epouvantail"), TEXT("SM_E_Gerbe"), TEXT("SM_K_Charrette"), TEXT("SM_S_RuineA"), TEXT("SM_E_Gerbe") }, { TEXT("SM_E_Menhir1"), TEXT("SM_K_Stele"), TEXT("SM_S_Ossements"), TEXT("SM_S_RuineA"), TEXT("SM_Carcasse") }, { TEXT("SM_K_Lanternes"), TEXT("SM_K_Stele"), TEXT("SM_S_RuineB"), TEXT("SM_K_Barque"), TEXT("SM_K_Lanternes") }, { TEXT("SM_S_Pics"), TEXT("SM_K_Caisse0"), TEXT("SM_S_RuineA"), TEXT("SM_K_Colonne0"), TEXT("SM_K_Muret1") } };
 		for (int32 n = 0, k = 0; n < 34 && k < 400; ++k)
 		{
 			const float A = B.H.FRandRange(0, 2 * PI), D = 1300 + 8300 * FMath::Sqrt(B.H.FRand()); const V P(FMath::Cos(A) * D, FMath::Sin(A) * D); bool bOk = true; for (const V& Q : Z.Piliers) { bOk &= FVector2D::Distance(P, Q) > 1100; } for (const FMeuble& Q : Z.Meubles) { bOk &= FVector2D::Distance(P, Q.P) > 900; } if (!bOk) { continue; }
@@ -178,5 +178,6 @@ void FMobaGraine::PointEpreuve(double X, double Y, FPoint& O) const
 	{
 		if (D < 0) { O.Tui = ETui::Paroi; O.Pave = FMath::Max(O.Pave, 0.5f); Gu = Pr = 0; } if (D < -760 + 70 * N1) { O.Tui = ETui::Roche; O.Massif = 1; O.Pave = 0; } if (D < -1450 + 260 * N1 + 90 * N2) { O.Tui = ETui::Vide; O.bVide = true; }
 	}
+	if (O.H < -6) { O.H = -6 + 0.15f * (O.H + 6); }      // un creux ne passe jamais sous le niveau de l'eau : seules les vraies mares sont mouillees
 	if (O.Tui == ETui::Sol && Gu > 0) { O.Eau = Gu; O.Lac = Pr; O.H -= 46 * Lisse(0.15f, 0.85f, Gu); if (Pr > 0.5f) { O.Tui = ETui::Profond; } else if (Gu > 0.55f) { O.Tui = ETui::Eau; } O.Pave *= 1 - Gu; }
 }

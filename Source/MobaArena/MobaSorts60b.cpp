@@ -278,7 +278,7 @@ bool AMobaHero::Sort60(int32 Slot, const FVector& Where, AMobaUnit* Vise, FMobaH
 	case 423: if (Vise) { Vise->VuT = FMath::Max(Vise->VuT, 1.5f); if (AMobaProjectile* P = Fleche(MuzzleLocation(), Vise, H, Ab.Speed, NAME_None, 1.8f)) { P->Speed = Ab.Speed; } MobaFlux::Depart(this, St, MuzzleLocation(), Dir, C); Son(TEXT("S_Boom"), 0.9f); G->ShakeCamera(Ici, 0.7f); } return true;
 
 	// ----------------------------------------------------------------- Calixte
-	case 430: if (PN[0] < 4) { Rembourse(0, TEXT("Attaquez pour vous concentrer")); return true; } PN[0] = 0; PT[1] = Ab.BuffDur; BuffAS = Ab.BuffAS + 0.07f * (R - 1); BuffAST = Ab.BuffDur; Benit(this); Son(TEXT("S_Buff")); return true;
+	case 430: if (PN[0] < 4) { Rembourse(0, TEXT("Attaquez pour vous concentrer")); return true; } PN[0] = 0; PT[1] = Ab.BuffDur; Cadence(Ab.BuffAS + 0.07f * (R - 1), Ab.BuffDur); Benit(this); Son(TEXT("S_Buff")); return true;
 	case 431: Salve(ModS(TEXT("SM_P_FlecheVerre"))); return true;
 	case 432:
 	{
@@ -294,7 +294,7 @@ bool AMobaHero::Sort60(int32 Slot, const FVector& Where, AMobaUnit* Vise, FMobaH
 
 	// ----------------------------------------------------------------- Tomoe
 	case 450: for (int32 s = -1; s <= 1; s += 2) { PlusTard(s < 0 ? 0.01f : 0.1f, [H, Ab, Dir, s](AMobaHero* X) { FMobaHit Y = H; if (s > 0) { Y.Damage *= 0.6f; } if (AMobaProjectile* P = X->Trait(X->GetActorLocation() + LatS(Dir) * s * 32, Dir, Y, Ab, ModS(TEXT("SM_P_EventailLame")))) { P->Tourne = 900; TWeakObjectPtr<AMobaHero> W(X); P->Fin = [W](AMobaProjectile* Q) { if (W.IsValid()) { W->Lame45(Q->GetActorLocation()); } }; } }); } Son(TEXT("S_Slash")); return true;
-	case 451: PT[1] = Ab.BuffDur; BuffAS = Ab.BuffAS + 0.05f * (R - 1); BuffAST = Ab.BuffDur; Benit(this); Son(TEXT("S_Buff")); return true;
+	case 451: PT[1] = Ab.BuffDur; Cadence(Ab.BuffAS + 0.05f * (R - 1), Ab.BuffDur); Benit(this); Son(TEXT("S_Buff")); return true;
 	case 452:
 	{
 		TSharedPtr<TMap<uint32, int32>> Nb = MakeShared<TMap<uint32, int32>>(); int32 K = 0;
@@ -367,7 +367,7 @@ bool AMobaHero::Sort60(int32 Slot, const FVector& Where, AMobaUnit* Vise, FMobaH
 		Son(TEXT("S_Boom"), 0.8f); return true;
 
 	// ----------------------------------------------------------------- Pepin
-	case 500: BuffAS = Ab.BuffAS + 0.08f * (R - 1); BuffAST = Ab.BuffDur; Benit(this); Son(TEXT("S_Buff")); return true;
+	case 500: Cadence(Ab.BuffAS + 0.08f * (R - 1), Ab.BuffDur); Benit(this); Son(TEXT("S_Buff")); return true;
 	case 502:
 		if (!Vise) { return true; } if (PZ[0].IsValid()) { PZ[0]->Finit(); } PU[0] = Vise; PT[0] = 4; PN[0] = 0;
 		if (AMobaZone* Z = AMobaZone::Pose(this, Vise->Ground(), 90, 4, C, ObjS(TEXT("SM_P_Bille")), 2.2f)) { Z->bEffets = false; Z->Suit = Vise; Z->Hauteur = Vise->HeadHeight() + 5; Z->Tourne = 220; PZ[0] = Z; Z->Fin = [M, H, Ab, V](AMobaZone* X) { AMobaHero* Me = M.Get(); if (!Me) { return; } if (Me->PU[0] == V) { Me->PT[0] = 0; Me->PU[0] = nullptr; } FMobaHit Y = H; Y.Damage *= 1 + 0.35f * FMath::Min(4.f, Me->PN[0]); Me->Eclate(X->GetActorLocation(), Ab.Radius, Y, Ab.Color, true); if (Me->PN[0] >= 4) { Me->Cooldown[1] = 0; } }; } Son(TEXT("S_Impact")); return true;
@@ -451,7 +451,7 @@ bool AMobaHero::Sort60(int32 Slot, const FVector& Where, AMobaUnit* Vise, FMobaH
 	case 580: if (AMobaProjectile* P = Trait(Ici, Dir, H, Ab, ModS(TEXT("SM_P_Dague")))) { P->Avance = [M, L = 0.f](AMobaProjectile* X, float Dt) mutable { if ((L -= X->Speed * Dt) <= 0 && M.IsValid()) { L = 170; if (AMobaZone* Z = M->Champ(X->GetActorLocation(), 130, 5, 1, nullptr, nullptr, QTrainD)) { Z->bEffets = false; Z->Avance = [T = 0.f](AMobaZone* Q, float D2) mutable { if ((T -= D2) <= 0) { T = 0.22f; MobaFlux::Sillage(Q, Q->Style, Q->GetActorLocation() + FVector(FMath::FRandRange(-80.f, 80.f), FMath::FRandRange(-50.f, 50.f), 14), FVector(0, 0, 1), Q->Couleur, 1.2f); } }; } } }; } Son(TEXT("S_Slash")); return true;
 	case 581: PT[7] = Ab.BuffDur; if (AMobaZone* Z = AMobaZone::Pose(this, Ground(), 85, Ab.BuffDur, C)) { Z->Suit = this; } Benit(this); Son(TEXT("S_Buff")); return true;
 	case 582: if (Vise) { const float D = H.Damage, Pe = 1.1f + 0.1f * R; H.Damage = 1; Vise->TakeHit(this, H); Vise->BruleId(this, QSpectre, D, 2, false); Lien(Vise, 2, Ab.Range + 170, [Pe](AMobaHero* X, AMobaUnit* U) { U->TakeHit(X, CtrlCC(ECC::Peur, Pe)); MobaFlux::Onde(X, X->Style(), U->GetActorLocation(), 120, X->Def().Accent, true); }); Son(TEXT("S_Cast")); } return true;
-	case 583: { const int32 E = Team == EMobaTeam::Blue ? 1 : 0; G->NoirT[E] = FMath::Max(G->NoirT[E], 4.f); G->VisionT = 0; Ouvre(3, 1, 4.5f); Benit(this); MobaFlux::Onde(this, St, Ici, 500, C, true); Son(TEXT("S_Boom"), 0.8f); return true; }
+	case 583: { if (G->Survie) { for (AMobaHero* X : G->Heroes) { if (X && X->Team != Team && !X->bDead && FVector::DistSquared2D(X->GetActorLocation(), Ici) < 3000.0 * 3000.0) { X->NoirH = 4; } } } else { const int32 E = Team == EMobaTeam::Blue ? 1 : 0; G->NoirT[E] = FMath::Max(G->NoirT[E], 4.f); } G->VisionT = 0; Ouvre(3, 1, 4.5f); Benit(this); MobaFlux::Onde(this, St, Ici, 500, C, true); Son(TEXT("S_Boom"), 0.8f); return true; }
 
 	// ----------------------------------------------------------------- Sixtine
 	case 590: Salve(ModS(TEXT("SM_P_CarteJeu"))); return true;
@@ -574,7 +574,7 @@ bool AMobaHero::Sort60(int32 Slot, const FVector& Where, AMobaUnit* Vise, FMobaH
 		if (AMobaProjectile* P = Trait(Ici, Dir, H, Ab, ModS(TEXT("SM_P_HarponTreuil"))))
 		{
 			P->Touche = [M, Ab](AMobaProjectile*, AMobaUnit* U) { AMobaHero* X = M.Get(); if (!X || X->bDead) { return; } const FVector Mi = (X->Ground() + U->Ground()) * 0.5f, D = VersS(X, U); MobaFlux::Foudre(X, X->GetActorLocation() + FVector(0, 0, 50), U->GetActorLocation() + FVector(0, 0, 40), Ab.Color); if (!U->bDead) { U->Projette(Mi + D * 75, 1500); } if (X->RootT <= 0) { X->Fonce(Mi - D * 75, 900, 1500, Ab, nullptr); } };
-			P->Avance = [M, Ab, Ici, bVu = false](AMobaProjectile* X, float) mutable { AMobaHero* Me = M.Get(); if (bVu || !Me || Me->bDead || Me->RootT > 0 || FVector::Dist2D(X->GetActorLocation(), Ici) < 280) { return; } FVector Q; const FVector L = X->GetActorLocation(); if (Moba::ProjectToNav(Me, L, Q, 60) && FVector::Dist2D(L, Q) < 45) { return; } bVu = true; MobaFlux::Foudre(Me, Me->GetActorLocation() + FVector(0, 0, 50), L, Ab.Color); Me->Fonce(L - VersS(Me, Me) - (L - Ici).GetSafeNormal2D() * 60, 1200, 1700, Ab, nullptr); X->Speed = 9000; X->Hit.Damage = 0; X->SetActorHiddenInGame(true); };
+			P->Avance = [M, Ab, Ici, bVu = false](AMobaProjectile* X, float) mutable { AMobaHero* Me = M.Get(); if (bVu || !Me || Me->bDead || Me->RootT > 0 || FVector::Dist2D(X->GetActorLocation(), Ici) < 280) { return; } FVector Q; const FVector L = X->GetActorLocation(); if (Moba::ProjectToNav(Me, L, Q, 60) && FVector::Dist2D(L, Q) < 45) { return; } bVu = true; MobaFlux::Foudre(Me, Me->GetActorLocation() + FVector(0, 0, 50), L, Ab.Color); Me->Fonce(L - VersS(Me, Me) - (L - Ici).GetSafeNormal2D() * 60, 1200, 1700, Ab, nullptr); X->Destroy(); };      // plante dans le mur : il n'accroche plus personne derriere
 		}
 		Son(TEXT("S_Slash"), 0.8f); return true;
 	case 711: PT[0] = Ab.BuffDur; Protege(this, Bouclier + 0.06f * Stats.HP, Ab.BuffDur); Benit(this); Son(TEXT("S_Buff")); return true;
@@ -685,7 +685,7 @@ bool AMobaHero::Sort60(int32 Slot, const FVector& Where, AMobaUnit* Vise, FMobaH
 		const AMobaUnit* De = Hote83(); if (AMobaProjectile* P = Trait(De->GetActorLocation(), Dir, H, Ab)) { P->Avance = [M, Age = 0.f](AMobaProjectile* X, float Dt) mutable { AMobaHero* Me = M.Get(); if (!Me) { return; } Age += Dt; const FVector Ve = (Me->Curs() - X->GetActorLocation()).GetSafeNormal2D(), D = X->GetActorForwardVector().GetSafeNormal2D(); if (!Ve.IsNearlyZero() && FVector::Dist2D(Me->Curs(), X->GetActorLocation()) > 60) { const float E = FMath::FindDeltaAngleDegrees(D.Rotation().Yaw, Ve.Rotation().Yaw); X->Vers(D.RotateAngleAxis(FMath::Clamp(E, -260 * Dt, 260 * Dt), FVector::UpVector)); } if (Age > 1) { X->Hit.SlowPct = 0.6f; X->Hit.SlowDur = 1.6f; X->Speed = FMath::Min(1300.f, X->Speed + 500 * Dt); } }; } Son(TEXT("S_Cast")); return true;
 	}
 	case 831: if (!Vise || Vise == this) { Rembourse(1, TEXT("Visez un allié")); return true; } PN[0] = 1; PU[0] = Vise; Ouvre(1, 1, 600); OrderStop(); IntouchT = 0.2f; MobaFlux::Impact(this, St, Ici, Haut3, C, 1.2f); Benit(Vise); Son(TEXT("S_Dash")); return true;
-	case 832: { AMobaUnit* T = Hote83(); Soigne(T, Soin); if (T != this) { Soigne(this, Soin * 0.4f); } T->Accelere(Ab.BuffMS, Ab.BuffDur); T->BuffAS = Ab.BuffAS; T->BuffAST = Ab.BuffDur; Benit(T); Son(TEXT("S_Buff")); return true; }
+	case 832: { AMobaUnit* T = Hote83(); Soigne(T, Soin); if (T != this) { Soigne(this, Soin * 0.4f); } T->Accelere(Ab.BuffMS, Ab.BuffDur); T->Cadence(Ab.BuffAS, Ab.BuffDur); Benit(T); Son(TEXT("S_Buff")); return true; }
 	case 833:
 	{
 		TSharedPtr<TMap<uint32, int32>> Nb = MakeShared<TMap<uint32, int32>>(); for (int32 i = 0; i < 7; ++i) { PlusTard(0.02f + 0.42f * i, [H, Ab, Dir, Nb](AMobaHero* X) { if (X->bDead || X->Fige()) { return; } const FVector P = X->Hote83()->GetActorLocation(); TWeakObjectPtr<AMobaHero> W(X); if (AMobaProjectile* T = X->Trait(P, Dir, H, Ab)) { T->Touche = [W, Nb](AMobaProjectile*, AMobaUnit* U) { if (++Nb->FindOrAdd(U->GetUniqueID()) == 3 && W.IsValid() && !U->bDead) { U->TakeHit(W.Get(), CtrlS(0, 1.75f)); MobaFlux::Onde(W.Get(), W->Style(), U->GetActorLocation(), 120, W->Def().Accent, true); } }; } for (int32 j = -2; j <= 2; ++j) { MobaFlux::Sillage(X, X->Style(), P + Dir * 70 + LatS(Dir) * j * 60, Dir, Ab.Color, 1.6f); } Moba::Sound(X, TEXT("S_Cast"), P, 0.5f); }); } return true;
@@ -698,7 +698,7 @@ bool AMobaHero::Sort60(int32 Slot, const FVector& Where, AMobaUnit* Vise, FMobaH
 		TArray<AMobaHero*> L; if (AMobaHero* T = Cast<AMobaHero>(Vise ? Vise : this)) { L.Add(T); } while (L.Num() < 3) { AMobaHero* B = nullptr; for (AMobaHero* X : G->Heroes) { if (X && !X->bDead && X->Team == Team && !L.Contains(X) && L.Num() && FVector::Dist2D(X->GetActorLocation(), L.Last()->GetActorLocation()) < 700 && (!B || PvS(X) < PvS(B))) { B = X; } } if (!B) { break; } L.Add(B); }
 		for (int32 i = 0; i < L.Num(); ++i) { TWeakObjectPtr<AMobaUnit> W(L[i]), Av(i ? (AMobaUnit*)L[i - 1] : (AMobaUnit*)this); PlusTard(0.02f + 0.2f * i, [W, Av, Soin, C](AMobaHero* X) { if (!W.IsValid() || W->bDead) { return; } X->Soigne(W.Get(), Soin * (1.3f - 0.3f * PvS(W.Get()))); if (Av.IsValid() && Av != W) { MobaFlux::Foudre(X, Av->GetActorLocation() + FVector(0, 0, 60), W->GetActorLocation() + FVector(0, 0, 60), C); } AMobaFx::Column(X, W->GetActorLocation(), 55, 260, C, 0.6f); }); } Son(TEXT("S_Buff")); return true;
 	}
-	case 843: Allies(Ici, Ab.Radius + 100, [&](AMobaHero* X) { X->BuffAS = Ab.BuffAS; X->BuffAST = Ab.BuffDur; Benit(X); }); return false;
+	case 843: Allies(Ici, Ab.Radius + 100, [&](AMobaHero* X) { X->Cadence(Ab.BuffAS, Ab.BuffDur); Benit(X); }); return false;
 
 	// ----------------------------------------------------------------- Solveig
 	case 850: if (Vise) { if (AMobaProjectile* P = Fleche(MuzzleLocation(), Vise, H, Ab.Speed)) { P->Touche = [M, H](AMobaProjectile*, AMobaUnit* U) { if (M.IsValid()) { M->Rebond(U, H, 3, 520, NAME_None, nullptr); } }; } Son(TEXT("S_Cast")); } return true;

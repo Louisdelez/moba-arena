@@ -7,6 +7,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
+#include "Misc/PackageName.h"
 
 namespace
 {
@@ -70,6 +71,11 @@ bool FMobaBeteProxy::Evaluate(FPoseContext& Sortie)
 }
 
 // ============================================================ Creature
+/** Posture assise d'un cavalier ; nul tant qu'elle n'est pas dans le jeu. */
+UAnimSequence* UMobaBeteAnim::Cavalier()
+{
+	static const bool bLa = FPackageName::DoesPackageExist(TEXT("/Game/Moba/Betes/AN_Cavalier")); return bLa ? LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Moba/Betes/AN_Cavalier.AN_Cavalier"), nullptr, LOAD_NoWarn | LOAD_Quiet) : nullptr;
+}
 USkeletalMesh* UMobaBeteAnim::Corps(const FString& NomModele, FString& Court)
 {
 	Court = NomModele.StartsWith(TEXT("SM_")) ? NomModele.RightChop(3) : NomModele;
@@ -80,7 +86,14 @@ USkeletalMesh* UMobaBeteAnim::Corps(const FString& NomModele, FString& Court)
 void UMobaBeteAnim::Prepare(const FString& Nom)
 {
 	Clips.SetNum((int32)EGeste::Nb); if (const FPas* P = Trouve(Nom)) { VMarche = P->Marche; VCourse = P->Course; }
-	for (int32 i = 0; i < (int32)EGeste::Nb; ++i) { Clips[i] = LoadObject<UAnimSequence>(nullptr, *FString::Printf(TEXT("/Game/Moba/Betes/AN_%s_%s.AN_%s_%s"), *Nom, GNoms[i], *Nom, GNoms[i]), nullptr, LOAD_NoWarn | LOAD_Quiet); }
+	// Une table par espece, mouvements absents compris : une creature qui parait ne cherche plus rien sur le disque
+	struct FEspece { TWeakObjectPtr<UAnimSequence> C[(int32)EGeste::Nb]; bool bRien[(int32)EGeste::Nb] = {}; }; static TMap<FString, FEspece> Vues; FEspece& E = Vues.FindOrAdd(Nom);
+	for (int32 i = 0; i < (int32)EGeste::Nb; ++i)
+	{
+		Clips[i] = E.C[i].Get(); if (Clips[i] || E.bRien[i]) { continue; }
+		const FString Pq = FString::Printf(TEXT("/Game/Moba/Betes/AN_%s_%s"), *Nom, GNoms[i]); if (FindPackage(nullptr, *Pq) || FPackageName::DoesPackageExist(Pq)) { Clips[i] = LoadObject<UAnimSequence>(nullptr, *FString::Printf(TEXT("%s.AN_%s_%s"), *Pq, *Nom, GNoms[i]), nullptr, LOAD_NoWarn | LOAD_Quiet); }
+		E.C[i] = Clips[i]; E.bRien[i] = !Clips[i];
+	}
 	if (!A(EGeste::Repos)) { UE_LOG(LogMoba, Warning, TEXT("Creature %s : aucun mouvement trouve"), *Nom); }
 	TRepos = FMath::FRand() * Duree(EGeste::Repos); Phase = FMath::FRand(); Tour = FMath::Rand() % 2;
 }

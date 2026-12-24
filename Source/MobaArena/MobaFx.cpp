@@ -4,6 +4,7 @@
 #include "MobaGameMode.h"
 #include "MobaHero.h"
 #include "MobaParticules.h"
+#include "MobaPrevu.h"
 #include "MobaUnit.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -78,8 +79,8 @@ float AMobaFx::FloorZ(const UObject* Ctx, const FVector& Loc) { return Moba::Flo
 void AMobaFx::Ring(const UObject* Ctx, const FVector& Loc, float R, const FLinearColor& Color, float InLife, float Discret)
 {
 	if (FMobaCapte::Prend(EEvt::Cercle, 0, Loc, FVector::ZeroVector, Color, R, InLife, Discret)) { return; }
-	const float S = R * 2.f / 100.f, D = Discret > 0 ? 0.88f : 0.35f;
-	AMobaFx* F = Spawn(Ctx, TEXT("Plane"), TEXT("M_FxRing"), FVector(Loc.X, Loc.Y, 9 + FloorZ(Ctx, Loc)), FRotator::ZeroRotator, FVector(S * D, S * D, 1), FVector(S, S, 1), Color, InLife, Discret > 0 ? Discret : 1.f);
+	const float S = R * 2.f / 100.f, D = Discret > 0 ? 0.88f : 0.60f;
+	AMobaFx* F = Spawn(Ctx, TEXT("Plane"), TEXT("M_FxRing"), FVector(Loc.X, Loc.Y, 9 + FloorZ(Ctx, Loc)), FRotator::ZeroRotator, FVector(S * D, S * D, 1), FVector(S, S, 1), Color, InLife, Discret > 0 ? Discret * 0.8f : 0.45f);
 	if (F && F->Mat && Discret > 0) { F->Mat->SetScalarParameterValue(TEXT("Thin"), 1.f); }
 }
 void AMobaFx::Sphere(const UObject* Ctx, const FVector& Loc, float R, const FLinearColor& Color, float InLife)
@@ -106,10 +107,10 @@ void AMobaProjectile::SetupMesh(FName MeshName, const FLinearColor& InColor, flo
 	if (UMaterialInterface* M = bObjet ? nullptr : Moba::Material(TEXT("M_FxSolid")))
 	{
 		UMaterialInstanceDynamic* D = UMaterialInstanceDynamic::Create(M, this);
-		D->SetVectorParameterValue(TEXT("Color"), bAuto ? InColor * 0.14f : InColor);
+		D->SetVectorParameterValue(TEXT("Color"), bAuto ? InColor * 0.55f : InColor);
 		Mesh->SetMaterial(0, D);
 	}
-	SetActorScale3D(FVector(Scale));
+	const bool bFuseau = !bObjet && !bAuto && MeshName == FName(TEXT("SM_Bolt")); SetActorScale3D(bFuseau ? FVector(Scale * 0.85f, Scale * 0.42f, Scale * 0.42f) : FVector(bObjet || bAuto ? Scale : Scale * 0.8f));      // un trait de lumiere, pas une feuille
 }
 
 void AMobaProjectile::InitHoming(AMobaUnit* Src, AMobaUnit* T, const FMobaHit& H, float InSpeed, FName MeshName, const FLinearColor& InColor, float Scale, float Arc)
@@ -160,7 +161,10 @@ void AMobaProjectile::Tick(float Dt)
 	const float Step = Speed * Dt; if (Tourne != 0) { Mesh->AddLocalRotation(FRotator(0, Tourne * Dt, 0)); }
 	if (Moba::Miroir() && Suivi.bLa)
 	{
-		float Y = 0; const FVector P = Suivi.Ici(Y); SetActorLocationAndRotation(P, FRotator(Suivi.V.SizeSquared() > 400 ? Suivi.V.Rotation().Pitch : 0, Y, 0));
+		float Y = 0; FVector P = Suivi.Ici(Y);
+		// Mon champion a un peu d'avance sur les autres : le tir ennemi qui s'en approche se montre la ou il est a la meme heure que lui. Ce qui a l'air esquive l'est
+		float Va = 0; if (const AMobaGameMode* G = AMobaGameMode::Get(this); FMobaPrevu::Avance > 0 && !bHoming && Team != EMobaTeam::Blue && G && G->PlayerHero) { Va = FMath::Min(FMobaPrevu::Avance, 0.12f) * FMath::Clamp((1100.f - (float)FVector::Dist2D(P, G->PlayerHero->GetActorLocation())) / 500.f, 0.f, 1.f); }
+		AvT = FMath::FInterpConstantTo(AvT, Va, Dt, 0.5f); P += FVector(Suivi.V.X, Suivi.V.Y, 0) * AvT; SetActorLocationAndRotation(P, FRotator(Suivi.V.SizeSquared() > 400 ? Suivi.V.Rotation().Pitch : 0, Y, 0));
 	}
 	if (Style != 242 && !Moba::Miroir()) { if (AMobaGameMode* G = AMobaGameMode::Get(this)) { if (AMobaZone* Mur = G->MurSur(Team, GetActorLocation(), GetActorLocation() + GetActorForwardVector() * (Step + 10))) { MobaFlux::Impact(this, Mur->Style, GetActorLocation(), -GetActorForwardVector(), Mur->Couleur, 0.9f); Destroy(); return; } } }
 
@@ -245,7 +249,7 @@ void AMobaArea::Init(AMobaUnit* Src, const FMobaAbility& Ab, const FMobaHit& InH
 	{
 		Mat = UMaterialInstanceDynamic::Create(M, this);
 		Mat->SetVectorParameterValue(TEXT("Color"), Ab.Color);
-		Mat->SetScalarParameterValue(TEXT("Fill"), 0.03f); Mat->SetScalarParameterValue(TEXT("Thin"), (0.075f - FMath::Clamp(5.f / FMath::Max(60.f, Ab.Radius), 0.004f, 0.07f)) / 0.059f);      // trait fin, quelle que soit la taille
+		Mat->SetScalarParameterValue(TEXT("Fill"), 0.03f); Mat->SetScalarParameterValue(TEXT("Opacity"), 0.58f);
 		Telegraph->SetMaterial(0, Mat);
 	}
 	// Ce qui tombe : l'objet du champion quand il en a un, rien quand le sort sort du sol, sinon un eclat
@@ -275,7 +279,7 @@ void AMobaArea::Tick(float Dt)
 {
 	Super::Tick(Dt);
 	Age += Dt;
-	const float T = FMath::Clamp(Age / FMath::Max(0.05f, Ability.Delay), 0.f, 1.f);
+	const float Du = FMath::Max(0.05f, Ability.Delay), T = FMath::Clamp((Age + AvT) / Du, 0.f, 1.f);      // AvT : chez un joueur en ligne, le cercle ennemi se remplit a l'heure de son champion
 	if (Mat) { Mat->SetScalarParameterValue(TEXT("Fill"), 0.02f + 0.055f * T); }
 	Falling->SetRelativeLocation(FVector((1 - T) * -500, 0, 1600 * (1 - T * T)));
 	Falling->AddLocalRotation(FRotator(200 * Dt, 400 * Dt, 0));
@@ -286,7 +290,7 @@ void AMobaArea::Tick(float Dt)
 		MobaFlux::Prepare(this, Ability.Style, GetActorLocation(), Ability.Radius, Ability.Color, T);
 		MobaFlux::Sillage(this, Ability.Style, Falling->GetComponentLocation(), FVector(0.3f, 0, -0.95f), Ability.Color, FMath::Clamp(Ability.Radius / 130.f, 0.9f, 2.4f));
 	}
-	if (T >= 1.f) { if (!Moba::Miroir()) { Explode(); } Destroy(); }
+	if (Age >= Du) { if (!Moba::Miroir()) { Explode(); } Destroy(); }
 }
 
 void AMobaArea::Explode()

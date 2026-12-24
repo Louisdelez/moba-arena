@@ -1,5 +1,6 @@
 // Mode survie, hors partie : la liste des mondes, la naissance d'un monde, et l'ecran d'attente.
 #include "MobaHUD.h"
+#include "MobaLangue.h"
 #include "MobaCartes.h"
 #include "MobaClient.h"
 #include "MobaEnLigne.h"
@@ -32,7 +33,7 @@ void AMobaHUD::DrawMondes()
 	for (int32 i = 0; i < L.Num(); ++i)
 	{
 		const FMobaFicheMonde& F = L[i]; const float Y = RY + i * RH - D0; Al = Estompe(Y, RH, RY, RY + Vue); if (Al <= 0.02f) { continue; } const bool bS = MdSel == i, bO = Over(LX + 28, Y, LW - 70, RH - 8); const float E = Ease(Key(2200, i), bS ? 1 : (bO ? 0.5f : 0));
-		Rect(LX + 28, Y, LW - 70, RH - 8, FMath::Lerp(Hex(0x0B131C, 0.75f), Hex(0x1A3540, 0.9f), E)); Rect(LX + 28, Y, 3, RH - 8, bS ? Teal : Hex(0x6B5630)); Tient(F.Nom, LX + 52, Y + 29, 470, 25, FMath::Lerp(Bone, GoldHi, E), 0, Deco); Text(FString::Printf(TEXT("Jour %d  ·  %s  ·  graine %lld"), F.Jour, NDiff[FMath::Clamp(F.Difficulte, 0, 2)], F.Graine), LX + 52, Y + 62, 16, Mist, 0, Body, true);
+		Rect(LX + 28, Y, LW - 70, RH - 8, FMath::Lerp(Hex(0x0B131C, 0.75f), Hex(0x1A3540, 0.9f), E)); Rect(LX + 28, Y, 3, RH - 8, bS ? Teal : Hex(0x6B5630)); Tient(MobaLangue::Nom(F.Nom), LX + 52, Y + 29, 470, 25, FMath::Lerp(Bone, GoldHi, E), 0, Deco); Text(FString::Printf(TEXT("Jour %d  ·  %s  ·  graine %lld"), F.Jour, NDiff[FMath::Clamp(F.Difficulte, 0, 2)], F.Graine), LX + 52, Y + 62, 16, Mist, 0, Body, true);
 		// Un fil par boss vaincu
 		for (int32 k = 0; k < 5; ++k) { const float X = LX + LW - 262 + k * 38; const bool bV = F.Vaincus >> k & 1; const FString Fi = FString::Printf(TEXT("T_UI_TR_%s"), GTerreObjets[ETerre::fil_meule_ + k].Cle); if (Image(Fi)) { Tex(*Fi, X - 15, Y + 14, 30, 30, bV ? FLinearColor::White : FLinearColor(0.05f, 0.05f, 0.06f, 0.9f)); } else { Glyph(TEXT("Skull"), X, Y + 29, 22, bV ? GoldHi : Hex(0x2C2A30)); } } Text(Depuis(F.Quand), LX + LW - 66, Y + 62, 15, Mist, 2, Body, true); if (Al > 0.5f) { Click(LX + 28, Y, LW - 70, RH - 8, EAct::MdSel, i); }
 	}
@@ -54,10 +55,15 @@ bool AMobaHUD::ClicMondes(EAct Act, int32 Arg)
 	case EAct::MdJoue: if (FichesM.IsValid() && FichesM->IsValidIndex(MdSel)) { Entre((*FichesM)[MdSel]); } return true;
 	case EAct::MdDiff: MdDiff = Arg; Son(); return true;
 	case EAct::MdGarde: bMdGarde = !bMdGarde; Son(); return true;
-	case EAct::MdSuppr: if (!FichesM.IsValid() || !FichesM->IsValidIndex(MdSel)) { return true; } if (!bMdSuppr) { bMdSuppr = true; Son(); return true; } Moba::EffaceMonde((*FichesM)[MdSel].Nom); RelisMondes(); Son(); return true;
+	case EAct::MdSuppr: if (!FichesM.IsValid() || !FichesM->IsValidIndex(MdSel)) { return true; } if (!bMdSuppr) { bMdSuppr = true; Son(); return true; } 
+		{
+			// Le monde regarde derriere les menus se rend d'abord
+			const FMobaFicheMonde F = (*FichesM)[MdSel]; if (G && G->Terres && !G->Terres->bParti) { G->Terres->Libere(); if (G->Terres->NomMonde == F.Nom) { G->Terres->NomMonde.Reset(); } } if (Moba::GChoixMonde.Nom == F.Nom) { Moba::GChoixMonde = FMobaChoixMonde(); }
+			if (!Moba::EffaceMonde(F.Chemin)) { Moba::GSouciMonde = TEXT("Ce monde est encore ouvert dans un autre jeu"); } RelisMondes(); Son(); return true;
+		}
 	case EAct::MdCree:
 	{
-		FString N = Textes[13].TrimStartAndEnd(); if (N.IsEmpty()) { N = FString::Printf(TEXT("Monde de %s"), *Moi().Nom); } const FString Racine = N; for (int32 k = 2; FichesM.IsValid() && FichesM->ContainsByPredicate([&N](const FMobaFicheMonde& F) { return F.Nom.Equals(N, ESearchCase::IgnoreCase); }); ++k) { N = FString::Printf(TEXT("%s %d"), *Racine, k); }
+		FString N = Moba::NomDeMonde(Textes[13]); if (N.IsEmpty()) { N = Moba::NomDeMonde(MobaLangue::Tr(FString::Printf(TEXT("Monde de %s"), *Moi().Nom))); } const FString Racine = N.Left(34).TrimEnd(); for (int32 k = 2; FichesM.IsValid() && FichesM->ContainsByPredicate([&N](const FMobaFicheMonde& F) { return F.Nom.Equals(N, ESearchCase::IgnoreCase) || F.Chemin.Equals(Moba::DossierMonde(N), ESearchCase::IgnoreCase); }); ++k) { N = FString::Printf(TEXT("%s %d"), *Racine, k); }
 		FMobaFicheMonde F; F.Nom = N; F.Graine = Moba::GraineDe(Textes[14]); F.Difficulte = MdDiff; F.bGarde = bMdGarde; Textes[13].Empty(); Textes[14].Empty(); Entre(F); return true;
 	}
 	case EAct::MdOuvre: if (FichesM.IsValid() && FichesM->IsValidIndex(MdSel)) { const FMobaFicheMonde& F = (*FichesM)[MdSel]; FMobaChoixMonde& C = Moba::GChoixMonde; C.Nom = F.Nom; C.Graine = F.Graine; C.Difficulte = F.Difficulte; C.bGarde = F.bGarde; HoteCarte = CarteTerres(); Textes[8] = F.Nom; Defils.Remove(61); Go(EMobaScreen::EnLigne); Son(); } return true;

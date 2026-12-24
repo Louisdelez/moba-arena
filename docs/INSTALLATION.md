@@ -1,6 +1,6 @@
 # Installation
 
-Ce guide explique comment ouvrir et compiler le projet à partir du dépôt.
+Ce guide explique comment ouvrir et compiler le projet à partir du dépôt. Pour seulement jouer, voir [Jouer](JOUER.md#installer-le-jeu).
 
 > **À lire d'abord.** Le dépôt contient tout le code, les scripts de fabrication, les données, les cartes et les matières. Il ne contient **pas** les modèles, textures et animations compilés (11 Go, à télécharger dans les [Releases](https://github.com/Louisdelez/moba-arena/releases)), ni les mannequins d'Epic Games (à copier depuis Unreal). Le code se compile sans eux, mais le jeu ne peut pas s'afficher tant qu'ils manquent. Voir [Ce qui n'est pas dans le dépôt](#ce-qui-nest-pas-dans-le-dépôt).
 
@@ -12,10 +12,12 @@ Ce guide explique comment ouvrir et compiler le projet à partir du dépôt.
 | Unreal Engine | 5.9, installé par l'Epic Games Launcher | le moteur |
 | Visual Studio | une version acceptée par Unreal 5.9, avec « Développement de jeux en C++ » | compiler le C++ |
 | Blender | 5.3 | refaire les graphismes (facultatif) |
+| Go | 1.27 | compiler le [service central](CENTRAL.md) : comptes, amis, recherche de parties |
+| PostgreSQL | 14 ou plus récent | la base du service ; il suffit que son dossier existe, le service s'occupe du reste |
 | Carte graphique | compatible DirectX 12, Shader Model 6 | jouer |
 | Place libre | environ 10 Go à télécharger, puis 11 Go une fois décompressés | les graphismes |
 
-Repère de performance : sur une RTX 3060, en 1920 × 1080 et qualité Ultra, la carte 5 contre 5 tourne autour de 65 images par seconde. Le jeu utilise alors environ 8 Go de mémoire vidéo.
+Repère de performance : sur une RTX 3060 et un Core i5-12400F, en 1920 × 1080 et qualité Haute (celle par défaut), la carte 5 contre 5 tourne à environ 250 images par seconde et utilise un peu moins de 5 Go de mémoire vidéo. Les autres modes sont dans [Performance](PERFORMANCE.md).
 
 ## 1. Récupérer le projet
 
@@ -29,6 +31,7 @@ Les lanceurs et les scripts ont été écrits pour une machine précise. Remplac
 |---|---|---|
 | `D:\Programmes\UE_5.9` | Unreal Engine | les `.bat` à la racine, `Scripts\*.ps1` |
 | `D:\Programmes\Blender` | Blender | `Ouvrir Blender.bat`, `Art\*.ps1`, `Scripts\*.ps1`, `Scripts\objets.py` |
+| `D:\Programmes\PostgreSQL`, `D:\Programmes\go` | PostgreSQL et Go | `Central\local.go` (ou la variable `MOBA_PG`), `Scripts\central.ps1` |
 | `D:\Programmes\ArtCraft` | TextureCraft, pour la finition des champions | `Art\finition.py` |
 | `E:\Moba Arena` | le dossier du projet | `Scripts\simule.ps1`, `Scripts\betes.ps1`, `Scripts\equilibrage.py`, `Art\betes_val.py`, `Art\betes2_rig.py`, `Art\betes3_rig.py` |
 
@@ -78,14 +81,34 @@ Seulement pour refaire des champions : téléchargez le paquet **Human Base Mesh
 | `Ouvrir dans Unreal.bat` | ouvre le projet dans l'éditeur |
 | `Jouer.bat` | lance le jeu en plein écran, sans fabriquer d'exécutable |
 
+Le jeu demande un compte. Fabriquez le service une fois :
+
+```powershell
+.\Scripts\central.ps1 -SansLinux
+```
+
+Le jeu le lance ensuite tout seul, et garde les comptes sur ce PC. Voir [Service central](CENTRAL.md) pour un service commun à plusieurs joueurs.
+
 ## 5. Fabriquer une version à distribuer
 
 ```powershell
-.\Scripts\fabrique.ps1     # exécutable autonome dans Saved\Fabrique
+.\Scripts\fabrique.ps1     # version autonome dans Saved\Fabrique, puis un essai de ses huit cartes
 .\Scripts\distribue.ps1    # range deux dossiers prêts à donner : Distribution\Jeu et Distribution\Serveur
 ```
 
+Le jeu y est en version finale (*Shipping*) : il garde ses réglages dans `%LOCALAPPDATA%\MobaArena`. Le serveur reste en version *Development*, qui montre sa fenêtre et son journal.
+
 Fermez le jeu et Unreal avant de lancer la fabrication. Une fois fini, vérifiez que le dossier `Content\Moba\Donnees` est bien présent dans la version fabriquée : sans lui, la bataille royale ne démarre pas.
+
+### La publier
+
+```powershell
+.\Scripts\publie.ps1 -Version 0.2.0 -Avant 0.1.0            # prépare dans Saved\Publication, sans rien envoyer
+.\Scripts\publie.ps1 -Version 0.2.0 -Envoie                  # envoie dans un brouillon sur GitHub
+.\Scripts\publie.ps1 -Version 0.2.0 -Ouvre                   # rend la version publique
+```
+
+Le jeu et le serveur sont coupés en morceaux d'environ 1 Mo (`Scripts\decoupe`), réunis dans des paquets que GitHub accepte. Epicube Hub voit la nouvelle version tout seul et ne télécharge que les morceaux absents du disque ; `moba-arena-serveur.exe` fait de même pour le serveur. Une version se sert des paquets des précédentes : **ne supprimez jamais une ancienne version de GitHub**. Les nouveautés s'écrivent dans `Scripts\distribution\notes\<version>.md`.
 
 ## Ce qui n'est pas dans le dépôt
 

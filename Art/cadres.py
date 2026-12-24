@@ -1,7 +1,7 @@
 """Forge l'interface : cadres, boutons, medaillons et barres sculptes en or et acier, avec relief, reflets, usure et pierres.
 
 Chaque piece est une carte de hauteur (en unites d'ecran) eclairee comme du metal. Motif du jeu : la branche tordue qui s'enroule.
-Travaux : console carte score cadre petits boutons cartes barres rubans logo victoire defaite fonds pictos planche
+Travaux : console carte score cadre petits boutons cartes barres rubans logo victoire defaite victory defeat fonds pictos planche
 """
 import math
 import os
@@ -771,6 +771,14 @@ def victoire():
 
 def defaite():
     fin("T_UI_Defaite", "D\u00c9FAITE", ACIER, "E0301E")
+
+
+def victory():
+    fin("T_UI_VictoireEn", "VICTORY", OR, "39B8FF")
+
+
+def defeat():
+    fin("T_UI_DefaiteEn", "DEFEAT", ACIER, "E0301E")
 
 
 def fonds():

@@ -1,4 +1,4 @@
-﻿#include "MobaParticules.h"
+#include "MobaParticules.h"
 #include "MobaMiroir.h"
 #include "MobaReglages.h"
 #include "MobaVision.h"
@@ -103,9 +103,33 @@ void AMobaParticules::Ecrit(const FMobaGrain& G, TArray<float>& Out, bool bBoucl
 	Out.Append(D, NF);
 }
 
-void AMobaParticules::Jette(const FMobaGrain& G0)
+/** Un sort se lit a sa forme et a sa couleur, pas a son eclat : rien ne depasse la pleine lumiere, les halos retrecissent, les traits s'affinent sans raccourcir. */
+bool AMobaParticules::Adoucit(FMobaGrain& G)
 {
-	if (!bPret || Tampon.Num() >= MaxVif * NF) { return; }
+	if (G.Add < 0.3f) { G.Opac *= 0.70f; G.T0 *= 0.86f; G.T1 *= 0.86f; return true; }      // fumee, terre, encre
+	const bool bMenu = FMath::Max(G.T0, G.T1) < 20; if (bMenu && G.Pose != Pose::Sol && (G.Image == Img::Trait || G.Image == Img::Etoile || G.Image == Img::Lueur) && Chance(0.34f)) { return false; }
+	const float Mx = FMath::Max3(G.C.R, G.C.G, G.C.B), K = FMath::Min(1.f, 0.92f / (0.55f + 0.75f * Mx)), L = (G.C.R * 0.30f + G.C.G * 0.59f + G.C.B * 0.11f) * K;
+	G.C = FLinearColor(FMath::Lerp(G.C.R * K, L, 0.10f), FMath::Lerp(G.C.G * K, L, 0.10f), FMath::Lerp(G.C.B * K, L, 0.10f)); float T = 1, O = 1;
+	switch (G.Image)
+	{
+	case Img::Lueur: T = bMenu ? 0.72f : 0.66f; O = bMenu ? 0.80f : 0.42f; break;
+	case Img::Etoile: T = bMenu ? 0.72f : 0.58f; O = bMenu ? 0.85f : 0.55f; break;
+	case Img::Trait: case Img::Eclair: T = 0.58f; G.Etire /= 0.70f; O = G.Pose == Pose::Sol ? 0.42f : 0.80f; break;
+	case Img::Flamme: T = 0.78f; O = 0.80f; break;
+	case Img::Eclat: case Img::Feuille: case Img::Plume: T = 0.80f; O = 0.85f; break;
+	case Img::Entaille: O = 0.55f; break;
+	case Img::Onde: O = 0.70f; break;
+	case Img::Fissure: O = 0.28f; break;
+	case Img::Rune: case Img::Spirale: case Img::Cercle: T = bMenu ? 0.80f : 1.f; O = bMenu ? 0.75f : (G.Image == Img::Spirale ? 0.22f : 0.30f); break;
+	default: O = 0.7f; break;
+	}
+	if (G.Pose == Pose::Sol && G.Image != Img::Onde) { O *= FMath::Clamp(190.f / FMath::Max3(1.f, G.T0, G.T1), 0.28f, 1.f); }      // un grand dessin a de gros traits : il palit
+	if (G.Pose != Pose::Sol || G.Image == Img::Lueur) { G.T0 *= T; G.T1 *= T; } G.Opac *= O; return true;
+}
+
+void AMobaParticules::Jette(const FMobaGrain& Brut)
+{
+	if (!bPret || Tampon.Num() >= MaxVif * NF) { return; } FMobaGrain G0 = Brut; if (Doux > 0 && !Adoucit(G0)) { return; }
 	if (const AMobaGameMode* Gm = AMobaGameMode::Get(this)) { if (Gm->IsPlaying() && Gm->Vision && !Gm->Vision->Eteinte() && !Gm->Vision->Voit(0, G0.P, true)) { return; } }
 	if (Porte.IsNearlyZero()) { Ecrit(G0, Tampon, false); return; }
 	FMobaGrain G = G0; G.V += Porte;
@@ -258,6 +282,7 @@ void AMobaParticules::Ambiance()
 }
 
 // ---------------------------------------------------------------- Recettes
+#define SORT MOTEUR; const AMobaParticules::FDoux Douceur(M);
 #define MOTEUR if (Moba::GServeur || FMuet::N > 0) { return; } AMobaParticules* M = AMobaParticules::Get(Ctx); if (!M) { return; }
 
 namespace
@@ -511,7 +536,7 @@ namespace
 void MobaFlux::Depart(const UObject* Ctx, int32 Style, const FVector& P, const FVector& Dir, const FLinearColor& C)
 {
 	if (FMobaCapte::Prend(EEvt::Depart, Style, P, Dir, C)) { return; }
-	MOTEUR;
+	SORT;
 	if (Style == 240)                                             // cristal du sbire mage : une lueur et trois eclats
 	{
 		Flash(M, P, C, 34, 0.18f, 0.9f); Scintille(M, P - FVector(0, 0, 12), 2, 9, C, 9, 30); return;
@@ -540,7 +565,7 @@ void MobaFlux::Depart(const UObject* Ctx, int32 Style, const FVector& P, const F
 void MobaFlux::Sillage(const UObject* Ctx, int32 Style, const FVector& P, const FVector& Dir, const FLinearColor& C, float T)
 {
 	if (FMobaCapte::Prend(EEvt::Sillage, Style, P, Dir, C, T)) { return; }
-	MOTEUR;
+	SORT;
 	if (Style == 240)                                             // trait du mage : comete courte et une etincelle
 	{
 		FMobaGrain G; G.P = P; G.V = Dir * 20; G.C = Teinte(C, 1.5f); G.T0 = 15; G.T1 = 4; G.Etire = 2.0f; G.Pose = Pose::File; G.Vie = 0.20f; G.Image = Img::Lueur; G.Opac = 0.9f; M->Jette(G);
@@ -580,7 +605,7 @@ void MobaFlux::Sillage(const UObject* Ctx, int32 Style, const FVector& P, const 
 void MobaFlux::Impact(const UObject* Ctx, int32 Style, const FVector& P, const FVector& Dir, const FLinearColor& C, float T)
 {
 	if (FMobaCapte::Prend(EEvt::Impact, Style, P, Dir, C, T)) { return; }
-	MOTEUR;
+	SORT;
 	if (Style == 240)
 	{
 		Flash(M, P, C, 30, 0.14f); Gerbe(M, P, Dir * 0.4f, 4, 230, C, 3.2f, 380);
@@ -613,7 +638,7 @@ void MobaFlux::Impact(const UObject* Ctx, int32 Style, const FVector& P, const F
 void MobaFlux::Onde(const UObject* Ctx, int32 Style, const FVector& P0, float R, const FLinearColor& C, bool bFort)
 {
 	if (FMobaCapte::Prend(EEvt::Onde, Style, P0, FVector::ZeroVector, C, R, 0, 0, bFort)) { return; }
-	MOTEUR;
+	SORT;
 	const FVector P(P0.X, P0.Y, Moba::FloorZ(Ctx, P0)), Mi = P + FVector(0, 0, 45);
 	if (Style == 243)                                             // marteau du super-sbire : dalle fendue, gravats, poussiere
 	{
@@ -664,7 +689,7 @@ void MobaFlux::Onde(const UObject* Ctx, int32 Style, const FVector& P0, float R,
 
 void MobaFlux::Elan(const UObject* Ctx, int32 Style, const FVector& P, const FVector& Dir, const FLinearColor& C)
 {
-	MOTEUR;
+	SORT;
 	for (int32 i = 0; i < 2; ++i) { FMobaGrain G; G.P = P + FVector(Al(-26, 26), Al(-26, 26), Al(-60, 50)); G.V = -Dir * Al(80, 220); G.Vie = Al(0.22f, 0.4f); G.T0 = Al(5, 8); G.T1 = 2; G.C = Teinte(C, 1.5f); G.Image = Img::Trait; G.Pose = Pose::File; G.Etire = 7; M->Jette(G); }
 	if (Style == 5) { Bouffee(M, P, -Dir * 30, Violet, 42, 66, 0.45f, 0.6f); }
 	else if (Style == 1) { Flammes(M, P + FVector(0, 0, -50), 2, 24, C, 24, 60); }
@@ -674,7 +699,7 @@ void MobaFlux::Elan(const UObject* Ctx, int32 Style, const FVector& P, const FVe
 void MobaFlux::Prepare(const UObject* Ctx, int32 Style, const FVector& P, float R, const FLinearColor& C, float T)
 {
 	if (FMobaCapte::Prend(EEvt::Prepare, Style, P, FVector::ZeroVector, C, R, T)) { return; }
-	MOTEUR;
+	SORT;
 	const FVector Q = P + Rond(R * 0.95f) + FVector(0, 0, 8);
 	FMobaGrain G; G.P = Q; G.V = (P - Q) * 0.9f + FVector(0, 0, 60 + 120 * T); G.Vie = 0.5f; G.T0 = 5; G.T1 = 1; G.C = Teinte(C, 1.7f); G.Image = Style == 6 ? Img::Etoile : Img::Lueur; M->Jette(G);
 	if (Style == 3) { Flammes(M, Q, 1, 6, C, 15 + 12 * T, 70); }
@@ -685,10 +710,10 @@ void MobaFlux::Prepare(const UObject* Ctx, int32 Style, const FVector& P, float 
 void MobaFlux::Colonne(const UObject* Ctx, const FVector& P0, float R, float H, const FLinearColor& C, float Vie)
 {
 	if (FMobaCapte::Prend(EEvt::Colonne, 0, P0, FVector::ZeroVector, C, R, H, Vie)) { return; }
-	MOTEUR;
+	SORT;
 	const FVector P(P0.X, P0.Y, Moba::FloorZ(Ctx, P0));
 	FMobaGrain G; G.P = P; G.C = Teinte(C, 0.9f); G.T0 = R * 1.5f; G.T1 = R * 0.7f; G.Etire = H / (R * 2.2f); G.Vie = Vie; G.Image = Img::Lueur; G.Pose = Pose::Dresse; G.Opac = 0.55f; M->Jette(G);
-	M->Jette(Sol(P, R * 2.1f, C, Img::Onde, Vie * 0.7f, 0.7f));
+	M->Jette(Sol(P, R * 1.6f, C, Img::Onde, Vie * 0.7f, 0.42f));
 	for (int32 i = 0; i < 12; ++i)
 	{
 		G = FMobaGrain(); G.P = P + Rond(R * Al(0.5f, 1.2f)) + FVector(0, 0, Al(0, 40)); G.V = FVector(0, 0, H * Al(0.5f, 1.1f)); G.Frein = 1.2f; G.Vie = Vie * Al(0.6f, 1.1f); G.Retard = Al(0, 0.15f); G.T0 = i % 3 == 0 ? 13.f : 5.f; G.T1 = 1; G.C = Teinte(C, 1.7f); G.Image = i % 3 == 0 ? Img::Etoile : Img::Trait; G.Pose = i % 3 == 0 ? Pose::Face : Pose::File; G.Etire = i % 3 == 0 ? 1.f : 3.f; M->Jette(G);
@@ -698,7 +723,7 @@ void MobaFlux::Colonne(const UObject* Ctx, const FVector& P0, float R, float H, 
 void MobaFlux::Coup(const UObject* Ctx, const FVector& P, const FVector& Dir, const FLinearColor& C, float T)
 {
 	if (FMobaCapte::Prend(EEvt::Coup, 0, P, Dir, C, T)) { return; }
-	MOTEUR;
+	SORT;
 	Lame(M, P - Dir * 34 * T, (float)FMath::Atan2(Dir.Y, Dir.X) - 0.7f, 84 * T, C, 0.17f, 8);
 	Gerbe(M, P, Dir, 4, 330, C, 3.6f * T);
 }
@@ -766,7 +791,7 @@ void MobaFlux::Pas(const UObject* Ctx, const FVector& P, float T)
 void MobaFlux::Foudre(const UObject* Ctx, const FVector& A, const FVector& B, const FLinearColor& C)
 {
 	if (FMobaCapte::Prend(EEvt::Foudre, 0, A, B, C)) { return; }
-	MOTEUR;
+	SORT;
 	const FVector D = B - A; const float L = (float)D.Size();
 	for (int32 i = 0; i < 2; ++i) { FMobaGrain G; G.P = (A + B) * 0.5f; G.V = D.GetSafeNormal() * (i ? -0.1f : 0.1f); G.T0 = 120; G.T1 = 90; G.Etire = L / 2 / 105; G.Vie = 0.20f; G.Retard = i * 0.07f; G.C = Teinte(C, 2.4f); G.Image = Img::Eclair; G.Pose = Pose::File; M->Jette(G); }
 	FMobaGrain G; G.P = (A + B) * 0.5f; G.V = D.GetSafeNormal() * 0.1f; G.T0 = 46; G.T1 = 20; G.Etire = L / 2 / 33; G.Vie = 0.22f; G.C = C; G.Image = Img::Lueur; G.Pose = Pose::File; G.Opac = 0.7f; M->Jette(G);
@@ -776,7 +801,7 @@ void MobaFlux::Foudre(const UObject* Ctx, const FVector& A, const FVector& B, co
 void MobaFlux::Mort(const UObject* Ctx, const FVector& P, const FLinearColor& C, float R, bool bChampion)
 {
 	if (FMobaCapte::Prend(EEvt::Mort, 0, P, FVector::ZeroVector, C, R, 0, 0, bChampion)) { return; }
-	MOTEUR;
+	SORT;
 	for (int32 i = 0; i < (bChampion ? 6 : 3); ++i) { Bouffee(M, P + Rond(R * 0.6f) + FVector(0, 0, 24), Rond(60) + FVector(0, 0, 24), Terre, R * 0.45f, R * 1.35f, Al(0.5f, 0.9f), 0.36f, true); }
 	for (int32 i = 0; i < (bChampion ? 12 : 3); ++i) { FMobaGrain G; G.P = P + Rond(R * 0.5f) + FVector(0, 0, Al(20, 80)); G.V = FVector(0, 0, Al(70, 170)); G.Vie = Al(0.7f, 1.4f); G.Remous = 40; G.T0 = Al(4, 8); G.T1 = 1; G.C = Teinte(C, 1.6f); G.Image = Img::Lueur; M->Jette(G); }
 	if (bChampion) { FMobaGrain G; G.P = P; G.C = Teinte(C, 0.8f); G.T0 = 60; G.T1 = 26; G.Etire = 4.5f; G.Vie = 1.1f; G.Pose = Pose::Dresse; G.Opac = 0.5f; M->Jette(G); }
@@ -785,7 +810,7 @@ void MobaFlux::Mort(const UObject* Ctx, const FVector& P, const FLinearColor& C,
 void MobaFlux::Ruine(const UObject* Ctx, const FVector& P, const FLinearColor& C, float R)
 {
 	if (FMobaCapte::Prend(EEvt::Ruine, 0, P, FVector::ZeroVector, C, R)) { return; }
-	MOTEUR;
+	SORT;
 	Onde(Ctx, 4, P, R, C, true); Flash(M, P + FVector(0, 0, 200), C, R * 0.9f, 0.3f);
 	Eclats(M, P + FVector(0, 0, 160), 14, 60, 420, C, 17, 1);
 	for (int32 i = 0; i < 16; ++i) { Bouffee(M, P + Rond(R * 0.4f) + FVector(0, 0, Al(20, 260)), Rond(130) + FVector(0, 0, Al(40, 150)), i % 3 ? Terre : Suie, 80, Al(180, 260), Al(1.2f, 2.4f), 0.55f, i % 2 == 0); }
@@ -793,7 +818,7 @@ void MobaFlux::Ruine(const UObject* Ctx, const FVector& P, const FLinearColor& C
 
 void MobaFlux::Clic(const UObject* Ctx, const FVector& P0, const FLinearColor& C, float R)
 {
-	MOTEUR;
+	SORT;
 	const FVector P(P0.X, P0.Y, Moba::FloorZ(Ctx, P0) + 8); const float Q0 = Al(0, 0.5f);
 	for (int32 i = 0; i < 4; ++i)
 	{
@@ -869,7 +894,7 @@ static void Presence(AMobaParticules* M, const AMobaHero* H)
 
 void MobaFlux::Aura(const AMobaHero* H)
 {
-	const UObject* Ctx = H; MOTEUR;
+	const UObject* Ctx = H; SORT;
 	const FVector P = H->GetActorLocation(), Pieds = H->Ground(); const float Temps = (float)H->GetWorld()->GetTimeSeconds();
 	if (H->StunT > 0)                                            // etoiles qui tournent autour de la tete
 	{

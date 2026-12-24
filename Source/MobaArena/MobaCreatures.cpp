@@ -1,4 +1,5 @@
 #include "MobaCreatures.h"
+#include "MobaMarche.h"
 #include "MobaMods.h"
 #include "MobaBeteAnim.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -21,6 +22,8 @@
 #include "NavAreas/NavArea_Null.h"
 
 // ============================================================ Creature
+AMobaCreature::AMobaCreature(const FObjectInitializer& O) : Super(O.SetDefaultSubobjectClass<UMobaMarche>(ACharacter::CharacterMovementComponentName)) {}
+
 void AMobaCreature::Tick(float Dt)
 {
 	Super::Tick(Dt);
@@ -133,7 +136,12 @@ float AMobaMinion::AttackDamageVs(const AMobaUnit* T) const
 	return Stats.AD;
 }
 float AMobaMinion::Facteur(const AMobaUnit* T, const FMobaHit& H) const { return T->Kind == EMobaKind::Minion && GM() && (int32)Team < 2 ? 1 + GM()->PousseeDegats[(int32)Team] : 1.f; }
-float AMobaMinion::Reduit(float Dmg, const AMobaUnit* Src, const FMobaHit& H) { return Src && Src->Kind == EMobaKind::Minion && GM() && (int32)Team < 2 ? FMath::Max(Dmg * 0.5f, Dmg - GM()->PousseeGarde[(int32)Team]) : Dmg; }
+float AMobaMinion::Reduit(float Dmg, const AMobaUnit* Src, const FMobaHit& H)
+{
+	// Perce-carene : les sbires qui marchent pres du porteur tiennent mieux.
+	if (const AMobaGameMode* G = GM()) { for (const AMobaHero* X : G->Heroes) { const float* P = X && !X->bDead && X->Team == Team ? X->Ef(EEff::BriseCoque) : nullptr; if (P && FVector::DistSquared2D(X->GetActorLocation(), GetActorLocation()) < 1000000) { Dmg *= 1 - P[1] / 100; break; } } }
+	return Src && Src->Kind == EMobaKind::Minion && GM() && (int32)Team < 2 ? FMath::Max(Dmg * 0.5f, Dmg - GM()->PousseeGarde[(int32)Team]) : Dmg;
+}
 
 void AMobaMinion::Appel(AMobaUnit* A, int32 P)
 {
@@ -447,7 +455,13 @@ void AMobaMonster::TickOrders(float Dt)
 	if (bResetting)
 	{
 		HP = FMath::Min(Stats.HP, HP + Stats.HP * 0.3f * Dt);
-		if (FromHome < 70) { bResetting = false; HaltMove(); } else { RequestMove(Home, 20); }
+		// Point de retour hors du sol praticable : apres un moment sans avancer, elle est rentree, pour ne pas rester intouchable.
+		if (CanMove() && !IsMovingNow()) { RetourT += Dt; } else { RetourT = 0; }
+		if (FromHome < 70 || RetourT > 1.5f)
+		{
+			bResetting = false; HaltMove(); FVector P; if (FromHome > 400 && Moba::ProjectToNav(this, Home, P, 800)) { SetActorLocation(P + FVector(0, 0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 4)); }
+		}
+		else { RequestMove(Home, 20); }
 		return;
 	}
 	AMobaUnit* T = EngagedTarget.Get();
@@ -458,7 +472,7 @@ void AMobaMonster::TickOrders(float Dt)
 		AMobaUnit* Other = nullptr;
 		if (FromHome <= Leash) { for (AMobaUnit* U : GM()->EnemiesInRadius(EMobaTeam::Neutral, Home, 650)) { if (U->IsHero() && U != T && U->CanBeTargetedBy(this)) { Other = U; break; } } }
 		EngagedTarget = Other; T = Other;
-		if (!Other) { bResetting = true; WindupT = 0; return; }
+		if (!Other) { bResetting = true; RetourT = 0; AnnuleElan(); return; }
 	}
 	if (WindupT > 0 || !CanAct()) { Super::TickOrders(Dt); return; }
 	if (T) { Engage(T, Dt); }
@@ -612,7 +626,7 @@ void AMobaStructure::TickOrders(float Dt)
 		}
 		return;
 	}
-	if (T && AttackCD <= 0) { AttackCD = 1.f / AttackSpeed(); WindupT = 0.12f; WindupTarget = T; }
+	if (T && AttackCD <= 0) { AttackCD += 1.f / AttackSpeed(); WindupT = 0.12f; WindupTarget = T; }
 }
 
 float AMobaStructure::TakeHit(AMobaUnit* Source, const FMobaHit& Hit)
@@ -636,7 +650,7 @@ void AMobaStructure::SetRuined(bool bRuined)
 	{
 		// Une tour detruite libere le passage.
 		GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, bRuined ? ECR_Ignore : ECR_Block);
-		GetCapsuleComponent()->SetCanEverAffectNavigation(!bRuined);
+		GetCapsuleComponent()->SetCanEverAffectNavigation(!bRuined); FMobaSol::Ici().Oublie(GetActorLocation(), GetCapsuleComponent()->GetScaledCapsuleRadius());
 	}
 }
 
@@ -657,9 +671,8 @@ void AMobaStructure::Tick(float Dt)
 {
 	Super::Tick(Dt);
 	Spin += Dt * 25.f;
-	Crystal->SetRelativeRotation(FRotator(0, Spin, 0));
-	Crystal->SetRelativeLocation(CrystalAt + FVector(0, 0, FMath::Sin(Spin * 0.05f) * (Kind == EMobaKind::Turret ? 4.f : 10.f)));
-	for (UMaterialInstanceDynamic* D : CrystalMats) { if (D) { D->SetScalarParameterValue(TEXT("Flash"), FlashT); } }
+	if (Crystal->IsVisible() && Crystal->WasRecentlyRendered(0.5f)) { Crystal->SetRelativeLocationAndRotation(CrystalAt + FVector(0, 0, FMath::Sin(Spin * 0.05f) * (Kind == EMobaKind::Turret ? 4.f : 10.f)), FRotator(0, Spin, 0)); }      // hors de l'image, il ne tourne pour personne
+	if (FlashT != FlashVu) { FlashVu = FlashT; for (UMaterialInstanceDynamic* D : CrystalMats) { if (D) { D->SetScalarParameterValue(TEXT("Flash"), FlashT); } } }
 
 	AMobaGameMode* G = GM();
 	if (!G) { return; }

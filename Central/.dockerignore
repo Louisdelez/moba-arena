@@ -1,0 +1,6 @@
+*
+!go.mod
+!go.sum
+!*.go
+!sql
+*_test.go

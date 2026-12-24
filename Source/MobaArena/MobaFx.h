@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "MobaData.h"
@@ -78,7 +78,7 @@ private:
 	float Left = 1000, TrailT = 0, Size = 1;
 	int32 Style = 0;
 	bool bHoming = false;
-	float Cloche = 0, Trajet = 1, Fait = 0; FVector Origine = FVector::ZeroVector;
+	float Cloche = 0, Trajet = 1, Fait = 0, AvT = 0; FVector Origine = FVector::ZeroVector;
 };
 
 /** Zone a retardement (pluie, pilier, meteore). */
@@ -99,5 +99,5 @@ private:
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Telegraph;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Falling;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Mat;
-	float Age = 0, FluxT = 0;
+	float Age = 0, FluxT = 0, AvT = 0;
 };

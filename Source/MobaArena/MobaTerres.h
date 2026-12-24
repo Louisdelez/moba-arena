@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "GenericPlatform/GenericPlatformFile.h"
 #include "MobaData.h"
 #include "MobaMonde.h"
 #include "MobaTerres.generated.h"
@@ -23,7 +24,10 @@ struct FMobaChoixMonde
 };
 /** Ce que la liste des mondes en montre. */
 struct FMobaFicheMonde { FString Nom, Chemin; int64 Graine = 0; int32 Jour = 1, Vaincus = 0, Habitants = 0, Difficulte = 1; bool bGarde = false; FDateTime Quand; };
-namespace Moba { extern FMobaChoixMonde GChoixMonde; TArray<FMobaFicheMonde> Mondes(); bool EffaceMonde(const FString& Nom); int64 GraineDe(const FString& Texte); }
+namespace Moba { extern FMobaChoixMonde GChoixMonde; TArray<FMobaFicheMonde> Mondes(); bool EffaceMonde(const FString& Chemin); int64 GraineDe(const FString& Texte);
+	/** Un nom qui fait un dossier ; le dossier d'un monde ; et pourquoi le dernier monde demande ne s'est pas ouvert. */
+	FString NomDeMonde(const FString& Texte); FString DossierMonde(const FString& Nom); int32 LitEntier(const FString& F, TArray<uint8>& O); bool EcritEntier(const FString& F, const TArray<uint8>& O); extern FString GSouciMonde;
+}
 
 /** Ce qu'une personne demande au monde. Hors ligne c'est fait tout de suite, en ligne le serveur decide. */
 namespace EFait { enum Type : uint8 { Rien, Vise, Deplace, Transfere, Fabrique, Pose, Demonte, Utilise, Jette, Range, Ferme, Voyage, Champion, Appelle, Achete, Vend, Annule, Rentre, Selle, Nomme, Nb }; }
@@ -36,7 +40,7 @@ struct FMobaHabitant
 {
 	/** Places du sac (les six premieres sont la barre), de l'equipement, et de ce qui est ouvert. */
 	static constexpr int32 NbSac = 42, NbBarre = 6, Eq0 = 50, Coffre0 = 100, CoteVu = 256;
-	uint64 Id = 0; FString Nom; int32 Hero = -1, Chroma = 0;
+	uint64 Id = 0; FString Nom; int32 Hero = -1, Chroma = 0; /** Champion demande a l'autel, dont le corps se charge encore. */ int32 VeutHero = -1;
 	/** Arme, tete, corps, bottes, talisman. */
 	FMobaPile Sac[NbSac], Port[5];
 	float Faim = 100, PV = -1, Mana = -1, XP = 0, Or = 0; int32 Niveau = 1, Points = 1, Rang[4] = { 0, 0, 0, 0 };
@@ -94,7 +98,7 @@ public:
 	// --- Appele par le mode de jeu ---
 	/** Ou la vue se pose avant le depart ; lieu de naissance ; place d'un champion qui arrive. */
 	FVector Regarde0(); FVector Naissance() const; FVector Arrivee(int32 K);
-	void Approche(float Dt); bool Pret() const;
+	void Approche(float Dt, bool bAutreCiel); bool Pret() const;
 	void Depart(); void Avance(float Dt); void Vision(); void AvanceMiroir(float Dt);
 	void Stats(const AMobaHero* H, FMobaStats& S) const; float Regain(const AMobaHero* H) const; void Revient(AMobaHero* H);
 	/** Part des degats recus et infliges qui reste, potions et repas compris. */
@@ -159,10 +163,15 @@ public:
 	void MontrePose(const FVector& Sol, bool bMontre); FIntPoint CasePose(const FVector& Sol, int32 Genre, int32 Cap) const;
 
 	// --- Sauvegarde (MobaTerresSauve.cpp) ---
-	void Sauve(bool bTout = true); bool Charge(const FString& Nom); FString Dossier() const;
+	void Sauve(bool bAttend = false); bool Charge(const FString& Nom, FString* Refus = nullptr); FString Dossier() const; bool SauveRatee();
+	/** Rend le monde aux autres jeux de cette machine. */
+	void Libere(); /** Ce que l'on dit en entrant : le monde a ete repris d'une copie. */ FString Avertit;
+	/** Un habitant change d'identite, avec ce qui est a lui. */
+	void Rebaptise(uint64 Avant, uint64 Id); TArray<uint64> Quittes;
 	void PlieMonde(FMobaPli& A); void PlieHabitant(FMobaPli& A, FMobaHabitant& B); void PliePiece(FMobaPli& A, FMobaPiece& P);
 
 private:
+	TUniquePtr<IFileHandle> Verrou; FString VerrouDe; TMap<uint64, uint32> Sceaux; bool Verrouille(const FString& D); bool Relis(TArray<uint8>& O);
 	TArray<TSharedPtr<FMobaTerreSuivi>> Suivis; TArray<uint8> PharesO; int32 PharesN = 0, Recousus = 0, EssaiMN = 0; float RepandT = 0, AvanceR = 0, PorteT = 0, EssaiMT = 0, EssaiMJ = 0; TMap<int32, float> Coups; TSet<FIntPoint> Cousus; TSet<int32> Ouvertes; bool bVideDit = false;
 	void Loge(int32 K); void Repand(float Dt); void VisionServeur(); void PlieMien(FMobaPli& A, FMobaHabitant& B); void PlieEtat(FMobaPli& A); void DitTroncon(AMobaHero* H, const FIntPoint& C); void Portes();
 	TSharedPtr<FMobaEssaiTerres> Essai; void Essaie(float Dt); void Visite(float Dt);

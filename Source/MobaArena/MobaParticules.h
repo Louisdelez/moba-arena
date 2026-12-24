@@ -38,6 +38,8 @@ public:
 	/** Nul quand rien n'est affiche (parties simulees). */
 	static AMobaParticules* Get(const UObject* Ctx);
 	void Jette(const FMobaGrain& G);
+	/** Tant qu'il existe, tout ce qui est jete est un sort : trait mince, couleur sans blanc, halo reduit. Les attaques de base, deja eteintes, n'en ont pas besoin. */
+	struct FDoux { AMobaParticules* M; explicit FDoux(AMobaParticules* InM) : M(InM) { ++M->Doux; } ~FDoux() { --M->Doux; } FDoux(const FDoux&) = delete; };
 	/** Elan ajoute a tout ce qui est jete : l'aura suit le champion qui court. */
 	FVector Porte = FVector::ZeroVector;
 	/** Eteint les boucles d'un batiment detruit, ou les rallume. */
@@ -55,7 +57,9 @@ private:
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Fixe;
 	TArray<float> Tampon, Boucles;
 	TMap<TWeakObjectPtr<const AActor>, TArray<int32>> Foyers;
-	int32 Tete = 0;
+	int32 Tete = 0, Doux = 0;
+	/** Faux : ce grain-la est de trop. */
+	static bool Adoucit(FMobaGrain& G);
 	UPROPERTY() TArray<TObjectPtr<class UPointLightComponent>> Feux;   // lampes des braseros, qui vacillent
 	TArray<float> Force;
 	float VacilleT = 0, VitrineT = 0;

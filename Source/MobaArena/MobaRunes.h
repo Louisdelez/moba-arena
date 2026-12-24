@@ -44,6 +44,8 @@ namespace MobaPages
 	TArray<FMobaPage>& Toutes();
 	int32& Active();
 	void Sauve();
+	/** Les pages que garde le compte. */
+	void Pose(const TArray<FString>& L, int32 Choisie);
 	/** Relit les pages : les voies de runes viennent de changer. */
 	void Relis();
 	FMobaPage Conseil(int32 Hero);

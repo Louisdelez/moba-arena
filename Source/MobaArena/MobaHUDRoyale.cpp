@@ -27,7 +27,7 @@ namespace
 
 void AMobaHUD::Segment(const FVector2D& P, const FVector2D& Q, float E, const FLinearColor& C)
 {
-	FCanvasLineItem L(P * S, Q * S); L.LineThickness = FMath::Max(1.f, E * S); L.SetColor(A(C, C.A * Al)); L.BlendMode = SE_BLEND_Translucent; Canvas->DrawItem(L);
+	const FVector2f A0(P * S), B0(Q * S), D = (B0 - A0).GetSafeNormal(); if (D.IsZero() || C.A * Al <= 0.002f) { return; } const FVector2f N = FVector2f(-D.Y, D.X) * FMath::Max(1.f, E * S) * 0.5f * (FMath::Abs(D.X) + FMath::Abs(D.Y)); const FVector2f Co[4] = { A0 - N, B0 - N, B0 + N, A0 + N }, Uv[4] = {}; Toile.Quad(nullptr, Co, Uv, A(C, C.A * Al));
 }
 
 // ================================================================= Haut de l'ecran
@@ -105,12 +105,12 @@ void AMobaHUD::CarteIle(float X, float Y, float C, bool bGrande)
 /** Mini-carte : la meme place que sur les autres cartes, plus grande tant qu'on est dans les airs. */
 void AMobaHUD::MiniIle()
 {
-	const AMobaHero* H = G->PlayerHero; const float K0 = FMath::GetMappedRangeValueClamped(FVector2f(0, 100), FVector2f(0.75f, 1.5f), MobaOpt::Val(EOpt::TailleCarte)); const float K = K0 * (1 + 0.65f * Ease(Key(71), H->Vol == 1 || H->Vol == 2 ? 1 : 0, 5)), C = 304 * K;
+	const AMobaHero* H = G->PlayerHero; const float K0 = TailleCarte(); const float K = K0 * (1 + 0.65f * Ease(Key(71), H->Vol == 1 || H->Vol == 2 ? 1 : 0, 5)), C = 304 * K;
 	const bool bG = MobaOpt::Oui(EOpt::CarteGauche); const float X = bG ? 6 : SW - C - 6, Y = SH - C - 6;
 	Click(X - 9, Y - 9, C + 15, C + 15, EAct::Block); Rect(X, Y, C, C, Hex(0x05070C)); CarteIle(X, Y, C, false);
 	if (const APawn* Cam = PC->GetPawn())
 	{
-		const FMobaCarte& Ca = Moba::Carte(); const float Z = C / (Ca.Max.X - Ca.Min.X), PX = X + (Cam->GetActorLocation().X - Ca.Min.X) * Z, PY = Y + (Cam->GetActorLocation().Y - Ca.Min.Y) * Z, L = FMath::Max(X, PX - 1250 * Z), T = FMath::Max(Y, PY - 900 * Z), R = FMath::Min(X + C, PX + 1250 * Z), B = FMath::Min(Y + C, PY + 900 * Z); const FLinearColor Wh(1, 1, 1, 0.8f);
+		const FMobaCarte& Ca = Moba::Carte(); const float Z = C / (Ca.Max.X - Ca.Min.X), PX = X + (Cam->GetActorLocation().X - Ca.Min.X) * Z, PY = Y + (Cam->GetActorLocation().Y - Ca.Min.Y) * Z, L = FMath::Max(X, PX - 0.5f * Recul() * Z), T = FMath::Max(Y, PY - 0.36f * Recul() * Z), R = FMath::Min(X + C, PX + 0.5f * Recul() * Z), B = FMath::Min(Y + C, PY + 0.36f * Recul() * Z); const FLinearColor Wh(1, 1, 1, 0.8f);
 		if (R > L && B > T) { Rect(L, T, R - L, 1.1f, Wh); Rect(L, B - 1.1f, R - L, 1.1f, Wh); Rect(L, T, 1.1f, B - T, Wh); Rect(R - 1.1f, T, 1.1f, B - T, Wh); }
 	}
 	Tex(TEXT("T_UI_MiniC"), X - 12 * K, Y - 12 * K, C + 18 * K, C + 18 * K, FLinearColor::White);
@@ -141,7 +141,7 @@ void AMobaHUD::Butin()
 		const AMobaSurvie::FAvis& Q = V->Avis[i]; Al = FMath::Clamp(FMath::Min(Q.Age * 7, (5 - Q.Age) * 1.6f), 0.f, 1.f); const FLinearColor Cl = Q.B.Type == ETrouv::Or || Q.B.Type == ETrouv::Potion ? Bone : Teinte(Q.B.Rar); const float X = 26, W = FMath::Max(190.f, Measure(Q.T, 17, Bold).X + 70);
 		Tex(TEXT("T_UI_FadeS"), X, Y - 19, W + 40, 38, FLinearColor(0.002f, 0.003f, 0.006f, 0.86f)); Rect(X, Y - 19, 3, 38, Cl); Tex(*V->Image(H, Q.B), X + 9, Y - 15, 30, 30, FLinearColor::White); Cadre(X + 9, Y - 15, 30, 30, A(Cl, 0.9f)); Text(Q.T, X + 50, Y, 17, FMath::Lerp(Cl, Ivory, 0.45f), 0, Bold, true); Y -= 43;
 	}
-	Al = 1;
+	if (V->Avis.Num()) { PileG = Y + 24; } Al = 1;
 	if (!H->bDead && H->Vol == 0 && V->Dehors(Ici)) { Tex(TEXT("T_UI_Vignette"), 0, 0, SW, SH, Hex(0x7A3CF0, 0.42f + 0.10f * FMath::Sin(T * 4))); Text(TEXT("Dans la toile"), SW / 2, SH * 0.24f, 22, Hex(0xD9C4FF), 1, Deco, true); }
 	if (H->bDead) { if (C->bFini) { Text(FString::Printf(TEXT("%s sur %d"), *Rang(C->Place), V->Tous.Num()), SW / 2, SH * 0.42f, 44, Ivory, 1, Deco, true); } else if (C->RetourT > 0) { Text(FString::Printf(TEXT("Retour dans %d"), FMath::CeilToInt(C->RetourT)), SW / 2, SH * 0.42f, 34, Ivory, 1, Deco, true); } }
 }

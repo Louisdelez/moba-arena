@@ -35,7 +35,7 @@
 		A = FMobaAbility(); A.Name = TEXT("Grenade à ressort"); A.Desc = TEXT("Blesse et ralentit dans une zone ; étourdit ceux qui sont au centre."); A.Type = EMobaCast::Ground; A.CD = 11; A.CDPerLevel = 0.4f; A.Mana = 85; A.Range = 970; A.Radius = 250; A.Delay = 0.4f; A.Damage = 60; A.DamagePerLevel = 40; A.APRatio = 0.6f; A.SlowPct = 0.35f; A.SlowDur = 2; A.Color = C(0.250f, 1.000f, 0.720f); H.Abilities.Add(A);
 		A = FMobaAbility(); A.Name = TEXT("Surchauffe"); A.Desc = TEXT("Le prochain sort est décuplé : tourelle géante, quatre salves de fusées ou grenade à trois rebonds."); A.Type = EMobaCast::Buff; A.CD = 100; A.CDPerLevel = 15; A.Mana = 100; A.Color = C(1.000f, 0.550f, 0.150f); H.Abilities.Add(A);
 		H.PassifNom = TEXT("Bon voisinage"); H.Passif = TEXT("Se déplace 20 % plus vite près des tours alliées et de ses tourelles.");
-		H.Build = { 32, 158, 172, 168, 9, 170 }; H.Debut = 16; Out.Add(H);
+		H.Build = { 32, 158, 36, 168, 9, 170 }; H.Debut = 16; Out.Add(H);
 	}
 	{ // 9 - XHAL
 		FMobaHeroDef H; H.Name = TEXT("Xhal"); H.Title = TEXT("la Faim d'Ailleurs"); H.Role = TEXT("Mage"); H.bFemale = false; H.bRanged = true; H.Origin = TEXT("L'Envers");

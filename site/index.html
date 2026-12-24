@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moba Arena</title>
+<meta name="description" content="Un MOBA de fantasy sombre : 90 champions, huit modes, un serveur à installer chez soi et des mods sans programmation. Gratuit et libre.">
+<meta name="theme-color" content="#0f0d18">
+<link rel="icon" href="lune.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="en/index.html">
+<link rel="preload" href="polices/BoisTordu.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="images/fond-ouverture.webp" as="image">
+<link rel="stylesheet" href="style.css">
+<script src="debut.js" data-anglais="en/index.html"></script>
+</head>
+<body class="accueil">
+<a class="saut" href="#champions">Aller au contenu</a>
+
+<header class="barre">
+  <a class="marque" href="index.html" aria-label="Moba Arena, accueil"><img src="lune.svg" alt="" width="36" height="36"></a>
+  <button type="button" class="ouvre-menu" aria-expanded="false" aria-controls="navigation" aria-label="Menu"><i></i></button>
+  <nav id="navigation" aria-label="Principal">
+    <a href="#champions">Champions</a>
+    <a href="#modes">Modes</a>
+    <a href="doc.html#serveur">Serveur</a>
+    <a href="doc.html#mods">Mods</a>
+    <a href="doc.html">Documentation</a>
+    <a href="https://github.com/Louisdelez/moba-arena">GitHub</a>
+    <a class="moi" href="compte.html">Se connecter</a>
+  </nav>
+  <div class="langues" role="group" aria-label="Langue"><a href="index.html" hreflang="fr" aria-label="Français (FR)" aria-current="true">FR</a><a href="en/index.html" hreflang="en" lang="en" aria-label="English (EN)">EN</a></div>
+  <a class="jouer" href="#telecharger">Télécharger</a>
+</header>
+
+<main>
+<section class="ouverture nuit" aria-label="Moba Arena">
+  <div class="decor" aria-hidden="true">
+    <img class="fond" src="images/fond-ouverture.webp" alt="" width="1920" height="1080">
+    <div class="brume"></div>
+    <img class="gauche" src="images/ouverture-kaldor.webp" alt="" width="1488" height="1180">
+    <img class="droite" src="images/ouverture-isaure.webp" alt="" width="941" height="1240">
+    <canvas class="braises"></canvas>
+  </div>
+  <div class="annonce">
+    <h1><img src="images/logo.webp" alt="Moba Arena" width="1049" height="380"></h1>
+    <p>Un MOBA de fantasy sombre, seul, entre amis ou sur votre serveur</p>
+    <div class="boutons">
+      <a class="bouton" data-fichier="client">Télécharger le client</a>
+      <a class="bouton bleu" data-fichier="serveur">Télécharger le serveur</a>
+    </div>
+  </div>
+</section>
+
+<section class="vitrine clair champions" id="champions" aria-labelledby="titre-champions">
+  <div class="texte entre">
+    <h2 id="titre-champions"><small>Six rôles</small> 90 champions</h2>
+    <div class="onglets roles" role="tablist" aria-labelledby="titre-champions">
+      <button role="tab" id="o-assassin" aria-controls="p-assassin" aria-selected="true"><i class="r-assassin"></i>Assassins</button>
+      <button role="tab" id="o-combattant" aria-controls="p-combattant"><i class="r-combattant"></i>Combattants</button>
+      <button role="tab" id="o-mage" aria-controls="p-mage"><i class="r-mage"></i>Mages</button>
+      <button role="tab" id="o-tireur" aria-controls="p-tireur"><i class="r-tireur"></i>Tireurs</button>
+      <button role="tab" id="o-tank" aria-controls="p-tank"><i class="r-tank"></i>Tanks</button>
+      <button role="tab" id="o-soutien" aria-controls="p-soutien"><i class="r-soutien"></i>Soutiens</button>
+    </div>
+  </div>
+  <div class="scene entre">
+    <svg class="anneau" viewBox="0 0 400 400" fill="none" aria-hidden="true"><circle cx="200" cy="200" r="198"/><circle class="arc" cx="200" cy="200" r="198" pathLength="360" stroke-dasharray="92 118 46 104"/></svg>
+    <div class="panneaux">
+      <figure role="tabpanel" id="p-assassin" aria-labelledby="o-assassin"><i class="filigrane r-assassin"></i><img src="images/assassin.webp" alt="Vesper, une chauve-souris en habit de scène, un éventail de lames à la main" width="1260" height="1080" loading="lazy"><figcaption><b>Vesper</b>L’Ombre de Minuit</figcaption></figure>
+      <figure role="tabpanel" id="p-combattant" aria-labelledby="o-combattant"><i class="filigrane r-combattant"></i><img src="images/combattant.webp" alt="Ysra, en pleine course, une lance en croissant de lune sur l’épaule" width="1260" height="1080" loading="lazy"><figcaption><b>Ysra</b>La Peau-de-Lune</figcaption></figure>
+      <figure role="tabpanel" id="p-mage" aria-labelledby="o-mage"><i class="filigrane r-mage"></i><img src="images/mage.webp" alt="Ignara, une femme de verre en feu, un sceptre à trois flammes à la main" width="1260" height="1080" loading="lazy"><figcaption><b>Ignara</b>La Dernière Braise</figcaption></figure>
+      <figure role="tabpanel" id="p-tireur" aria-labelledby="o-tireur"><i class="filigrane r-tireur"></i><img src="images/tireur.webp" alt="Marla, une corsaire qui rit, un canon en forme de requin dans les bras" width="1260" height="1080" loading="lazy"><figcaption><b>Marla</b>Boulet-Rouge</figcaption></figure>
+      <figure role="tabpanel" id="p-tank" aria-labelledby="o-tank"><i class="filigrane r-tank"></i><img src="images/tank.webp" alt="Ormond, un gardien des mers couvert de corail, trident et bouclier de nacre" width="1260" height="1080" loading="lazy"><figcaption><b>Ormond</b>La Vieille Marée</figcaption></figure>
+      <figure role="tabpanel" id="p-soutien" aria-labelledby="o-soutien"><i class="filigrane r-soutien"></i><img src="images/soutien.webp" alt="Brannoc, un passeur barbu qui fait tourner une ancre au bout d’une chaîne" width="1260" height="1080" loading="lazy"><figcaption><b>Brannoc</b>Le Dernier Passeur</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="vitrine nuit modes" id="modes" aria-labelledby="titre-modes">
+  <div class="texte entre">
+    <h2 id="titre-modes"><small>Du duel à la survie</small> Huit modes</h2>
+    <div class="onglets vignettes" role="tablist" aria-labelledby="titre-modes">
+      <button role="tab" id="o-bois" aria-controls="p-bois" aria-selected="true"><img src="images/vignette-bois.webp" alt="" width="176" height="176" loading="lazy">3 contre 3</button>
+      <button role="tab" id="o-val" aria-controls="p-val"><img src="images/vignette-val.webp" alt="" width="176" height="176" loading="lazy">5 contre 5</button>
+      <button role="tab" id="o-pont" aria-controls="p-pont"><img src="images/vignette-pont.webp" alt="" width="176" height="176" loading="lazy">Une voie</button>
+      <button role="tab" id="o-cratere" aria-controls="p-cratere"><img src="images/vignette-cratere.webp" alt="" width="176" height="176" loading="lazy">Domination</button>
+      <button role="tab" id="o-ile" aria-controls="p-ile"><img src="images/vignette-ile.webp" alt="" width="176" height="176" loading="lazy">Battle royale</button>
+      <button role="tab" id="o-terres" aria-controls="p-terres"><img src="images/vignette-terres.webp" alt="" width="176" height="176" loading="lazy">Survie</button>
+      <button role="tab" id="o-lice" aria-controls="p-lice"><img src="images/vignette-lice.webp" alt="" width="176" height="176" loading="lazy">Arène</button>
+      <button role="tab" id="o-nuee" aria-controls="p-nuee"><img src="images/vignette-nuee.webp" alt="" width="176" height="176" loading="lazy">Horde</button>
+    </div>
+  </div>
+  <div class="scene entre">
+    <svg class="anneau" viewBox="0 0 400 400" fill="none" aria-hidden="true"><circle class="plein" cx="200" cy="200" r="198"/></svg>
+    <div class="panneaux">
+      <figure role="tabpanel" id="p-bois" aria-labelledby="o-bois"><img src="images/mode-bois.webp" alt="Un combat près d’un autel, au milieu des sbires" width="720" height="720" loading="lazy"><figcaption><b>Le Bois-sans-Aube</b>Deux voies, une jungle, deux autels, et une araignée géante au-dessus de la voie du haut.</figcaption></figure>
+      <figure role="tabpanel" id="p-val" aria-labelledby="o-val"><img src="images/mode-val.webp" alt="La Vouivre dans son antre" width="720" height="720" loading="lazy"><figcaption><b>Le Val d’Orsombre</b>Trois voies, deux jungles, une rivière. Celui qui tient l’eau tient la vallée.</figcaption></figure>
+      <figure role="tabpanel" id="p-pont" aria-labelledby="o-pont"><img src="images/mode-pont.webp" alt="Le pont gelé vu du dessus" width="720" height="720" loading="lazy"><figcaption><b>Le Pont de Givrenuit</b>Un pont gelé, le vide des deux côtés. Du duel au 5 contre 5.</figcaption></figure>
+      <figure role="tabpanel" id="p-cratere" aria-labelledby="o-cratere"><img src="images/mode-cratere.webp" alt="Les cristaux de l’étoile tombée au centre du cratère" width="720" height="720" loading="lazy"><figcaption><b>Le Cratère de Verival</b>Cinq tours autour d’une étoile tombée. Tenez-en plus que l’adversaire.</figcaption></figure>
+      <figure role="tabpanel" id="p-ile" aria-labelledby="o-ile"><img src="images/mode-ile.webp" alt="Un papillon de nuit géant sur l’île" width="720" height="720" loading="lazy"><figcaption><b>L’Île Recousue</b>Cinquante combattants, une toile qui se referme. Soyez le dernier debout.</figcaption></figure>
+      <figure role="tabpanel" id="p-terres" aria-labelledby="o-terres"><img src="images/mode-terres.webp" alt="Un champion devant l’entrée d’une mine, dans la forêt" width="720" height="720" loading="lazy"><figcaption><b>Les Terres Décousues</b>Un monde né d’une graine. Récoltez, bâtissez, élevez, descendez dans les grottes.</figcaption></figure>
+      <figure role="tabpanel" id="p-lice" aria-labelledby="o-lice"><img src="images/mode-lice.webp" alt="Deux duos face à face dans une arène en feu" width="720" height="720" loading="lazy"><figcaption><b>La Lice des Huit Fils</b>Huit duos, des combats courts, un marché entre chaque manche.</figcaption></figure>
+      <figure role="tabpanel" id="p-nuee" aria-labelledby="o-nuee"><img src="images/mode-nuee.webp" alt="Un champion seul face à une armée de monstres" width="720" height="720" loading="lazy"><figcaption><b>La Nuée</b>De un à quatre joueurs, quinze minutes à tenir contre des centaines de monstres.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="guides clair" aria-labelledby="titre-doc">
+  <div class="tete entre">
+    <h2 id="titre-doc">Documentation</h2>
+    <a href="doc.html">Tout lire</a>
+  </div>
+  <ul class="cartes">
+    <li class="entre"><a href="doc.html#jouer"><span class="image"><img src="images/carte-jouer.webp" alt="" width="960" height="540" loading="lazy"></span><b>Jouer</b>Installer le jeu, les commandes, rejoindre une partie.</a></li>
+    <li class="entre"><a href="doc.html#serveur"><span class="image"><img src="images/carte-serveur.webp" alt="" width="960" height="540" loading="lazy"></span><b>Installer un serveur</b>Chez vous ou sur une machine louée, sans carte graphique.</a></li>
+    <li class="entre"><a href="doc.html#mods"><span class="image"><img src="images/carte-mods.webp" alt="" width="960" height="540" loading="lazy"></span><b>Créer un mod</b>Champions, objets, cartes et modes, sans programmer.</a></li>
+  </ul>
+</section>
+
+<section class="depart nuit" id="telecharger" aria-label="Télécharger">
+  <div class="entre">
+    <div class="boutons">
+      <a class="bouton" data-fichier="client">Télécharger le client</a>
+      <a class="bouton bleu" data-fichier="serveur">Télécharger le serveur</a>
+    </div>
+    <p>Gratuit et libre. Windows 64 bits, version 0.1.0</p>
+  </div>
+  <div class="troupe" aria-hidden="true">
+    <img src="images/troupe.webp" alt="" width="1271" height="860" loading="lazy">
+  </div>
+</section>
+</main>
+
+<script src="session.js"></script>
+<script src="telechargements.js"></script>
+<script src="site.js"></script>
+</body>
+</html>

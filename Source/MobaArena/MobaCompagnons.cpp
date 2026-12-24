@@ -49,8 +49,7 @@ void AMobaZone::Monte(const TCHAR* Mod, float Echelle)
 	if (Rayon > 60)
 	{
 		Trait->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"))); Trait->SetRelativeLocation(FVector(0, 0, 8)); Trait->SetRelativeScale3D(FVector(Rayon * 2 / 100, Rayon * 2 / 100, 1));
-		if (UMaterialInterface* M = Moba::Material(TEXT("M_FxRing"))) { TraitMat = UMaterialInstanceDynamic::Create(M, this); TraitMat->SetVectorParameterValue(TEXT("Color"), Couleur); TraitMat->SetScalarParameterValue(TEXT("Fill"), 0.030f * FMath::Clamp(450.f / Rayon, 0.35f, 1.f)); TraitMat->SetScalarParameterValue(TEXT("Thin"), (0.075f - FMath::Clamp(4.5f / Rayon, 0.004f, 0.07f)) / 0.059f);      // trait fin, quelle que soit la taille
-		 TraitMat->SetScalarParameterValue(TEXT("Opacity"), 0.42f); Trait->SetMaterial(0, TraitMat); }
+		if (UMaterialInterface* M = Moba::Material(TEXT("M_FxRing"))) { TraitMat = UMaterialInstanceDynamic::Create(M, this); TraitMat->SetVectorParameterValue(TEXT("Color"), Couleur); TraitMat->SetScalarParameterValue(TEXT("Fill"), 0.030f * FMath::Clamp(450.f / Rayon, 0.35f, 1.f)); TraitMat->SetScalarParameterValue(TEXT("Opacity"), 0.36f); Trait->SetMaterial(0, TraitMat); }
 	}
 }
 
@@ -74,7 +73,7 @@ void AMobaZone::Tick(float Dt)
 		if (Suivi.bLa) { float Y = 0; const FVector P = Suivi.Ici(Y); SetActorLocationAndRotation(P, FRotator(0, Y, 0)); }
 		if (Tourne != 0) { Modele->AddLocalRotation(FRotator(0, Tourne * Dt, 0)); } if (Hauteur != 0) { Modele->SetRelativeLocation(FVector(0, 0, Hauteur + 6 * FMath::Sin(Age * 2.4f))); }
 		if (bEffets && !IsHidden() && Rayon > 90 && (FluxT -= Dt) <= 0) { FluxT = 0.12f; MobaFlux::Prepare(this, Style, GetActorLocation(), Rayon * 0.9f, Couleur, 0.35f); }
-		if (Reste < 0.4f && TraitMat) { TraitMat->SetScalarParameterValue(TEXT("Opacity"), FMath::Max(0.f, Reste) * 1.05f); } return;
+		if (Reste < 0.4f && TraitMat) { TraitMat->SetScalarParameterValue(TEXT("Opacity"), FMath::Max(0.f, Reste) * 0.9f); } return;
 	}
 	if (AMobaUnit* U = Suit.Get()) { SetActorLocation(U->Ground()); if (U->bDead) { Reste = 0; } }
 	if (Avance) { Avance(this, Dt); }
@@ -93,7 +92,7 @@ void AMobaZone::Tick(float Dt)
 	}
 	if (bEffets && bVu && !Moba::Serveur() && Rayon > 90 && (FluxT -= Dt) <= 0) { FluxT = 0.12f; MobaFlux::Prepare(this, Style, GetActorLocation(), Rayon * 0.9f, Couleur, 0.35f); }
 	if (Reste <= 0) { TFunction<void(AMobaZone*)> F = MoveTemp(Fin); Fin = nullptr; if (F) { F(this); } Destroy(); }
-	else if (Reste < 0.4f && TraitMat) { TraitMat->SetScalarParameterValue(TEXT("Opacity"), Reste * 1.05f); }
+	else if (Reste < 0.4f && TraitMat) { TraitMat->SetScalarParameterValue(TEXT("Opacity"), Reste * 0.9f); }
 }
 
 // =====================================================================================

@@ -1,0 +1,13 @@
+﻿# Le serveur tient-il son rythme avec une foule ? Un serveur sans image et de faux joueurs (essai_foule.py), sur cette machine.
+# .\Scripts\essai_foule.ps1 [-Carte Ile] [-Joueurs 50] [-Duree 60] [-Port 7797]      -Extra : options en plus pour le serveur
+param([string]$Carte = 'Ile', [int]$Joueurs = 50, [int]$Duree = 60, [int]$Port = 7797, [int]$Timeout = 200, [string]$Extra = '', [string]$Python = 'D:\Programmes\Blender\5.3\python\bin\python.exe')
+$Racine = Split-Path $PSScriptRoot -Parent; $n = [Array]::IndexOf(@('BoisTordu', 'Val', 'Pont', 'Cratere', 'Ile', 'Terres', 'Lice', 'Nuee'), $Carte); $Niveau = $Carte; if ($n -gt 5) { $Niveau = 'Terres' }; if ($n -eq 5) { $Extra = "-MobaPlaces=$Joueurs -MobaMonde=_foule $Extra" }
+$d = "$Racine\Saved\Tests\foule_$Carte"; New-Item -ItemType Directory -Force $d | Out-Null; Get-ChildItem $d -File | Remove-Item -Force -Confirm:$false
+$a = "`"$Racine\MobaArena.uproject`" /Game/Moba/Maps/$Niveau -MobaLangue=fr -game -nullrhi -nosound -unattended -nosplash -nopause -RenderOffScreen -MobaServeur -MobaPort=$Port -MobaCarte=$n -MobaMods=aucun -MobaLanceA=$Joueurs -MobaOut=`"$d`" -abslog=`"$d\serveur.log`" $Extra"
+$s = Start-Process 'D:\Programmes\UE_5.9\Engine\Binaries\Win64\UnrealEditor.exe' $a -PassThru -WindowStyle Hidden; $t0 = Get-Date; New-Item "$d\vide.txt" -ItemType File | Out-Null
+$f = Start-Process $Python "`"$PSScriptRoot\essai_foule.py`" --port $Port --joueurs $Joueurs --duree $Duree --nombres 90,214,8" -PassThru -WindowStyle Hidden -RedirectStandardInput "$d\vide.txt" -RedirectStandardOutput "$d\foule.txt" -RedirectStandardError "$d\erreur.txt"; $null = $f.Handle
+while (-not $f.HasExited -and -not $s.HasExited -and ((Get-Date) - $t0).TotalSeconds -lt $Timeout) { Start-Sleep -Milliseconds 700 }
+$bas = $s.HasExited; $cpu = if ($bas) { 0 } else { $s.Refresh(); $s.TotalProcessorTime.TotalSeconds }; if (-not $bas) { Stop-Process -Id $s.Id -Force -Confirm:$false }; if (-not $f.HasExited) { Stop-Process -Id $f.Id -Force -Confirm:$false }
+"[$Carte, $Joueurs joueurs] $([int]((Get-Date) - $t0).TotalSeconds) s, serveur $(if ($bas) { 'TOMBE' } else { 'debout' }), $([int]$cpu) s de processeur"; Get-Content "$d\foule.txt", "$d\erreur.txt" -Encoding UTF8; Start-Sleep -Milliseconds 500
+$l = Get-Content "$d\serveur.log" -Encoding UTF8; "images lentes du serveur (plus de 33 ms) : $(@($l -match 'LENTE').Count)"; $l | Where-Object { $_ -match 'SERVEUR t=|IMAGES|Fatal|Ensure|Assert' -and $_ -notmatch 'LogConfig' } | Select-Object -Last 8 | ForEach-Object { $_.Substring([Math]::Min(30, $_.Length), [Math]::Min(230, $_.Length - [Math]::Min(30, $_.Length))) }
+if ($bas -or $f.ExitCode) { exit 1 }

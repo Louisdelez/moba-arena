@@ -5,6 +5,7 @@
 #include "MobaArena.h"
 #include "MobaReglages.h"
 #include "Animation/AnimSequence.h"
+#include "Components/SkinnedMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
@@ -12,6 +13,7 @@
 #include "GameFramework/Pawn.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInterface.h"
+#include "Misc/PackageName.h"
 #include "NavigationSystem.h"
 #include "Sound/SoundBase.h"
 
@@ -101,7 +103,7 @@ namespace
 			W.Damage = 70; W.DamagePerLevel = 40; W.APRatio = 0.65f; W.Stun = 1.1f;
 			FMobaAbility E; E.Name = TEXT("Nova de braises"); E.Icon = TEXT("Ring"); E.Type = EMobaCast::Nova; E.Color = H.Accent;
 			E.Desc = TEXT("Repousse les assaillants dans une vague de chaleur qui ralentit."); E.CD = 10; E.CDPerLevel = 0.5f; E.Mana = 60; E.Radius = 400;
-			E.Damage = 60; E.DamagePerLevel = 35; E.APRatio = 0.5f; E.SlowPct = 0.4f; E.SlowDur = 1.8f;
+			E.Damage = 60; E.DamagePerLevel = 35; E.APRatio = 0.5f; E.SlowPct = 0.4f; E.SlowDur = 1.8f; E.Pousse = 160;
 			FMobaAbility R; R.Name = TEXT("Météore"); R.Icon = TEXT("Comet"); R.Type = EMobaCast::Ground; R.Color = C(1.0f, 0.2f, 0.02f);
 			R.Desc = TEXT("Un météore s'écrase et ravage une large zone."); R.CD = 100; R.CDPerLevel = 14; R.Mana = 100; R.Range = 1000; R.Radius = 420; R.Delay = 1.0f;
 			R.Damage = 260; R.DamagePerLevel = 140; R.APRatio = 0.95f; R.SlowPct = 0.3f; R.SlowDur = 1.5f;
@@ -204,9 +206,10 @@ namespace
 
 	template <class T> T* LoadCached(const FString& Path)
 	{
-		// LoadObject retrouve l'objet en memoire s'il est deja charge.
-		T* Obj = LoadObject<T>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
-		if (!Obj) { UE_LOG(LogMoba, Verbose, TEXT("Ressource absente : %s"), *Path); }
+		// Ce qui n'existe pas n'est cherche qu'une fois.
+		static TSet<FString> Absents; T* Obj = FindObject<T>(nullptr, *Path); if (Obj || Absents.Contains(Path)) { return Obj; }
+		if (const FString Pq = FPackageName::ObjectPathToPackageName(Path); FindPackage(nullptr, *Pq) || FPackageName::DoesPackageExist(Pq)) { Obj = LoadObject<T>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet); }
+		if (!Obj) { Absents.Add(Path); UE_LOG(LogMoba, Verbose, TEXT("Ressource absente : %s"), *Path); }
 		return Obj;
 	}
 }
@@ -257,6 +260,7 @@ namespace Moba
 		}
 	}
 
+	void Marque(USkinnedMeshComponent* C) { C->SetCastCapsuleIndirectShadow(true); }      // r.CapsuleShadows est a 0 : ce drapeau ne sert que de marque
 	UStaticMesh* Mesh(const FString& Name) { if (UStaticMesh* M = MobaMods::Modele(Name)) { return M; } return LoadCached<UStaticMesh>(FString::Printf(TEXT("/Game/Moba/Meshes/%s.%s"), *Name, *Name)); }
 	UMaterialInterface* Material(const FString& Name) { return LoadCached<UMaterialInterface>(FString::Printf(TEXT("/Game/Moba/Materials/%s.%s"), *Name, *Name)); }
 	UTexture2D* Texture(const FString& Name) { if (UTexture2D* T = MobaMods::Image(Name)) { return T; } return LoadCached<UTexture2D>(FString::Printf(TEXT("/Game/Moba/Textures/%s.%s"), *Name, *Name)); }

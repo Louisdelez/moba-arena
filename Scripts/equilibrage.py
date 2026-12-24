@@ -1,13 +1,18 @@
-﻿"""Equilibrage : tire des equipes variees, puis lit les parties simulees.
+"""Equilibrage : tire des equipes variees, puis lit les parties simulees.
 equipes N graine -> une ligne par match | bilan prefixe -> tableau par champion"""
 import glob, os, random, re, sys
-T = r"E:\Moba Arena\Saved\Tests"
-t = open(r"E:\Moba Arena\Source\MobaArena\MobaChampionsTable.inl", encoding="utf-8").read()
+ICI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+T = os.path.join(ICI, "Saved", "Tests")
+t = open(os.path.join(ICI, "Source", "MobaArena", "MobaChampionsTable.inl"), encoding="utf-8").read()
 ROLE = {0: "C", 1: "T", 2: "M", 3: "K", 4: "A", 5: "S"}
-t2 = open(r"E:\Moba Arena\Scripts\champions.py", encoding="utf-8").read()
+t2 = open(os.path.join(ICI, "Scripts", "champions.py"), encoding="utf-8").read()
+from champions_60 import SUITE
 NOM = {0: "Kaldor", 1: "Sylve", 2: "Ignara", 3: "Gorn", 4: "Vesper", 5: "Elwen"}
+CLASSE = {"mage": "M", "tireur": "T", "assassin": "A", "combattant": "C", "tank": "K", "soutien": "S"}
 for i, n, c in re.findall(r'dict\(id=(\d+), nom="([^"]+)".*?classe="(\w+)"', t2, re.S):
-    NOM[int(i)] = n; ROLE[int(i)] = {"mage": "M", "tireur": "T", "assassin": "A", "combattant": "C", "tank": "K", "soutien": "S"}[c]
+    NOM[int(i)] = n; ROLE[int(i)] = CLASSE[c]
+for d in SUITE:
+    NOM[d["id"]] = d["nom"]; ROLE[d["id"]] = CLASSE[d["classe"]]
 if sys.argv[1] == "equipes":
     n, g = int(sys.argv[2]), random.Random(int(sys.argv[3]))
     pool = []

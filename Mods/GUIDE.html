@@ -30,7 +30,7 @@ ol li,ul li{margin:6px 0}
 <body><main>
 <h1>Créer un mod</h1>
 <p class="doux">Champions, objets, runes, monstres, cartes, modes de jeu : tout s’écrit avec le Bloc-notes et des images. Aucune ligne de programme.</p>
-<nav><a href="#premier">Votre premier mod</a><a href="#dossier">Le dossier</a><a href="#stats">Statistiques</a><a href="#actions">Actions et règles</a><a href="#champion">Champion</a><a href="#objet">Objet</a><a href="#rune">Runes</a><a href="#monstre">Monstre</a><a href="#carte">Carte</a><a href="#mode">Mode de jeu</a><a href="#partager">Partager et jouer en ligne</a></nav>
+<nav><a href="#premier">Votre premier mod</a><a href="#dossier">Le dossier</a><a href="#langues">Langues</a><a href="#stats">Statistiques</a><a href="#actions">Actions et règles</a><a href="#champion">Champion</a><a href="#objet">Objet</a><a href="#rune">Runes</a><a href="#monstre">Monstre</a><a href="#carte">Carte</a><a href="#mode">Mode de jeu</a><a href="#partager">Partager et jouer en ligne</a></nav>
 
 <h2 id="premier">Votre premier mod en cinq minutes</h2>
 <ol>
@@ -50,9 +50,18 @@ ol li,ul li{margin:6px 0}
     runes/
     monstres/
     cartes/
-    modes/</code></pre>
+    modes/
+    langues/           les traductions</code></pre>
 <p>Un fichier contient un bloc <code>{ … }</code>, ou plusieurs dans une liste <code>[ {…}, {…} ]</code>. Une clé qui commence par <code>_</code> est une note pour vous : le jeu ne la lit pas. Les images sont des <code>.png</code>, les modèles des <code>.obj</code>. Un mod pèse 48 Mo au plus, 400 fichiers, 8 Mo par fichier.</p>
 <p>Les dossiers <code>exemple-…</code> montrent chaque sorte de mod en entier. Le plus simple est d’en copier un et de le modifier.</p>
+
+<h2 id="langues">Les langues</h2>
+<p>Écrivez votre mod dans la langue de votre choix. Pour proposer l’autre, ajoutez un fichier : <code>langues/en.json</code> donne l’anglais d’un mod écrit en français, <code>langues/fr.json</code> le français d’un mod écrit en anglais. Chaque ligne porte votre texte, tel qu’il est dans le mod, puis sa traduction.</p>
+<pre><code>{
+  "Pierre à sel": "Salt Stone",
+  "Achever un sbire rend 6 PV.": "Finishing off a minion restores 6 HP."
+}</code></pre>
+<p>Un texte sans traduction s’affiche comme vous l’avez écrit.</p>
 
 <h2 id="stats">Les statistiques</h2>
 <p>Les mêmes mots servent partout : <code>base</code> et <code>par_niveau</code> d’un champion ou d’un monstre, <code>stats</code> d’un objet, d’une rune ou d’une action.</p>

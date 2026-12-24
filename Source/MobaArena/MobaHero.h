@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include "CoreMinimal.h"
 #include "MobaRunes.h"
 #include "MobaUnit.h"
@@ -16,9 +16,9 @@ class MOBAARENA_API AMobaHero : public AMobaUnit
 {
 	GENERATED_BODY()
 public:
-	AMobaHero();
+	AMobaHero(const FObjectInitializer& O = FObjectInitializer::Get());
 	virtual void Tick(float Dt) override;
-	virtual float HeadHeight() const override { return Forme && HeroIdx == 13 ? 170.f : (Forme && HeroIdx == 69 ? 250.f : 215.f * Scale); }
+	virtual float HeadHeight() const override { return Forme && HeroIdx == 13 ? 170.f : (Forme && HeroIdx == 69 ? 250.f : 215.f * Scale) + (bMonte ? 78.f : 0.f); /* 78 : AMobaSurvie::HautSelle */ }
 	virtual void Die(AMobaUnit* Killer) override;
 	virtual float TakeHit(AMobaUnit* Source, const FMobaHit& Hit) override;
 	virtual int32 GoldValue() const override;
@@ -43,6 +43,8 @@ public:
 	float Cooldown[4] = { 0, 0, 0, 0 };
 	float Gold = 500;
 	int32 Kills = 0, Deaths = 0, Assists = 0, CS = 0, Streak = 0;
+	/** Depuis le debut de la partie : or recu, degats aux champions, vie rendue. */
+	float OrGagne = 500, DegatsFaits = 0, SoinsFaits = 0;
 	float RespawnT = 0;
 	float RecallT = 0;
 	FVector Home;
@@ -55,7 +57,9 @@ public:
 	bool bAuRepos = false;
 	/** En ligne : reglages et nom de la personne qui tient ce champion. */
 	bool bRiposte = true; FString Personne;
-	virtual void PlieFiche(FMobaPli& A) override; void PlieMoi(FMobaPli& A, int32 Quoi);
+	virtual void PlieFiche(FMobaPli& A) override; void PlieMoi(FMobaPli& A, int32 Quoi); void PliePas(FMobaPli& A);
+	/** Dernier ordre recu (chez le joueur, donne), et temps joue depuis. Chez le joueur, Prevu fait obeir son champion sans attendre la reponse (voir MobaPrevu.h). */
+	uint16 OrdreN = 0; double OrdreAge = 0; TSharedPtr<struct FMobaPrevu> Prevu; virtual void TickPantin(float Dt) override;
 	virtual void JoueGeste() override; virtual void TombeMiroir() override; virtual void ReleveMiroir() override;
 	EMobaRole BotRole = EMobaRole::Top;
 	/** Domination : tour visee par le bot, et tours prises. */
@@ -106,8 +110,10 @@ public:
 	// --- Boutique ---
 	/** Prix restant une fois comptes les composants deja portes ; Prises : leurs cases. */
 	float Prix(int32 ItemIdx, TArray<int32>* Prises = nullptr) const;
-	/** Pourquoi cet achat est impossible ; vide s'il est possible. */
-	FString Refus(int32 ItemIdx) const;
+	/** Pourquoi cet achat est impossible ; vide s'il est possible. bIci faux : sans tenir compte de l'endroit. Plein : vrai si seule la place manque. */
+	FString Refus(int32 ItemIdx, bool bIci = true, bool* Plein = nullptr) const;
+	/** Objet deja porte qui interdit celui-ci (bottes, doublon, groupe) ; Prises : cases que l'achat consomme. */
+	FString Conflit(int32 ItemIdx, const TArray<int32>& Prises) const;
 	/** L'objet lui-meme s'il est abordable, sinon son composant manquant le plus cher possible ; -1 : rien. */
 	int32 Piece(int32 ItemIdx) const;
 	bool Buy(int32 ItemIdx);
@@ -167,6 +173,8 @@ public:
 	int32 Forme = 0; void ChangeForme(int32 F);
 	/** Point vise par la souris du joueur ; pour l'ordinateur, sa cible. */
 	FVector Curseur = FVector::ZeroVector;
+	/** En ligne, chez le serveur : le point de la carte que regarde sa camera. */
+	FVector Regarde = FVector::ZeroVector;
 	/** Champion dont Ombeline porte le sort ultime ; -1 : le sien. */
 	int32 Vole = -1;
 	/** Tant que RenaitT court, tomber fait renaitre avec RenaitPV. Sous PlancherPV, plus rien ne blesse tant que PlancherT court. TraverseT : passe a travers les unites. */
@@ -210,8 +218,12 @@ protected:
 	virtual float ProjectileSpeed() const override { return 1900.f; }
 
 private:
-	void AttachGear();
+	void AttachGear(); void Recharges(float Dt);
 	void Execute(int32 Slot, const FVector& Where, AMobaUnit* Vise);
+	/** Execute le sort, puis ce qu'il declenche (objets, capacite passive, mods), sauf s'il a ete rembourse. */
+	void LanceSort(int32 Slot, const FVector& Where, AMobaUnit* Vise); bool bRendu = false; float Paye = 0;
+	/** Odile, Corvan et Sabran : leur capacite passive renforce ou raccourcit le sort en cours, elle passe donc avant lui. */
+	bool PassifAvant() const { return HeroIdx == 6 || HeroIdx == 15 || HeroIdx == 67; }
 	/** Sorts hors du commun (MobaSorts.cpp) ; vrai : le sort est entierement traite. */
 	bool SortSpecial(int32 Slot, const FVector& Where, AMobaUnit* Vise, FMobaHit& H, const FMobaAbility& Ab);
 	/** Relance d'un sort dont le deuxieme temps est ouvert. */
@@ -220,6 +232,8 @@ private:
 	void Ouvre(int32 Slot, int32 P, float T) { Phase[Slot] = P; PhaseT[Slot] = T; }
 	void BotThink();
 	void BotShop();
+	/** Prochain achat possible du plan, ou -1 ; Vend : case a vendre d'abord pour faire la place, ou -1. */
+	int32 AchatBot(int32& Vend) const;
 	bool PlanFini() const;
 	void BotInvo(AMobaHero* Foe, float FoeD);
 	void BotObjets(AMobaHero* Foe, float FoeD);
@@ -292,7 +306,8 @@ private:
 	float BotT = 0, BotDur = 0, BotBaliseT = 20;
 	bool bRetreating = false;
 	float CastLockT = 0;
-	void Assiette(); void Apparence(float Dt); void CorpsForme();
+	bool Prevoit(float Dt); void Obeit(float Dt); void Approche(AMobaUnit* T, float Dt); void Accorde(const struct FMobaPasDit& D); void Compare(const struct FMobaPasDit& D); void Annonce(int32 S, const FVector& Where, AMobaUnit* Vise);
+	void Assiette(); void Apparence(float Dt); void CorpsForme(); void MesurePas(); float PasT = 0;
 	float AuraT = 0, ElanT = 0; int32 ElanStyle = 0; FLinearColor ElanC = FLinearColor::White;
 	int32 PendingSlot = -1; FVector PendingWhere; TWeakObjectPtr<AMobaUnit> PendingVise;
 	/** Sort demande de trop loin : le champion s'approche, puis lance. */

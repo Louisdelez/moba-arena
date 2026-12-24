@@ -55,7 +55,7 @@ public:
 	UPROPERTY() TObjectPtr<AMobaTerres> Terres;
 	friend class AMobaTerres; friend class AMobaEpreuve; friend class AMobaArene; friend class AMobaNuee;
 	/** La Lice ou la Nuee. Nul sur les autres cartes. */
-	UPROPERTY() TObjectPtr<AMobaEpreuve> Epreuve; AMobaArene* Arene() const; AMobaNuee* Nuee() const;
+	UPROPERTY() TObjectPtr<AMobaEpreuve> Epreuve; AMobaArene* Arene() const; AMobaNuee* Nuee() const; /** Niveau a afficher : celui du champion, ou de son equipe dans la Nuee. */ int32 NiveauDe(const AMobaHero* H) const;
 	/** Un combattant en voit-il un autre ? */
 	bool VoitRoyale(const AMobaUnit* Qui, const AMobaUnit* Cible) const;
 	friend class AMobaSurvie;
@@ -67,7 +67,7 @@ public:
 	/** Corps d'un champion qui arrive en cours de partie : demande au premier appel, vrai quand il est la. */
 	bool CorpsPret(int32 Hero); TMap<int32, TSharedPtr<struct FStreamableHandle>> CorpsEnPlus;
 	/** Une place : la personne (nom vide : l'ordinateur), sa tenue et sa page de runes. */
-	struct FPlace { FString Nom; int32 Chroma = 0; FMobaPage Page; }; TArray<FPlace> Gens;
+	struct FPlace { FString Nom; int32 Chroma = 0; FMobaPage Page; uint8 Atelier[20] = {}; }; TArray<FPlace> Gens;
 	void PlieJeu(FMobaPli& A); void VisionMiroir(); bool RegardVoit(EMobaTeam T, const FVector& P) const;
 	/** Pour la personne qui joue ici, ou chez le serveur pour chacune, avec le camp qui est le sien. */
 	void PourChacun(TFunctionRef<void(AMobaHero* Moi, EMobaTeam Nous)> F);
@@ -87,7 +87,7 @@ public:
 	/** Vasards abattus : chacun renforce les coups de l'equipe contre les batiments. */
 	int32 Vasards[2] = { 0, 0 };
 	/** La salle est plongee dans le noir : cette equipe ne voit plus que tout pres. */
-	float NoirT[2] = { 0, 0 }; float VisionT = 0;
+	float NoirT[2] = { 0, 0 }; float VisionT = 0; double PhysiqueA = 0, LesteA = 0;
 	void ReveilleBelier(EMobaTeam T, const FVector& Ici);
 	int32 NbVouivres(EMobaTeam T, int32 E) const { int32 N = 0; if ((int32)T < 2) { for (int32 X : Vouivres[(int32)T]) { N += X == E; } } return N; }
 	bool Ame(EMobaTeam T) const { return (int32)T < 2 && Vouivres[(int32)T].Num() >= 4; }
@@ -148,6 +148,8 @@ public:
 	// --- Requetes ---
 	TArray<AMobaUnit*> EnemiesInRadius(EMobaTeam Team, const FVector& At, float R) const;
 	AMobaUnit* NearestEnemy(const AMobaUnit* For, float EdgeRange) const;
+	/** En ligne : l'unite qui porte ce numero chez le serveur. */
+	AMobaUnit* ParNum(uint32 N) const;
 	AMobaUnit* NearestEnemyStructure(const AMobaUnit* For, float EdgeRange) const;
 	AMobaUnit* UnderEnemyTurret(const AMobaUnit* For, const FVector& At) const;
 	bool TurretHasMinionTank(const AMobaUnit* Turret) const;
@@ -209,11 +211,13 @@ private:
 public:
 	/** Un autre champion prend une place deja tenue (autel des fils). */
 	AMobaHero* Change(int32 K, int32 Idx);
+	/** Vitesse du temps pendant les essais (-MobaSpeed, et l'ordre vitesse du banc). */
+	float AutoSpeed = 1;
 private:
 	FVector2D ToileC = FVector2D::ZeroVector; float ToileR = 1000; bool bVisionBranchee = false; FVector Sources[2];
 	bool bFirstBlood = false;
 
 	// Tests automatiques (ligne de commande)
-	bool bAuto = false; int32 AutoHero = 0; bool bAutoPlay = false; float AutoSpeed = 1; float AutoEnd = 0; float AutoLogT = 0;
-	TArray<float> AutoShots; float RealT = 0; int32 ShotIdx = 0; FString AutoFocus;
+	bool bAuto = false; int32 AutoHero = 0; bool bAutoPlay = false; float AutoEnd = 0; float AutoLogT = 0;
+	TArray<float> AutoShots; float RealT = 0; int32 ShotIdx = 0, PassePhotos = 0; FString AutoFocus;
 };

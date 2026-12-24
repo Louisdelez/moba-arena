@@ -540,7 +540,7 @@ def planche():
 
 for w in JOBS:
     k = re.match(r"([a-z]+)(\d*)$", w)
-    if k.group(1) in ("carte", "portrait") and "ancien" not in JOBS:                    # cartes et portraits viennent maintenant de Scripts/affiches.ps1 (imagegen) ; "ancien" force l'ancienne peinture
+    if k.group(1) in ("fond", "carte", "portrait", "accueil") and "ancien" not in JOBS:            # fonds, cartes, portraits et accueil viennent maintenant de Scripts/affiches.ps1 (imagegen) ; "ancien" force l'ancienne peinture
         log("saute", w, ": voir Scripts/affiches.ps1")
         continue
     if w == "ancien":

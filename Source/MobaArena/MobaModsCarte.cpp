@@ -193,6 +193,7 @@ void MobaMods::Batit(AMobaGameMode* Jeu)
 		TArray<FTransform> Tr[3]; for (int32 k = 0; k < H.Ex * H.Ey / 340; ++k) { const float U = R.FRandRange(-1, 1), V = R.FRandRange(-1, 1), Q = FMath::Pow(FMath::Pow(U, 4) + FMath::Pow(V, 4), 0.25f); if (Q > 0.98f) { continue; } const FVector2D O = H.O + FVector2D(U * H.Ex, V * H.Ey).GetRotated(H.An); if (!FGrille::Passe(G.Q[G.I(O.X, O.Y)])) { continue; } Tr[R.RandHelper(3)].Add(FTransform(FRotator(R.FRandRange(-3, 3), R.FRandRange(0, 360), R.FRandRange(-3, 3)), FVector(O.X, O.Y, Sol(O) - 2), FVector(R.FRandRange(0.82f, 1.12f) * (1.04f - 0.22f * Q * Q)))); }
 		for (int32 k = 0; k < 3; ++k) { const int32 Av = Sc->Batches.Num(); Sc->AddBatch(Moba::Mesh(FString::Printf(TEXT("SM_Haute%d"), k)), Tr[k], false, 0); if (Sc->Batches.Num() > Av) { if (UMaterialInterface* Mo = Moba::Material(FString::Printf(TEXT("MI_Buisson%d"), H.No))) { Sc->Batches.Last()->SetMaterial(0, Mo); } } }
 	}
+	Sc->Separe();
 	for (TActorIterator<ADirectionalLight> It(W); It; ++It) { if (UDirectionalLightComponent* C = Cast<UDirectionalLightComponent>(It->GetLightComponent())) { C->SetLightColor(P.Soleil); C->SetIntensity(C->Intensity * P.Lumiere); } }
 	for (TActorIterator<AExponentialHeightFog> It(W); It; ++It) { It->GetComponent()->SetFogInscatteringColor(P.Brume * 0.25f); }
 	UE_LOG(LogMoba, Display, TEXT("MODS : carte bâtie en %.1f s, %d buissons, %d pièces de décor"), FPlatformTime::Seconds() - T0, Hs.Num(), Nb);

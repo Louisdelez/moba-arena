@@ -1,9 +1,13 @@
-﻿#include "MobaReglages.h"
+#include "MobaReglages.h"
 #include "MobaArena.h"
+#include "MobaCartes.h"
 #include "MobaData.h"
+#include "MobaLangue.h"
+#include "MobaMiroir.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
+#include "Features/IModularFeatures.h"
 #include "Framework/Commands/InputChord.h"
 #include "GameFramework/GameUserSettings.h"
 #include "GameFramework/PlayerController.h"
@@ -12,6 +16,8 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/App.h"
 #include "Misc/ConfigCacheIni.h"
+#include "Performance/LatencyMarkerModule.h"
+#include "Performance/MaxTickRateHandlerModule.h"
 #include "Scalability.h"
 
 #if PLATFORM_WINDOWS
@@ -25,6 +31,8 @@ namespace
 	float Vals[(int32)EOpt::Nb];
 	FMobaCombo Combos[2][(int32)ETouche::Nb];
 	bool bCharge = false;
+
+	template <class T> void Chacun(TFunctionRef<void(T&)> F) { for (T* M : IModularFeatures::Get().GetModularFeatureImplementations<T>(T::GetModularFeatureName())) { if (M && M->GetAvailable()) { F(*M); } } }
 
 	FKey ToucheAu(uint32 Scan)
 	{
@@ -50,6 +58,44 @@ namespace
 	}
 	UGameUserSettings* Moteur() { return GEngine ? GEngine->GetGameUserSettings() : nullptr; }
 	void Cvar(const TCHAR* N, float V) { if (IConsoleVariable* C = IConsoleManager::Get().FindConsoleVariable(N)) { C->Set(V, ECVF_SetByGameOverride); } }
+	/** L'anticrenelage qui va avec chaque cran de la qualite generale. */
+	const float LissageDe[5] = { 1, 1, 2, 3, 4 };
+	/** Ce que chaque cran vaut pour le moteur, au lancement comme au menu. Les cinq crans different tous.
+	    Le dernier calcule la lumiere indirecte a chaque image. Aux autres, un ciel un peu plus faible donne la meme teinte a la camera du jeu (moins de 1 % d'ecart sur les six cartes), pour trois fois moins de travail. */
+	void Image(UGameUserSettings* U)
+	{
+		auto N = [](EOpt Q) { return FMath::Clamp(MobaOpt::Num(Q), 0, 4); }; const int32 P = N(EOpt::QPerso), E = N(EOpt::QEffets), D = N(EOpt::QDecor), O = N(EOpt::QOmbres), L = N(EOpt::Lissage); static const int32 Bas[5] = { 0, 0, 1, 2, 3 }, Mi[5] = { 0, 1, 1, 2, 3 }, Om[5] = { 0, 1, 1, 2, 3 }; bool bAutre = false; const bool bPlein = D >= 4;
+		auto Met = [&](int32 (UGameUserSettings::*Lit)() const, void (UGameUserSettings::*Ecrit)(int32), int32 V) { if ((U->*Lit)() != V) { (U->*Ecrit)(V); bAutre = true; } }; using UU = UGameUserSettings;
+		Met(&UU::GetTextureQuality, &UU::SetTextureQuality, Mi[P]); Met(&UU::GetShadingQuality, &UU::SetShadingQuality, Bas[P]); Met(&UU::GetVisualEffectQuality, &UU::SetVisualEffectQuality, Mi[E]); Met(&UU::GetPostProcessingQuality, &UU::SetPostProcessingQuality, Bas[E]);
+		Met(&UU::GetFoliageQuality, &UU::SetFoliageQuality, Mi[D]); Met(&UU::GetReflectionQuality, &UU::SetReflectionQuality, bPlein ? 3 : FMath::Min(1, Mi[D])); Met(&UU::GetViewDistanceQuality, &UU::SetViewDistanceQuality, Bas[D]); Met(&UU::GetGlobalIlluminationQuality, &UU::SetGlobalIlluminationQuality, bPlein ? 3 : 0);
+		Met(&UU::GetShadowQuality, &UU::SetShadowQuality, Om[O]); Met(&UU::GetAntiAliasingQuality, &UU::SetAntiAliasingQuality, FMath::Max(0, L - 1)); if (bAutre) { U->ApplyNonResolutionSettings(); if (!Moba::Essai()) { U->SaveSettings(); } }
+		static const float Finesse[5] = { 512, 1024, 1536, 2048, 2048 }, Force[5] = { 0, 3, 5, 5, 5 }, Petits[5] = { 0.06f, 0.04f, 0.02f, 0.01f, 0.01f }, Halo[5] = { 0, 4, 4, 5, 5 }, Facon[5] = { 0, 1, 2, 2, 4 };
+		Cvar(TEXT("r.ShadowQuality"), Force[O]); Cvar(TEXT("r.Shadow.MaxCSMResolution"), Finesse[O]); Cvar(TEXT("r.Shadow.RadiusThreshold"), Petits[O]); Cvar(TEXT("r.DistanceFieldShadowing"), 0); Cvar(TEXT("r.BloomQuality"), Halo[E]);
+		const FMobaCarte& Ca = Moba::Carte(); const bool bJour = Ca.Regle == EMobaRegle::Terres || Ca.bEpreuve();
+		Cvar(TEXT("r.SkylightIntensityMultiplier"), bPlein ? 1.f : (bJour ? 0.65f : 0.8f)); Cvar(TEXT("r.AmbientOcclusionLevels"), bPlein ? -1 : 0); Cvar(TEXT("r.VolumetricFog"), bPlein ? 1 : 0); Cvar(TEXT("r.Nanite"), bPlein ? 1 : 0); Cvar(TEXT("r.SSR.Quality"), bPlein ? 3 : 0); Cvar(TEXT("r.AllowOcclusionQueries"), bPlein ? 1 : 0);
+		// Rien ne s'en sert : aucun effet transparent du jeu ne recoit la lumiere, et les ombres en capsules ne sont demandees que pour leur marque (Moba::Marque)
+		Cvar(TEXT("r.TranslucencyLightingVolume"), 0); Cvar(TEXT("r.CapsuleShadows"), 0);
+		// Le lissage dans le temps, net : le dernier cran garde celui du moteur, dix fois plus lourd. Sans lui, les herbes n'ont pas a dire de combien elles bougent.
+		const bool bNet = Facon[L] == 2; Cvar(TEXT("r.AntiAliasingMethod"), Facon[L]); Cvar(TEXT("r.TemporalAACurrentFrameWeight"), 0.12f); Cvar(TEXT("r.Tonemapper.Sharpen"), bNet ? 0.5f : -1.f); Cvar(TEXT("r.Velocity.EnableVertexDeformation"), L >= 4 ? 1 : 0);
+		Cvar(TEXT("r.ScreenPercentage"), FMath::Clamp(MobaOpt::Val(EOpt::Rendu), 50.f, 100.f));
+	}
+	/** Images par seconde que l'ecran sait montrer. */
+	int32 Ecran()
+	{
+#if PLATFORM_WINDOWS
+		DEVMODEW M; FMemory::Memzero(M); M.dmSize = sizeof(M); if (::EnumDisplaySettingsW(nullptr, ENUM_CURRENT_SETTINGS, &M) && M.dmDisplayFrequency > 1) { return (int32)M.dmDisplayFrequency; }
+#endif
+		return 60;
+	}
+	/** Le plus beau cran qui suit l'ecran de la personne : la carte graphique est notee une fois, au premier lancement. Durees d'une image en ms sur une RTX 3060, que le moteur note 280 : part fixe, et part par ecran de 1920 x 1080.
+	    Cible : images par seconde au-dela desquelles descendre d'un cran n'apporte plus assez. Un ecran a 240 Hz ne condamne pas une carte moyenne au cran le plus bas. */
+	int32 Devine(UGameUserSettings* U)
+	{
+		static int32 Q = -1; if (Q >= 0) { return Q; }
+		const double T0 = FPlatformTime::Seconds(); U->RunHardwareBenchmark(); const float Note = FMath::Max(1.f, U->GetLastGPUBenchmarkResult()), Cpu = U->GetLastCPUBenchmarkResult(); const FIntPoint P = U->GetDesktopResolution(); const float Px = FMath::Max(0.3f, P.X * (float)P.Y / (1920 * 1080)), Hz = FMath::Clamp(Ecran(), 60, 240);
+		static const float Fixe[5] = { 1.5f, 1.8f, 2.0f, 2.2f, 5.0f }, Point[5] = { 0.9f, 1.2f, 1.7f, 2.0f, 8.0f }, Cible[5] = { 30, 60, 100, 144, 240 }; for (Q = 4; Q > 0; --Q) { if ((Fixe[Q] + Point[Q] * Px) * 280 / Note <= 1050 / FMath::Min(Hz, Cible[Q])) { break; } }
+		UE_LOG(LogMoba, Display, TEXT("QUALITE choisie : %d (carte graphique %.0f, processeur %.0f, ecran %d x %d a %.0f Hz, essai de %.1f s)"), Q, Note, Cpu, P.X, P.Y, Hz, FPlatformTime::Seconds() - T0); return Q;
+	}
 }
 
 const TArray<const TCHAR*>& MobaOpt::Pages() { static const TArray<const TCHAR*> P = { TEXT("Raccourcis"), TEXT("Caméra"), TEXT("Son"), TEXT("Vidéo"), TEXT("Interface"), TEXT("Jeu") }; return P; }
@@ -93,14 +139,16 @@ const TArray<FMobaOption>& MobaOpt::Liste()
 
 		{ EOpt::Fenetre, TEXT("Fenetre"), 3, TEXT("Écran"), TEXT("Mode d'affichage"), Vide, 2, 1, 0, 2, 1, TEXT("Plein écran|Sans bordure|Fenêtré") },
 		{ EOpt::Resolution, TEXT("Resolution"), 3, TEXT("Écran"), TEXT("Résolution"), TEXT("Sans bordure, le jeu prend la taille de l'écran."), 2, 0, 0, 99, 1, TEXT("*") },
-		{ EOpt::Ips, TEXT("Ips"), 3, TEXT("Écran"), TEXT("Images par seconde au maximum"), Vide, 2, 8, 0, 8, 1, TEXT("25|30|60|80|120|144|200|240|Sans limite") },
+		{ EOpt::Ips, TEXT("Ips"), 3, TEXT("Écran"), TEXT("Images par seconde au maximum"), Vide, 2, 11, 0, 11, 1, TEXT("25|30|60|80|120|144|165|200|240|300|360|Sans limite") },
 		{ EOpt::Synchro, TEXT("Synchro"), 3, TEXT("Écran"), TEXT("Attendre la synchro verticale"), Vide, 0, 0 },
-		{ EOpt::Qualite, TEXT("Qualite"), 3, TEXT("Qualité"), TEXT("Qualité générale"), Vide, 2, 4, 0, 5, 1, TEXT("Très basse|Basse|Moyenne|Haute|Très haute|Personnalisée") },
-		{ EOpt::QPerso, TEXT("QPerso"), 3, TEXT("Qualité"), TEXT("Personnages et textures"), Vide, 2, 4, 0, 4, 1, Q5 },
-		{ EOpt::QEffets, TEXT("QEffets"), 3, TEXT("Qualité"), TEXT("Effets"), Vide, 2, 4, 0, 4, 1, Q5 },
-		{ EOpt::QDecor, TEXT("QDecor"), 3, TEXT("Qualité"), TEXT("Environnement"), Vide, 2, 4, 0, 4, 1, Q5 },
-		{ EOpt::QOmbres, TEXT("QOmbres"), 3, TEXT("Qualité"), TEXT("Ombres"), Vide, 2, 4, 0, 4, 1, TEXT("Aucune|Basse|Moyenne|Haute|Très haute") },
-		{ EOpt::Lissage, TEXT("Lissage"), 3, TEXT("Qualité"), TEXT("Anticrénelage"), Vide, 0, 1 },
+		{ EOpt::Latence, TEXT("Latence"), 3, TEXT("Écran"), TEXT("Faible latence (NVIDIA Reflex)"), TEXT("Réduit le délai entre un clic et l'écran. Renforcée : la carte graphique garde toute sa vitesse."), 2, 1, 0, 2, 1, TEXT("Désactivée|Activée|Renforcée") },
+		{ EOpt::Qualite, TEXT("Qualite"), 3, TEXT("Qualité"), TEXT("Qualité générale"), Vide, 2, 3, 0, 5, 1, TEXT("Très basse|Basse|Moyenne|Haute|Très haute|Personnalisée") },
+		{ EOpt::QPerso, TEXT("QPerso"), 3, TEXT("Qualité"), TEXT("Personnages et textures"), Vide, 2, 3, 0, 4, 1, Q5 },
+		{ EOpt::QEffets, TEXT("QEffets"), 3, TEXT("Qualité"), TEXT("Effets"), Vide, 2, 3, 0, 4, 1, Q5 },
+		{ EOpt::QDecor, TEXT("QDecor"), 3, TEXT("Qualité"), TEXT("Environnement"), Vide, 2, 3, 0, 4, 1, Q5 },
+		{ EOpt::QOmbres, TEXT("QOmbres"), 3, TEXT("Qualité"), TEXT("Ombres"), Vide, 2, 3, 0, 4, 1, TEXT("Aucune|Basse|Moyenne|Haute|Très haute") },
+		{ EOpt::Lissage, TEXT("QLissage"), 3, TEXT("Qualité"), TEXT("Anticrénelage"), Vide, 2, 3, 0, 4, 1, TEXT("Aucun|Bas|Moyen|Haut|Très haut") },
+		{ EOpt::Rendu, TEXT("Rendu"), 3, TEXT("Qualité"), TEXT("Résolution de rendu"), TEXT("Sous 100, l'image est calculée plus petite puis agrandie : plus rapide, mais moins nette."), 1, 100, 50, 100, 5 },
 		{ EOpt::Couleurs, TEXT("Couleurs"), 3, TEXT("Image"), TEXT("Couleurs"), Vide, 1, 50, 0, 100, 1 },
 		{ EOpt::Gamma, TEXT("Gamma"), 3, TEXT("Image"), TEXT("Gamma"), Vide, 1, 50, 0, 100, 1 },
 		{ EOpt::Lumiere, TEXT("Lumiere"), 3, TEXT("Image"), TEXT("Luminosité"), Vide, 1, 50, 0, 100, 1 },
@@ -140,6 +188,7 @@ const TArray<FMobaOption>& MobaOpt::Liste()
 		{ EOpt::TxSoin, TEXT("TxSoin"), 4, TEXT("Textes de combat"), TEXT("Soins"), Vide, 0, 1 }, { EOpt::TxEtat, TEXT("TxEtat"), 4, TEXT("Textes de combat"), TEXT("États (étourdi, ralenti)"), Vide, 0, 1 },
 		{ EOpt::TxExperience, TEXT("TxExperience"), 4, TEXT("Textes de combat"), TEXT("Expérience"), Vide, 0, 0 },
 
+		{ EOpt::Langue, TEXT("Langue"), 5, TEXT("Langue"), TEXT("Langue (language)"), Vide, 2, (float)MobaLangue::DuSysteme(), 0, 1, 1, TEXT("Français|English") },
 		{ EOpt::AttaqueAuto, TEXT("AttaqueAuto"), 5, TEXT("Attaque"), TEXT("Attaque automatique"), TEXT("Un champion immobile attaque l'ennemi le plus proche."), 0, 1 },
 		{ EOpt::AttaqueCurseur, TEXT("AttaqueCurseur"), 5, TEXT("Attaque"), TEXT("Avancer en attaquant : viser près du curseur"), TEXT("Attaque l'ennemi le plus proche du curseur, et non du champion."), 0, 1 },
 		{ EOpt::CibleBascule, TEXT("CibleBascule"), 5, TEXT("Attaque"), TEXT("« Champions seulement » : appuyer pour basculer"), TEXT("Sinon, tant que la touche est tenue."), 0, 0 },
@@ -184,20 +233,22 @@ void MobaOpt::Met(EOpt O, float V)
 	const FMobaOption* D = Liste().FindByPredicate([O](const FMobaOption& Q) { return Q.Id == O; }); if (!D) { return; }
 	Vals[(int32)O] = D->Type == 0 ? (V > 0.5f ? 1.f : 0.f) : FMath::Clamp(V, D->Min, D->Max);
 	// La qualite generale regle les autres ; toucher a l'une d'elles la rend « Personnalisée ».
-	if (O == EOpt::Qualite && V < 4.5f) { for (EOpt Q : { EOpt::QPerso, EOpt::QEffets, EOpt::QDecor, EOpt::QOmbres }) { Vals[(int32)Q] = V; } }
-	if (O == EOpt::QPerso || O == EOpt::QEffets || O == EOpt::QDecor || O == EOpt::QOmbres)
+	if (O == EOpt::Qualite && V < 4.5f) { for (EOpt Q : { EOpt::QPerso, EOpt::QEffets, EOpt::QDecor, EOpt::QOmbres }) { Vals[(int32)Q] = V; } Vals[(int32)EOpt::Lissage] = LissageDe[FMath::Clamp(FMath::RoundToInt(V), 0, 4)]; }
+	if (O == EOpt::QPerso || O == EOpt::QEffets || O == EOpt::QDecor || O == EOpt::QOmbres || O == EOpt::Lissage)
 	{
-		const float A = Vals[(int32)EOpt::QPerso]; Vals[(int32)EOpt::Qualite] = A == Vals[(int32)EOpt::QEffets] && A == Vals[(int32)EOpt::QDecor] && A == Vals[(int32)EOpt::QOmbres] ? A : 5.f;
+		const float A = Vals[(int32)EOpt::QPerso]; Vals[(int32)EOpt::Qualite] = A == Vals[(int32)EOpt::QEffets] && A == Vals[(int32)EOpt::QDecor] && A == Vals[(int32)EOpt::QOmbres] && Vals[(int32)EOpt::Lissage] == LissageDe[FMath::Clamp(FMath::RoundToInt(A), 0, 4)] ? A : 5.f;
 	}
 }
 void MobaOpt::Usine(int32 Page)
 {
-	for (const FMobaOption& D : Liste()) { if ((Page < 0 || D.Page == Page) && D.Id != EOpt::Resolution) { Vals[(int32)D.Id] = D.Def; } }
+	for (const FMobaOption& D : Liste()) { if ((Page < 0 || (D.Page == Page && D.Id != EOpt::Fenetre && D.Id != EOpt::Langue)) && D.Id != EOpt::Resolution) { Vals[(int32)D.Id] = D.Def; } }
+	if (UGameUserSettings* U = Page == 3 && !Moba::Essai() ? Moteur() : nullptr) { Met(EOpt::Qualite, Devine(U)); }
 	if (Page <= 0) { for (const FMobaTouche& T : Touches()) { Combos[0][(int32)T.Id] = Lit(T.Def); Combos[1][(int32)T.Id] = Lit(T.DefClavier); } }
 }
 void MobaOpt::Charge()
 {
-	bCharge = true; Usine(-1); Vals[(int32)EOpt::Resolution] = 0; if (Moba::Essai()) { return; }
+	bCharge = true; Usine(-1); Vals[(int32)EOpt::Resolution] = 0;
+	if (Moba::Essai()) { float Q = 0; if (FParse::Value(FCommandLine::Get(), TEXT("MobaQualite="), Q)) { Met(EOpt::Qualite, FMath::Clamp(Q, 0.f, 4.f)); } return; }      // un essai part des valeurs d'usine, a la qualite qu'il demande
 	// Reglages d'une version precedente
 	float V = 0; bool b = false; if (GConfig->GetFloat(TEXT("MobaArena"), TEXT("Volume"), V, GGameUserSettingsIni)) { Vals[(int32)EOpt::VolTout] = V * 100; }
 	if (GConfig->GetBool(TEXT("MobaArena"), TEXT("SortsDirects"), b, GGameUserSettingsIni) && b) { for (EOpt O : { EOpt::RapideQ, EOpt::RapideW, EOpt::RapideE, EOpt::RapideR }) { Vals[(int32)O] = 1; } }
@@ -208,7 +259,8 @@ void MobaOpt::Charge()
 		const int32 Q = U->GetOverallScalabilityLevel(); if (Q >= 0) { Met(EOpt::Qualite, FMath::Min(4, Q + 1)); }
 	}
 	for (const FMobaOption& D : Liste()) { if (D.Id != EOpt::Resolution && GConfig->GetFloat(Sect, D.Cle, V, GGameUserSettingsIni)) { Vals[(int32)D.Id] = FMath::Clamp(V, D.Min, D.Max); } }
-	for (int32 M = 0; M < 2; ++M) { for (const FMobaTouche& T : Touches()) { FString S; if (GConfig->GetString(SectT[M], T.Cle, S, GGameUserSettingsIni)) { Combos[M][(int32)T.Id] = Lit(S == TEXT("-") ? FString() : S); } } }
+	if (!GConfig->GetFloat(Sect, TEXT("QLissage"), V, GGameUserSettingsIni)) { const int32 Q = Num(EOpt::Qualite); Vals[(int32)EOpt::Lissage] = GConfig->GetFloat(Sect, TEXT("Lissage"), V, GGameUserSettingsIni) && V < 0.5f ? 0.f : (Q < 5 ? LissageDe[Q] : 4.f); }      // avant, une simple case a cocher
+	for (int32 M = 0; M < 2; ++M) { for (const FMobaTouche& T : Touches()) { FString S; if (GConfig->GetString(SectT[M], T.Cle, S, GGameUserSettingsIni)) { Combos[M][(int32)T.Id] = Lit(S == TEXT("-") ? FString() : S); } } if (!Combos[M][(int32)ETouche::Menu].Key.IsValid()) { Combos[M][(int32)ETouche::Menu] = Lit(TEXT("Escape")); } }
 }
 void MobaOpt::Sauve()
 {
@@ -247,26 +299,37 @@ void MobaOpt::Applique(const UObject* Ctx, EOpt O)
 			U->SetFullscreenMode(M == 0 ? EWindowMode::Fullscreen : (M == 1 ? EWindowMode::WindowedFullscreen : EWindowMode::Windowed)); U->SetScreenResolution(P); U->ApplyResolutionSettings(false); U->ConfirmVideoMode(); U->SaveSettings();
 		}
 		break;
-	case EOpt::Ips: { static const float F[9] = { 25, 30, 60, 80, 120, 144, 200, 240, 0 }; U->SetFrameRateLimit(F[FMath::Clamp(N(O), 0, 8)]); U->ApplyNonResolutionSettings(); U->SaveSettings(); break; }
+	case EOpt::Ips: Rythme(false); break;
 	case EOpt::Synchro: U->SetVSyncEnabled(Oui(O)); U->ApplyNonResolutionSettings(); U->SaveSettings(); break;
-	case EOpt::Qualite: case EOpt::QPerso: case EOpt::QEffets: case EOpt::QDecor: case EOpt::QOmbres:
-		if (!bEssai)
-		{
-			auto Q = [&](EOpt X) { return FMath::Clamp(N(X) - 1, 0, 3); };
-			U->SetTextureQuality(Q(EOpt::QPerso)); U->SetShadingQuality(Q(EOpt::QPerso)); U->SetVisualEffectQuality(Q(EOpt::QEffets)); U->SetPostProcessingQuality(Q(EOpt::QEffets));
-			U->SetFoliageQuality(Q(EOpt::QDecor)); U->SetViewDistanceQuality(Q(EOpt::QDecor)); U->SetGlobalIlluminationQuality(Q(EOpt::QDecor)); U->SetReflectionQuality(Q(EOpt::QDecor)); U->SetShadowQuality(Q(EOpt::QOmbres));
-			U->ApplyNonResolutionSettings(); U->SaveSettings(); Cvar(TEXT("r.ShadowQuality"), N(EOpt::QOmbres) == 0 ? 0.f : 5.f);
-		}
-		break;
-	case EOpt::Lissage: Cvar(TEXT("r.AntiAliasingMethod"), Oui(O) ? 4.f : 0.f); break;
+	case EOpt::Latence: { const int32 L = N(O); Chacun<IMaxTickRateHandlerModule>([L](IMaxTickRateHandlerModule& M) { M.SetFlags(L > 1 ? 3 : 1); M.SetEnabled(L > 0); }); Chacun<ILatencyMarkerModule>([L](ILatencyMarkerModule& M) { M.SetEnabled(L > 0); }); break; }
+	case EOpt::Qualite: case EOpt::QPerso: case EOpt::QEffets: case EOpt::QDecor: case EOpt::QOmbres: case EOpt::Lissage: case EOpt::Rendu: Image(U); break;
 	default: break;
 	}
 }
 void MobaOpt::AppliqueTout(const UObject* Ctx)
 {
 	if (!bCharge) { Charge(); }
-	Applique(Ctx, EOpt::VolTout); if (!Oui(EOpt::Lissage)) { Applique(Ctx, EOpt::Lissage); } if (Num(EOpt::QOmbres) == 0) { Cvar(TEXT("r.ShadowQuality"), 0); }
-	if (Num(EOpt::Ips) != 8) { Applique(Ctx, EOpt::Ips); }
+	// Les crans ont change de contenu le 24/12/2026 : qui n'avait rien choisi recoit, une seule fois, celui qui suit son ecran. La liste des images par seconde s'est allongee : chacun garde la sienne.
+	if (int32 Ver = 0; !Moba::Essai() && !Moba::Serveur() && (!GConfig->GetInt(Sect, TEXT("Image"), Ver, GGameUserSettingsIni) || Ver < 3))
+	{
+		if (Ver < 2) { float Q = 4; GConfig->GetFloat(Sect, TEXT("Qualite"), Q, GGameUserSettingsIni); if (UGameUserSettings* U = Moteur(); U && FMath::RoundToInt(Q) == 4) { Met(EOpt::Qualite, Devine(U)); } }
+		static const float Rang[9] = { 0, 1, 2, 3, 4, 5, 7, 8, 11 }; if (float I = 0; GConfig->GetFloat(Sect, TEXT("Ips"), I, GGameUserSettingsIni)) { Met(EOpt::Ips, Rang[FMath::Clamp(FMath::RoundToInt(I), 0, 8)]); }
+		GConfig->SetInt(Sect, TEXT("Image"), 3, GGameUserSettingsIni); Sauve();
+	}
+	if (Moba::Essai() && FParse::Param(FCommandLine::Get(), TEXT("MobaDevine"))) { if (UGameUserSettings* U = Moteur()) { Devine(U); } }      // essai : la note de cette machine, sans rien enregistrer
+	Applique(Ctx, EOpt::VolTout); if (!Moba::Serveur()) { Applique(Ctx, EOpt::Qualite); Applique(Ctx, EOpt::Latence); Rythme(false); }
+}
+void MobaOpt::Rythme(bool bMenu)
+{
+	if (Moba::Essai() || Moba::Serveur()) { return; } static const float F[12] = { 25, 30, 60, 80, 120, 144, 165, 200, 240, 300, 360, 0 }; static float Avant = -1; const float V = F[FMath::Clamp(Num(EOpt::Ips), 0, 11)], X = bMenu && (V <= 0 || V > 120) ? 120.f : V; if (X != Avant) { Avant = X; Cvar(TEXT("t.MaxFPS"), X); }
+}
+bool MobaOpt::Reflexe() { bool b = false; Chacun<IMaxTickRateHandlerModule>([&b](IMaxTickRateHandlerModule&) { b = true; }); return b; }
+float MobaOpt::Delai() { float D = 0; Chacun<ILatencyMarkerModule>([&D](ILatencyMarkerModule& M) { if (M.GetEnabled()) { D = FMath::Max(D, M.GetTotalLatencyInMs()); } }); return D; }
+void MobaOpt::Cadre(float Dist)
+{
+	// Les ombres de la carte vont a 9000, en plusieurs zones. La vue de jeu s'arrete a 1,2 fois le recul de la camera : une seule zone, serree sur elle, est aussi fine pour le tiers du travail. Au bout, un dixieme s'efface en douceur.
+	static float Avant = -1; const float X = Dist > 0 ? FMath::Clamp(Dist * 1.42f / 9000, 0.1f, 1.f) : 1.f;
+	if (FMath::Abs(X - Avant) > 0.004f || (Dist > 0) != (Avant < 1)) { Avant = Dist > 0 ? FMath::Min(X, 0.9999f) : 1.f; Cvar(TEXT("r.Shadow.DistanceScale"), X); Cvar(TEXT("r.Shadow.CSM.MaxCascades"), Dist > 0 ? 1 : 4); }
 }
 float MobaOpt::Volume(const FString& Son)
 {
@@ -281,6 +344,7 @@ void MobaOpt::Lie(ETouche T, const FKey& K, uint8 M)
 { if (Moba::Essai()) { UE_LOG(LogMoba, Display, TEXT("TOUCHE %d %s"), (int32)T, *K.ToString()); }
 	const int32 Mo = Clavier() ? 1 : 0;
 	for (FMobaCombo& C : Combos[Mo]) { if (K.IsValid() && C.Key == K && C.Mods == M) { C = FMobaCombo(); } }      // une touche, une seule commande
+	if (FMobaCombo& C = Combos[Mo][(int32)ETouche::Menu]; T != ETouche::Menu && !C.Key.IsValid()) { C = Lit(TEXT("Escape")); }      // le menu garde toujours une touche
 	FMobaCombo& C = Combos[Mo][(int32)T]; C.Key = K; C.Mods = M; C.Scan = 0;
 }
 void MobaOpt::Relit() { if (!bCharge) { Charge(); } for (auto& L : Combos) { for (FMobaCombo& C : L) { if (C.Scan) { C.Key = ToucheAu(C.Scan); } } } }

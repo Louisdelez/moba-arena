@@ -1,4 +1,5 @@
 #include "MobaRunes.h"
+#include "MobaCentral.h"
 #include "MobaEpreuve.h"
 #include "MobaSurvie.h"
 #include "MobaArena.h"
@@ -188,15 +189,19 @@ TArray<FMobaPage>& MobaPages::Toutes()
 	return Pages;
 }
 int32& MobaPages::Active() { Toutes(); return PageA; }
+void MobaPages::Pose(const TArray<FString>& L, int32 Choisie)
+{
+	bPages = true; Pages.Reset(); Brutes.Reset(); Pages.Add(Conseil(0)); for (const FString& S : L) { FMobaPage P; if (Pages.Num() < 13 && P.Lit(S)) { Pages.Add(P); } } PageA = FMath::Clamp(Choisie, 0, Pages.Num() - 1);
+}
 void MobaPages::Sauve()
 {
-	if (Moba::Essai()) { return; }
+	if (UMobaCentral* C = UMobaCentral::Moi()) { C->GardePrefs(); return; } if (Moba::Essai()) { return; }
 	TArray<FMobaPage>& L = Toutes(); GConfig->SetInt(Sect, TEXT("Nombre"), L.Num() - 1 + Brutes.Num(), GGameUserSettingsIni); GConfig->SetInt(Sect, TEXT("Active"), PageA, GGameUserSettingsIni);
 	for (int32 i = 1; i < L.Num(); ++i) { GConfig->SetString(Sect, *FString::Printf(TEXT("Page%d"), i), *L[i].Ecrit(), GGameUserSettingsIni); }
 	for (int32 i = 0; i < Brutes.Num(); ++i) { GConfig->SetString(Sect, *FString::Printf(TEXT("Page%d"), L.Num() + i), *Brutes[i], GGameUserSettingsIni); }
 	GConfig->Flush(false, GGameUserSettingsIni);
 }
-void MobaPages::Relis() { if (!Moba::Essai()) { bPages = false; Pages.Reset(); Brutes.Reset(); } }
+void MobaPages::Relis() { if (UMobaCentral::Moi()) { TArray<FString> L; for (int32 i = 1; i < Toutes().Num(); ++i) { L.Add(Toutes()[i].Ecrit()); } Pose(L, PageA); } else if (!Moba::Essai()) { bPages = false; Pages.Reset(); Brutes.Reset(); } }
 /** Les champions 30 a 89 suivent les conseils de celui des trente premiers qui joue le plus comme eux. */
 namespace { int32 Pareil(int32 H) { static const int32 T[60] = { 2, 9, 11, 11, 16, 28, 2, 2, 11, 6, 28, 28, 19, 1, 18, 20, 21, 20, 19, 18, 1, 14, 4, 14, 4, 4, 14, 28, 4, 10, 22, 0, 22, 15, 15, 26, 0, 0, 24, 23, 15, 25, 3, 3, 24, 3, 25, 26, 3, 25, 9, 5, 25, 5, 29, 29, 12, 12, 5, 25 }; if (Moba::Heroes().IsValidIndex(H) && Moba::Heroes()[H].Modele >= 0) { H = Moba::Heroes()[H].Modele; } return H < 30 ? FMath::Max(0, H) : T[FMath::Min(H - 30, 59)]; } }
 FMobaPage MobaPages::Conseil(int32 Hero)
@@ -285,7 +290,8 @@ float AMobaHero::BonusMS() const
 			float V = 0; for (const AMobaHero* H : G->Heroes) { if (H && !H->bDead && H->Team != Team && H->bVisibleToEnemy && (H->SlowT > 0 || H->Entrave()) && FVector::DistSquared2D(H->GetActorLocation(), GetActorLocation()) < 1e6f) { V = FMath::Max(V, H->Marque(this, 905) > 0 ? 0.15f : 0.075f); } } B += V;
 		}
 	}
-	return B + ObjetsMS() + PassifMS();
+	B += ObjetsMS() + PassifMS(); if (A(2, 7)) { B = B * 1.07f + (BuffMST > 0 ? BuffMS * 0.07f : 0.f); }      // Celerite des vents : tous les bonus, passagers compris
+	return B;
 }
 float AMobaHero::BonusAS() const { return (A(1, 2) && LamesT > 0 && RN[Ix(1, 2)] > 0 ? (Def().bRanged ? 0.8f : 1.4f) : 0.f) + PassifAS(); }
 
@@ -502,6 +508,14 @@ void AMobaHero::OnAttackLaunched(AMobaUnit* T)
 {
 	CancelRecall(); PassageT = 0; BrumeT = 0;
 	PassifAttaque(T);
+	// Ouragan de plumes : deux traits de plus sur les ennemis les plus proches. Ils ne derangent ni un camp ni une bete paisible que l'on n'attaque pas.
+	if (const float* P = Ef(EEff::Multitir); P && T && bUsesProjectile() && CCt[ECC::Aveugle] <= 0)
+	{
+		FMobaHit H; H.Damage = Stats.AD * P[0] / 100; H.bRune = true; TArray<AMobaUnit*> L = GM()->EnemiesInRadius(Team, GetActorLocation(), Portee(nullptr) + UnitRadius);
+		L.RemoveAll([this, T](const AMobaUnit* U) { return U == T || U->IsStructure() || (U->Kind == EMobaKind::Monster && T->Kind != EMobaKind::Monster) || (U->Paisible() && !T->Paisible()) || !U->CanBeTargetedBy(this); });
+		L.Sort([this](const AMobaUnit& X, const AMobaUnit& Y) { return EdgeDist(&X) < EdgeDist(&Y); });
+		for (int32 i = 0; i < FMath::Min(2, L.Num()); ++i) { if (AMobaProjectile* Q = GetWorld()->SpawnActor<AMobaProjectile>(MuzzleLocation(), GetActorRotation())) { Q->bAuto = true; Q->InitHoming(this, L[i], H, ProjectileSpeed(), ProjectileMesh(), ProjectileColor(), TailleTir() * 0.7f); } }
+	}
 	if (!A(1, 2) || !T || !T->IsHero()) { return; }
 	float& N = RN[Ix(1, 2)]; if (LamesT <= 0) { N = 0; if (RCd[Ix(1, 2)] <= 0) { RCd[Ix(1, 2)] = 10; N = 3; LamesT = 4; AttackCD = 1.f / AttackSpeed(); } } else if (N > 0) { --N; }
 }

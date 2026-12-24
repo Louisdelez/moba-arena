@@ -1,0 +1,15 @@
+﻿# Une partie en ligne avec une mauvaise connexion : un serveur, un vrai joueur automatique, et entre eux un relais qui retarde et perd des paquets.
+# .\Scripts\essai_lien.ps1 [-Carte BoisTordu] [-Retard 75] [-Gigue 20] [-Perte 10] [-Duree 40]      Retard : en ms, dans chaque sens (75 = 150 de ping)
+param([string]$Carte = 'BoisTordu', [int]$Retard = 75, [int]$Gigue = 20, [int]$Perte = 10, [int]$Duree = 40, [int]$Port = 7840, [int]$Timeout = 160, [string]$Python = 'D:\Programmes\Blender\5.3\python\bin\python.exe')
+$Racine = Split-Path $PSScriptRoot -Parent; $Exe = 'D:\Programmes\UE_5.9\Engine\Binaries\Win64\UnrealEditor.exe'; $n = [Array]::IndexOf(@('BoisTordu', 'Val', 'Pont', 'Cratere', 'Ile', 'Terres', 'Lice', 'Nuee'), $Carte); $Niveau = if ($n -gt 5) { 'Terres' } else { $Carte }
+$d = "$Racine\Saved\Tests\lien_$Carte"; New-Item -ItemType Directory -Force $d | Out-Null; Get-ChildItem $d -File | Remove-Item -Force -Confirm:$false; New-Item "$d\vide.txt" -ItemType File | Out-Null
+$c = "`"$Racine\MobaArena.uproject`" /Game/Moba/Maps/$Niveau -MobaLangue=fr -game -nullrhi -nosound -unattended -nosplash -nopause -RenderOffScreen -MobaOut=`"$d`""
+$k = Start-Process $Python "`"$PSScriptRoot\essai_lien.py`" --port $($Port + 1) --vers $Port --retard $Retard --gigue $Gigue --perte $Perte --duree $Timeout" -PassThru -WindowStyle Hidden -RedirectStandardInput "$d\vide.txt" -RedirectStandardOutput "$d\relais.txt" -RedirectStandardError "$d\erreur.txt"
+$s = Start-Process $Exe "$c -MobaServeur -MobaPort=$Port -MobaCarte=$n -MobaLanceA=1 -MobaMonde=_lien -abslog=`"$d\serveur.log`"" -PassThru -WindowStyle Hidden
+$j = Start-Process $Exe "$c -MobaRejoint=127.0.0.1:$($Port + 1) -MobaAuto -MobaMonNom=Loin -MobaId=7d2 -abslog=`"$d\joueur.log`"" -PassThru -WindowStyle Hidden; $t0 = Get-Date; $fini = $false
+function Lit { if (-not (Test-Path "$d\joueur.log")) { return @() }; $f = [IO.File]::Open("$d\joueur.log", 'Open', 'Read', 'ReadWrite'); $x = (New-Object IO.StreamReader($f, [Text.Encoding]::UTF8)).ReadToEnd().Split("`n"); $f.Close(); $x }
+while (-not $fini -and ((Get-Date) - $t0).TotalSeconds -lt $Timeout -and -not $j.HasExited -and -not $s.HasExited) { Start-Sleep 1; $m = @((Lit) -match 'MIROIR')[-1]; if ($m -match '(?:t=|manche \d+, moment \d+, reste |NUEE )(\d+)' -and @((Lit) -match 'MIROIR').Count -ge [Math]::Max(2, $Duree / 5)) { $fini = $true } }
+$bon = $fini -and -not $j.HasExited -and -not $s.HasExited; foreach ($p in $j, $s, $k) { if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force -Confirm:$false } }
+"[$Carte, ping $($Retard * 2) ms, $Perte % de pertes] $([int]((Get-Date) - $t0).TotalSeconds) s, $(if ($bon) { 'la partie tient' } else { 'ECHEC' })"
+(Lit) | Where-Object { $_ -match 'MIROIR|dit au joueur|perdue|Fatal|Ensure' } | Select-Object -Last 5 | ForEach-Object { '   ' + $_.Substring([Math]::Min(30, $_.Length), [Math]::Min(190, $_.Length - [Math]::Min(30, $_.Length))).Trim() }
+if (-not $bon) { exit 1 }

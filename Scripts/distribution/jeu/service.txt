@@ -1,0 +1,4 @@
+# L'adresse du service de Moba Arena : comptes, amis, recherche de parties. Une seule ligne.
+#
+# The address of the Moba Arena service: accounts, friends, matchmaking. One line.
+wss://moba-arena.epicube.ch

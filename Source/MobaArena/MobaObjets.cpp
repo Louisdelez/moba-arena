@@ -18,6 +18,12 @@ namespace
 	// Numeros des marques posees par les objets (voir AMobaUnit::Marquer) ; 900 et plus sont aux runes, 1000 et plus aux objets.
 	enum { MRonge = 1001, MEntaille, MMaudit, MTrois, MRoi, MCiel, MEclipse, MHorizon, MChant, MMandat, MCoque, MCoeurC, MCoeurP, MTempete, MCrypte, MChojin, MOmbre };
 	const FLinearColor Or(1, 0.82f, 0.4f), Bleu(0.4f, 0.75f, 1.2f), Rouge(1, 0.25f, 0.15f), Vert(0.4f, 1, 0.55f), Mauve(0.75f, 0.4f, 1.2f);
+	/** Serment partage : le protege du porteur est son allie vivant le plus proche. */
+	const AMobaHero* Jure(const AMobaHero* Q)
+	{
+		const AMobaHero* B = nullptr; float BD = 1000 * 1000; const AMobaGameMode* G = AMobaGameMode::Get(Q); if (!G) { return nullptr; }
+		for (const AMobaHero* X : G->Heroes) { if (!X || X == Q || X->bDead || X->Team != Q->Team) { continue; } const float D = FVector::DistSquared2D(X->GetActorLocation(), Q->GetActorLocation()); if (D < BD) { BD = D; B = X; } } return B;
+	}
 }
 
 int32 AMobaHero::NombreEn(int32 S) const { if (S == 6) { return BaliseN; } const int32 I = ObjetEn(S); const FEtat* E = I >= 0 ? Etat.Find(I) : nullptr; return E ? E->N : 0; }
@@ -107,7 +113,7 @@ float AMobaHero::ObjetsReduit(float D, const AMobaUnit* Src, const FMobaHit& H)
 	if (const float* P = Ef(EEff::Celeste)) { if (bH) { if (EffetPret(EEff::Celeste, P[1])) { EffT[(int32)EEff::Celeste] = 2; } if (EffT[(int32)EEff::Celeste] > 0) { D *= 1 - P[0] / 100; } } }
 	if (ReveT > 0 && bH) { D = FMath::Max(D * 0.2f, D - ReveD); ReveT = 0; }
 	// Un allie qui a prete serment prend une part des coups.
-	if (bH && !H.bRune) { for (AMobaHero* Q : GM()->Heroes) { const float* P = Q && Q != this && !Q->bDead && Q->Team == Team ? Q->Ef(EEff::Serment) : nullptr; if (P && Q->HP > Q->Stats.HP * 0.3f && FVector::Dist2D(Q->GetActorLocation(), GetActorLocation()) < 1000) { const float V = D * P[0] / 100; D -= V; Q->HP -= FMath::Min(V, Q->HP - 1); break; } } }
+	if (bH && !H.bRune) { for (AMobaHero* Q : GM()->Heroes) { const float* P = Q && Q != this && !Q->bDead && Q->Team == Team ? Q->Ef(EEff::Serment) : nullptr; if (P && Q->HP > Q->Stats.HP * 0.3f && Jure(Q) == this) { const float V = D * P[0] / 100; D -= V; Q->HP -= FMath::Min(V, Q->HP - 1); break; } } }
 	if (const float* P = Ef(EEff::Sursis)) { if (bH && !H.bRune) { const float V = D * P[0] / 100; D -= V; SursisReste += V; } }
 	// Lignes de vie : le bouclier se leve avant que le coup ne porte.
 	const float Apres = HP + Shield - D;
@@ -185,7 +191,7 @@ void AMobaHero::ObjetsImmobilise(AMobaUnit* T, bool bFige)
 	AMobaGameMode* G = GM();
 	if (Ef(EEff::Mandat)) { T->Marquer(this, MMandat, 4, 1, 1); }
 	if (const float* P = Ef(EEff::HiverBouclier)) { if (EffetPret(EEff::HiverBouclier, 8)) { Protege(this, P[0] + Mana * 0.05f, 3); } }
-	if (const float* P = Ef(EEff::Flutes)) { if (EffetPret(EEff::Flutes, 1)) { for (AMobaHero* H : G->Heroes) { if (H && !H->bDead && H->Team == Team && FVector::Dist2D(H->GetActorLocation(), GetActorLocation()) < 1000) { H->Accelere(P[0] / 100, 4); H->BuffAS = FMath::Max(H->BuffAST > 0 ? H->BuffAS : 0.f, P[1] / 100); H->BuffAST = FMath::Max(H->BuffAST, 4.f); } } MobaFlux::Onde(this, 5, GetActorLocation(), 300, Or); } }
+	if (const float* P = Ef(EEff::Flutes)) { if (EffetPret(EEff::Flutes, 1)) { for (AMobaHero* H : G->Heroes) { if (H && !H->bDead && H->Team == Team && FVector::Dist2D(H->GetActorLocation(), GetActorLocation()) < 1000) { H->Accelere(P[0] / 100, 4); H->Cadence(P[1] / 100, 4); } } MobaFlux::Onde(this, 5, GetActorLocation(), 300, Or); } }
 	if (const float* P = Ef(EEff::Traineau)) { if (EffetPret(EEff::Traineau, P[1])) { Heal(P[0]); Accelere(0.2f, 3); AMobaHero* B = nullptr; for (AMobaHero* H : G->Heroes) { if (H && H != this && !H->bDead && H->Team == Team && FVector::Dist2D(H->GetActorLocation(), GetActorLocation()) < 1200 && (!B || H->HP / H->Stats.HP < B->HP / B->Stats.HP)) { B = H; } } if (B) { B->Heal(P[0]); B->Accelere(0.2f, 3); AMobaFx::Column(this, B->GetActorLocation(), 60, 260, Bleu, 0.7f); } } }
 }
 
@@ -198,6 +204,8 @@ void AMobaHero::ObjetsCoup(AMobaUnit* T, float Total, const FMobaHit& H)
 	if (Vie > 0) { const float Trop = HP + Vie - Stats.HP; Heal(Vie, false); if (const float* P = Ef(EEff::SangTrop)) { if (Trop > 0 && Shield < Par(P[0], P[1])) { AddShield(FMath::Min(Trop, Par(P[0], P[1]) - Shield), 20); } } }
 	if (bB) { if (H.bAttaque) { EffetsAttaque(T, 1, H); } return; }
 	if (bH) { CombatObjT = FMath::Max(CombatObjT, 0.01f); EffT[(int32)EEff::ManaCombat] = 10; }
+	if (bH) { for (AMobaHero* Q : G->Heroes) { const float* P = Q && Q != this && !Q->bDead && Q->Team == Team ? Q->Ef(EEff::Serment) : nullptr; if (P && Jure(Q) == this) { Q->Heal(Total * P[1] / 100, false); } } }
+	if (bH && PotionT > 0 && PotionId == 40 && (H.bAttaque || bSort)) { T->BruleId(this, 1040, Par(15, 45), 3, false); }      // Fiole trouble
 
 	// Marques qui grandissent a chaque coup
 	if (!H.bTrue && !H.bMagic) { if (const float* P = Ef(EEff::Entaille)) { const float N = T->Marquer(this, MEntaille, 6, 1, P[1]); T->BriseArm = FMath::Max(T->BriseArmT > 0 ? T->BriseArm : 0.f, N * P[0] / 100); T->BriseArmT = 6; } }
@@ -290,9 +298,9 @@ void AMobaHero::ObjetsAcheve(AMobaUnit* V)
 void AMobaHero::Soigne(AMobaUnit* T, float PV)
 {
 	if (!T || T->bDead || PV <= 0) { return; }
-	PV *= FacteurSoin(T); T->Heal(PV); AMobaHero* H = Cast<AMobaHero>(T); if (!H || Transmis > 0) { return; }
+	PV *= FacteurSoin(T); SoinsFaits += FMath::Clamp(PV, 0.f, FMath::Max(0.f, T->Stats.HP - T->HP)); T->Heal(PV); AMobaHero* H = Cast<AMobaHero>(T); if (!H || Transmis > 0) { return; }
 	++Transmis;
-	auto Etend = [&](AMobaHero* X) { if (const float* P = Ef(EEff::Encens)) { X->BuffAS = FMath::Max(X->BuffAST > 0 ? X->BuffAS : 0.f, P[0] / 100); X->BuffAST = FMath::Max(X->BuffAST, 6.f); X->EncensD = P[1]; X->EncensT = 6; } if (const float* P = Ef(EEff::EauxVives)) { FMobaStats B; B.AP = P[0]; B.Hate = P[1]; X->Donne(1102, B, 6); } };
+	auto Etend = [&](AMobaHero* X) { if (const float* P = Ef(EEff::Encens)) { X->Cadence(P[0] / 100, 6); X->EncensD = P[1]; X->EncensT = 6; } if (const float* P = Ef(EEff::EauxVives)) { FMobaStats B; B.AP = P[0]; B.Hate = P[1]; X->Donne(1102, B, 6); } };
 	Etend(H); if (H != this) { Etend(this); }
 	if (H != this) { if (const float* P = Ef(EEff::Reves)) { H->ReveT = 3; H->ReveD = P[0]; H->ReveC = P[1]; } if (RunePrete(2, 0, 3)) { H->AddShield((Par(30, 100) + 0.1f * Stats.AP) * FacteurSoin(H), 2); } if (Ef(EEff::Quete) && EffCD[(int32)EEff::Quete] <= 0) { EffCD[(int32)EEff::Quete] = 7; EffN[(int32)EEff::Quete] += 28; GainGold(28, true); } }
 	if (const float* P = Ef(EEff::Helia)) { float& N = EffN[(int32)EEff::Helia]; if (N > 0) { const float K = N; N = 0; H->Heal(P[0] * K * 0.9f); AMobaUnit* Pire = nullptr; float BD = 850; for (AMobaHero* E : GM()->Heroes) { if (E && !E->bDead && E->Team != Team && E->bVisibleToEnemy) { const float D = FVector::Dist2D(E->GetActorLocation(), H->GetActorLocation()); if (D < BD) { BD = D; Pire = E; } } } if (Pire) { MobaFlux::Foudre(this, H->GetActorLocation() + FVector(0, 0, 50), Pire->GetActorLocation() + FVector(0, 0, 40), Bleu); FrappePlus(Pire, P[0] * K, true); } } }
@@ -340,7 +348,7 @@ void AMobaHero::TickObjets(float Dt)
 	AMobaGameMode* G = GM(); const float Now = GetWorld()->GetTimeSeconds();
 	for (int32 i = 0; i < (int32)EEff::Nb; ++i) { EffCD[i] = FMath::Max(0.f, EffCD[i] - Dt); if (EffT[i] > 0 && (EffT[i] -= Dt) <= 0) { EffT[i] = 0; const EEff E = (EEff)i; if (E == EEff::Fureur || E == EEff::Terminus || E == EEff::ForceNature || E == EEff::Chojin) { EffN[i] = 0; } if (E == EEff::Celeste) { MobaFlux::Onde(this, 0, GetActorLocation(), 400, Bleu); for (AMobaUnit* U : G->EnemiesInRadius(Team, GetActorLocation(), 400)) { U->Ralentit(0.7f, 1.5f); } } if (E == EEff::Course) { CompteEffets(); } bStats = true; } }
 	for (TPair<int32, FEtat>& P : Etat) { P.Value.CD = FMath::Max(0.f, P.Value.CD - Dt); }
-	for (float* T : { &LentilleT, &ReveT, &EncensT }) { *T = FMath::Max(0.f, *T - Dt); }
+	for (float* T : { &LentilleT, &ReveT, &EncensT, &NoirH }) { *T = FMath::Max(0.f, *T - Dt); }
 	// Balises gratuites : elles se rechargent, plus vite avec le niveau et les trophees de la rune.
 	const int32 BMax = Balise == 49 ? 1 : 2; if (BaliseN < BMax && (BaliseCD -= Dt * (1 + 0.012f * RN[Moba::Ix(1, 7)] * (A(1, 7) ? 1 : 0))) <= 0) { ++BaliseN; BaliseCD = RechargeObjet(6, nullptr) > 0 ? 0 : 0; BaliseCD = Balise == 47 ? Par(210, 120) : (Balise == 48 ? Par(160, 100) : Par(198, 99)); }
 	if (PotionT > 0) { const float D = FMath::Min(Dt, PotionT); PotionT -= Dt; HP = FMath::Min(Stats.HP, HP + PotionPV * D * (SoinT > 0 ? 0.6f : 1.f)); Mana = FMath::Min(Stats.Mana, Mana + PotionMana * D); }
@@ -369,6 +377,7 @@ void AMobaHero::TickObjets(float Dt)
 	if (Ef(EEff::FeuNoir)) { int32 N = 0; for (AMobaUnit* U : Pres) { for (const FFeu& F : U->Feux) { if (F.Src == this && F.Id >= 1000) { ++N; break; } } } if (N != EffN[(int32)EEff::FeuNoir]) { EffN[(int32)EEff::FeuNoir] = N; bStats = true; } }
 	if (Ef(EEff::Ages)) { float& N = EffN[(int32)EEff::Ages]; const float Av = N; N = FMath::Min(10.f, N + Pas / 60); if (FMath::FloorToInt(Av) != FMath::FloorToInt(N)) { bStats = true; if (N >= 10 && Level < 18) { GainXP(XPForLevel(Level) - XP); } } }
 	if (Ef(EEff::Occasion) || Ef(EEff::Suzerain)) { bStats = true; }
+	if (const float* P = Ef(EEff::Pionnier)) { if (EffN[(int32)EEff::Pionnier] >= 100) { for (AMobaHero* H : G->Heroes) { if (H && H != this && !H->bDead && H->Team == Team && FVector::Dist2D(H->GetActorLocation(), Ici) < 700) { H->Accelere(P[1] / 100, 0.8f); } } } }
 	if (const float* P = Ef(EEff::Jungle)) { if (EffT[(int32)EEff::Jungle] > 0) { Heal((4 + Level) * Pas * 2, false); Mana = FMath::Min(Stats.Mana, Mana + 6 * Pas); } if (JungleN >= 40 && P[0] == 1 && BrushId >= 0 && EffetPret(EEff::Jungle, 6)) { Accelere(0.3f, 2); } if (JungleN >= 40 && P[0] == 2 && !bCombat && Shield < 1 && EffetPret(EEff::Jungle, 10)) { AddShield(Par(200, 350), 9999); } }
 	if (Ef(EEff::Ombre)) { for (AMobaUnit* U : G->Units) { if (IsValid(U) && U->Kind == EMobaKind::Ward && U->Team != Team && !U->bDead && FVector::Dist2D(U->GetActorLocation(), Ici) < 700) { U->VuT = 0.8f; } } }
 	// Larme pleine : l'objet se transforme.

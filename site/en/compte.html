@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My account · Moba Arena</title>
+<meta name="theme-color" content="#0f0d18">
+<link rel="icon" href="../lune.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="fr" href="../compte.html">
+<link rel="preload" href="../polices/BoisTordu.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../style.css">
+<script src="../debut.js"></script>
+</head>
+<body class="page-compte nuit">
+<a class="saut" href="#contenu">Skip to content</a>
+
+<header class="barre">
+  <a class="marque" href="index.html" aria-label="Moba Arena, home"><img src="../lune.svg" alt="" width="36" height="36"></a>
+  <button type="button" class="ouvre-menu" aria-expanded="false" aria-controls="navigation" aria-label="Menu"><i></i></button>
+  <nav id="navigation" aria-label="Main">
+    <a href="index.html#champions">Champions</a>
+    <a href="index.html#modes">Modes</a>
+    <a href="doc.html#serveur">Server</a>
+    <a href="doc.html#mods">Mods</a>
+    <a href="doc.html">Documentation</a>
+    <a href="https://github.com/Louisdelez/moba-arena">GitHub</a>
+    <a class="moi" href="compte.html">Sign in</a>
+  </nav>
+  <div class="langues" role="group" aria-label="Language"><a href="../compte.html" hreflang="fr" lang="fr" aria-label="Français (FR)">FR</a><a href="compte.html" hreflang="en" aria-label="English (EN)" aria-current="true">EN</a></div>
+  <a class="jouer" href="index.html#telecharger">Download</a>
+</header>
+
+<main id="contenu">
+<section class="carnet" aria-label="Account">
+  <nav class="choix" aria-label="Account"><a href="#connexion">Sign in</a><a href="#creer">Create an account</a></nav>
+
+  <form data-vue="connexion" novalidate>
+    <label>Player name or email<input name="login" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+    <label>Password<input name="mdp" type="password" autocomplete="current-password"></label>
+    <a class="oubli" href="#oubli">Forgot password</a>
+    <button class="bouton">Sign in</button>
+    <p class="dit" role="status"></p>
+    <button type="button" class="renvoie" hidden>Send the email again</button>
+  </form>
+
+  <form data-vue="creer" novalidate hidden>
+    <label>Player name<input name="pseudo" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="16"></label>
+    <label>Email address<input name="courriel" type="email" autocomplete="email"></label>
+    <label>Password<input name="mdp" type="password" autocomplete="new-password"></label>
+    <label>Once more<input name="mdp2" type="password" autocomplete="new-password"></label>
+    <button class="bouton">Create my account</button>
+    <p class="dit" role="status"></p>
+  </form>
+
+  <form data-vue="oubli" novalidate hidden>
+    <h1>Forgot password</h1>
+    <label>Email address<input name="courriel" type="email" autocomplete="email"></label>
+    <a class="oubli" href="#connexion">Back</a>
+    <button class="bouton">Send the email</button>
+    <p class="dit" role="status"></p>
+  </form>
+
+  <div data-vue="moi" hidden>
+    <h1 id="mon-pseudo"></h1>
+    <p id="mon-courriel"></p>
+    <form novalidate>
+      <label>Current password<input name="mdp" type="password" autocomplete="current-password"></label>
+      <label>New password<input name="mdp1" type="password" autocomplete="new-password"></label>
+      <label>Once more<input name="mdp2" type="password" autocomplete="new-password"></label>
+      <button class="bouton">Change password</button>
+      <p class="dit" role="status"></p>
+    </form>
+    <button type="button" class="sortir">Sign out</button>
+  </div>
+</section>
+</main>
+
+<script src="../session.js"></script>
+<script src="../site.js"></script>
+<script src="../compte.js"></script>
+</body>
+</html>

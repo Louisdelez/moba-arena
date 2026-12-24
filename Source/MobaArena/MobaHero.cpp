@@ -1,4 +1,5 @@
-﻿#include "MobaHero.h"
+#include "MobaHero.h"
+#include "MobaMarche.h"
 #include "MobaMods.h"
 #include "MobaSurvie.h"
 #include "MobaTerres.h"
@@ -23,7 +24,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
-AMobaHero::AMobaHero()
+AMobaHero::AMobaHero(const FObjectInitializer& O) : Super(O.SetDefaultSubobjectClass<UMobaMarche>(ACharacter::CharacterMovementComponentName))
 {
 	Kind = EMobaKind::Hero;
 	GetCapsuleComponent()->InitCapsuleSize(40.f, 96.f);
@@ -56,7 +57,8 @@ void AMobaHero::Setup(int32 InHeroIdx, EMobaTeam InTeam, const FVector& InHome, 
 	if (Body) { GetMesh()->SetSkeletalMeshAsset(Body); }
 	if (UClass* Abp = LoadClass<UAnimInstance>(nullptr, TEXT("/Game/Characters/Mannequins/Anims/Unarmed/ABP_Unarmed.ABP_Unarmed_C"))) { GetMesh()->SetAnimInstanceClass(Abp); }
 	GetMesh()->SetRelativeScale3D(FVector(Scale));
-	GetMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+	GetMesh()->VisibilityBasedAnimTickOption = Moba::Serveur() || Moba::Carte().Regle == EMobaRegle::Royale ? EVisibilityBasedAnimTickOption::OnlyTickMontagesWhenNotRendered : EVisibilityBasedAnimTickOption::AlwaysTickPose;      // hors de l'image, les os attendent
+	GetMesh()->bEnableUpdateRateOptimizations = true; GetMesh()->OnAnimUpdateRateParamsCreated.BindLambda([](FAnimUpdateRateParameters* P) { P->BaseNonRenderedUpdateRate = 8; P->BaseVisibleDistanceFactorThesholds.Reset(); });      // a l'ecran, chaque image compte ; ailleurs, une sur huit
 
 	BodyMats.Reset();
 	for (int32 i = 0; i < GetMesh()->GetNumMaterials(); ++i)
@@ -190,16 +192,16 @@ void AMobaHero::GainXP(float Amount)
 	{
 		XP -= XPForLevel(Level);
 		++Level; ++SkillPoints;
-		RecomputeStats();
+		RecomputeStats(); if (const float* P = Ef(EEff::Chapitre)) { Mana = FMath::Min(Stats.Mana, Mana + Stats.Mana * P[0] / 100); }
 		AMobaFx::Column(this, GetActorLocation(), 60, 420, FLinearColor(1, 0.8f, 0.25f), 0.9f);
-		AMobaFx::Ring(this, GetActorLocation(), 160, FLinearColor(1, 0.8f, 0.25f), 0.8f);
+		AMobaFx::Ring(this, GetActorLocation(), 120, FLinearColor(1, 0.8f, 0.25f), 0.7f, 0.32f);
 		if (FMobaPour Pr(this); bPlayer) { Moba::Sound2D(this, TEXT("S_LevelUp"), 0.7f); if (AMobaGameMode* G = MobaOpt::Oui(EOpt::TxNiveau) ? GM() : nullptr) { G->AddFloatingText(this, TEXT("Niveau supérieur !"), FLinearColor(1, 0.85f, 0.35f), 1.15f); } }
 	}
 }
 
 void AMobaHero::GainGold(float Amount, bool bShow)
 {
-	Gold += Amount;
+	Gold += Amount; OrGagne += FMath::Max(0.f, Amount);
 	if (FMobaPour Pr(this); bShow && bPlayer && MobaOpt::Oui(EOpt::TxOr))
 	{
 		if (AMobaGameMode* G = GM()) { G->AddFloatingText(this, FString::Printf(TEXT("+%d or"), FMath::RoundToInt(Amount)), FLinearColor(1, 0.82f, 0.2f), 1.1f); }
@@ -228,11 +230,23 @@ float AMobaHero::Prix(int32 I, TArray<int32>* Prises) const
 	TFunction<void(int32)> Voit = [&](int32 K) { for (int32 C : All[K].De) { const int32 F = Inv.Find(C); if (F != INDEX_NONE) { Inv[F] = -1; P -= All[C].Cost; if (Prises) { Prises->Add(F); } } else { Voit(C); } } };
 	Voit(I); return P;
 }
-FString AMobaHero::Refus(int32 I) const
+FString AMobaHero::Conflit(int32 I, const TArray<int32>& Prises) const
+{
+	const TArray<FMobaItem>& All = Moba::Items(); const FMobaItem& It = All[I];
+	for (int32 k = 0; k < Items.Num(); ++k)
+	{
+		if (Prises.Contains(k)) { continue; }
+		if (It.Rang == 2 && All[Items[k]].Rang == 2) { return TEXT("Une seule paire de bottes"); }
+		if (It.Rang == 5 && Items[k] == I) { return TEXT("Vous avez déjà cet objet"); }
+		if (!It.Groupe.IsEmpty() && All[Items[k]].Groupe == It.Groupe) { return FString::Printf(TEXT("Un seul objet « %s » à la fois"), *It.Groupe); }
+	}
+	return FString();
+}
+FString AMobaHero::Refus(int32 I, bool bIci, bool* Plein) const
 {
 	const TArray<FMobaItem>& All = Moba::Items(); if (!All.IsValidIndex(I)) { return TEXT("Objet inconnu"); } if (Moba::Carte().Regle == EMobaRegle::Royale) { return TEXT("Seuls les marchands vendent ici"); }
 	const FMobaItem& It = All[I]; TArray<int32> Prises; const float P = Prix(I, &Prises);
-	if (!AuComptoir()) { return Moba::Carte().Regle == EMobaRegle::Terres ? TEXT("Il faut être près de votre foyer") : (Moba::Carte().bEpreuve() ? TEXT("La boutique ouvre au marché") : TEXT("La boutique est à la fontaine")); }
+	if (bIci && !AuComptoir()) { return Moba::Carte().Regle == EMobaRegle::Terres ? TEXT("Il faut être près de votre foyer") : (Moba::Carte().bEpreuve() ? TEXT("La boutique ouvre au marché") : TEXT("La boutique est à la fontaine")); }
 	if (Moba::Carte().bEpreuve() && (It.Rang == 6 || It.Ef(EEff::Jungle) || It.Ef(EEff::Quete) || I == 41)) { return TEXT("Ne sert à rien dans la Lice"); }
 	if (It.Rang == 6) { return Balise == I ? TEXT("Déjà équipée") : (I == 49 && Level < 9 ? TEXT("Disponible au niveau 9") : TEXT("")); }
 	if (It.Cost <= 0)
@@ -241,20 +255,14 @@ FString AMobaHero::Refus(int32 I) const
 		return TEXT("Ne s'achète pas");
 	}
 	if (It.De.Num() == 0 && It.Rang == 5) { return TEXT("S'obtient en améliorant un autre objet"); }
-	const bool bPile = It.Conso() && Items.Contains(I);
-	if (bPile && NombreEn(Items.Find(I)) >= It.Pile()) { return It.Pile() > 1 ? FString::Printf(TEXT("%d au maximum"), It.Pile()) : TEXT("Vous avez déjà cet objet"); }
+	const bool bPile = It.Conso() && Items.Contains(I); const int32 Max = It.Pile() + (It.Ef(EEff::BaliseC) && Ef(EEff::Veille) ? 1 : 0);
+	if (bPile && NombreEn(Items.Find(I)) >= Max) { return Max > 1 ? FString::Printf(TEXT("%d au maximum"), Max) : TEXT("Vous avez déjà cet objet"); }
 	int32 Majeurs = 0; for (int32 K : Items) { Majeurs += All[K].Rang == 5; }
 	if (It.Ef(EEff::Sup) && Majeurs < 2) { return TEXT("Demande deux objets majeurs terminés"); }
 	if (It.Ef(EEff::Jungle) && Invo[0] != Invo::Foudre && Invo[1] != Invo::Foudre) { return TEXT("Demande le sort Foudre sauvage"); }
-	for (int32 k = 0; k < Items.Num(); ++k)
-	{
-		if (Prises.Contains(k)) { continue; }
-		if (It.Rang == 2 && All[Items[k]].Rang == 2) { return TEXT("Une seule paire de bottes"); }
-		if (It.Rang == 5 && Items[k] == I) { return TEXT("Vous avez déjà cet objet"); }
-		if (!It.Groupe.IsEmpty() && All[Items[k]].Groupe == It.Groupe) { return FString::Printf(TEXT("Un seul objet « %s » à la fois"), *It.Groupe); }
-	}
+	if (const FString Non = Conflit(I, Prises); !Non.IsEmpty()) { return Non; }
 	if (Gold < P) { return FString::Printf(TEXT("Il manque %d or"), FMath::CeilToInt(P - Gold)); }
-	if (!bPile && Items.Num() - Prises.Num() >= 6) { return TEXT("Inventaire plein"); }
+	if (!bPile && Items.Num() - Prises.Num() >= 6) { if (Plein) { *Plein = true; } return TEXT("Inventaire plein"); }
 	return FString();
 }
 int32 AMobaHero::Piece(int32 I) const
@@ -351,28 +359,28 @@ bool AMobaHero::CastSpell(int32 S, const FVector& Where, AMobaUnit* Vise, FStrin
 	if (Moba::Miroir())
 	{
 		if (PhaseT[S] <= 0 && Sort(S).Type == EMobaCast::Unit) { Vise = CibleSort(S, Where, Vise); if (!Vise) { if (Why) { *Why = TEXT("Visez une cible"); } return false; } }
-		return FMobaOrdre::Part(EOrdre::Sort, S, &Where, Vise);
+		FMobaOrdre::Part(EOrdre::Sort, S, &Where, Vise); if (GM()->PlayerHero == this) { Annonce(S, Where, Vise); } return true;
 	}
 	if (bMonte) { if (AMobaGameMode* G = GM(); G && G->Survie) { G->Survie->Descend(this, false); } else if (G && G->Terres) { G->Terres->Descend(this, false); } }
 	const FMobaAbility& X = Sort(S); ApprocheS = -1;
-	if (PhaseT[S] > 0) { if (!Relance(S, Where, Vise)) { return false; } CancelRecall(); return true; }
+	if (PhaseT[S] > 0) { const float Tenu = CanalT; CanalT = 0; if (!Relance(S, Where, Vise)) { CanalT = Tenu; return false; } CancelRecall(); return true; }
 	if (X.Type == EMobaCast::Unit || X.Type == EMobaCast::Ally)
 	{
 		Vise = CibleSort(S, Where, Vise); if (!Vise && X.Type == EMobaCast::Ally) { Vise = this; }
 		if (!Vise) { if (Why) { *Why = TEXT("Visez une cible"); } return false; }
 		if (Vise != this && EdgeDist(Vise) > X.Range) { if (bBot) { return false; } OrderMove(Vise->Ground()); ApprocheS = S; ApprocheU = Vise; ApprocheLoc = OrderLoc; return true; }      // trop loin : on s'approche d'abord
 	}
-	Mana -= X.Mana * (EffT[(int32)EEff::Actualise] > 0 ? 2 : 1);
+	Paye = X.Mana * (EffT[(int32)EEff::Actualise] > 0 ? 2 : 1); Mana -= Paye;
 	if (X.Charges > 0) { if (Reserve[S] == X.Charges) { ReserveT[S] = AbilityCD(S); } --Reserve[S]; Cooldown[S] = 0.6f; } else { Cooldown[S] = AbilityCD(S); }
 	CancelRecall(); PassageT = 0; BrumeT = 0;
-	WindupT = 0;
+	AnnuleElan(); CanalT = 0;
 	LastCombatTime = GetWorld()->GetTimeSeconds();
 	if (!X.bStealth) { StealthT = CamoT = 0; }          // un sort non cible ne montre pas qui le lance depuis un buisson
-	ObjetsSort(S); PassifSort(S); Mods.Joue(this, EQuand::Sort, Vise, S);
+	if (PassifAvant()) { PassifSort(S); }
 
 	const bool bInstant = X.Type == EMobaCast::Buff || X.Type == EMobaCast::Dash || X.Type == EMobaCast::Blink || X.bBascule;
 	if (X.Type != EMobaCast::Buff && X.Type != EMobaCast::Heal) { FaceTo(Vise ? Vise->GetActorLocation() : Where, 0); }
-	if (bInstant) { Execute(S, Where, Vise); }
+	if (bInstant) { LanceSort(S, Where, Vise); }
 	else
 	{
 		HaltMove();
@@ -380,6 +388,14 @@ bool AMobaHero::CastSpell(int32 S, const FVector& Where, AMobaUnit* Vise, FStrin
 		++NbGestes; if (CastAnim && !Bete()) { JoueGeste(); }
 	}
 	return true;
+}
+
+void AMobaHero::LanceSort(int32 S, const FVector& Where, AMobaUnit* Vise)
+{
+	// La lame ensorcelee s'arme avant : un sort qui touche tout de suite s'en sert deja.
+	float& Lame = EffT[(int32)EEff::LameSort]; const float Avant = Lame; if (Ef(EEff::LameSort) && EffCD[(int32)EEff::LameSort] <= 0) { Lame = 10; }
+	const TWeakObjectPtr<AMobaUnit> V(Vise); bRendu = false; Execute(S, Where, Vise); if (bRendu) { Lame = Avant; return; } if (bDead) { return; }
+	ObjetsSort(S); if (!PassifAvant()) { PassifSort(S); } Mods.Joue(this, EQuand::Sort, V.Get(), S);
 }
 
 void AMobaHero::Execute(int32 S, const FVector& Where, AMobaUnit* Vise)
@@ -468,7 +484,7 @@ void AMobaHero::Execute(int32 S, const FVector& Where, AMobaUnit* Vise)
 				if (HealAmt > 0) { Soigne(T, HealAmt * (S == 3 && this->A(2, 3) ? 1.12f : 1.f)); }
 				if (ShieldAmt > 0) { Protege(T, ShieldAmt * (S == 3 && this->A(2, 3) ? 1.12f : 1.f), A.BuffDur); }
 			if (A.BuffMS > 0) { T->Accelere(A.BuffMS, A.BuffDur); }
-			if (A.BuffAS > 0) { T->BuffAS = A.BuffAS; T->BuffAST = A.BuffDur; }
+			if (A.BuffAS > 0) { T->Cadence(A.BuffAS, A.BuffDur); }
 			if (A.bStealth) { T->StealthT = A.BuffDur; }
 			AMobaFx::Column(this, T->GetActorLocation(), 55, 260, A.Color, 0.6f);
 			MobaFlux::Depart(this, A.Style, T->GetActorLocation(), FVector(0, 0, 1), A.Color);
@@ -537,9 +553,9 @@ int32 AMobaHero::Combien(EPet T) const { int32 N = 0; for (const TWeakObjectPtr<
 
 void AMobaHero::StartRecall()
 {
-	if (FMobaOrdre::Part(EOrdre::Rappel)) { return; }
+	if (FMobaOrdre::Part(EOrdre::Rappel)) { if (Order != EMobaOrder::Idle && !InFountain() && CanAct()) { Order = EMobaOrder::Idle; OrderTarget = nullptr; HaltMove(); } return; }
 	// Battle royale : la meme touche appelle la monture
-	if (AMobaGameMode* G = GM(); G && G->Survie) { if (bMonte) { G->Survie->Descend(this, false); return; } if (bDead || RecallT > 0 || !CanMove()) { return; } OrderStop(); RecallT = 1.5f; ApprocheS = -1; Moba::Sound(this, TEXT("S_Recall"), GetActorLocation(), 0.35f, 1.5f); return; }
+	if (AMobaGameMode* G = GM(); G && G->Survie) { if (bMonte) { G->Survie->Descend(this, false); return; } if (bDead || Vol > 0 || RecallT > 0 || !CanMove()) { return; } OrderStop(); RecallT = 1.5f; ApprocheS = -1; Moba::Sound(this, TEXT("S_Recall"), GetActorLocation(), 0.35f, 1.5f); return; }
 	if (bDead || RecallT > 0 || !CanAct() || InFountain() || Moba::Carte().Regle == EMobaRegle::Melee || Moba::Carte().bEpreuve()) { return; } if (AMobaGameMode* Gt = GM(); Gt && Gt->Terres) { Gt->Terres->Descend(this, false); }
 	OrderStop();
 	RecallT = DureeRappel(); PassageT = 0; ApprocheS = -1;
@@ -550,19 +566,18 @@ float AMobaHero::TakeHit(AMobaUnit* Source, const FMobaHit& Hit)
 {
 	if (bDead || bDisplay || Moba::Miroir()) { return 0; }
 	if (Hit.Damage > 0) { CancelRecall(); }
-	if (AMobaHero* Hs = AMobaGameMode::Auteur(Source)) { RecentAttackers.Add(Hs, GetWorld()->GetTimeSeconds()); }
 	const float Pris = Super::TakeHit(Source, Hit); if (PlancherT > 0 && !bDead) { HP = FMath::Max(HP, FMath::Min(PlancherPV, Stats.HP)); } return Pris;
 }
 
 void AMobaHero::Die(AMobaUnit* Killer)
 {
 	if (bDead) { return; }
-	CancelRecall(); PendingSlot = -1; ApprocheS = -1; PotionT = 0; PassageT = 0; BrumeT = 0; RegainT = 0; SursisReste = 0; LentilleT = 0; EncensT = 0; ReveT = 0; RenaitT = PlancherT = TraverseT = 0;
+	CancelRecall(); PendingSlot = -1; ApprocheS = -1; PotionT = 0; PassageT = 0; BrumeT = 0; RegainT = 0; SursisReste = 0; LentilleT = NoirH = 0; EncensT = 0; ReveT = 0; RenaitT = PlancherT = TraverseT = 0;
 	PassifMort(); if (Ef(EEff::Gloire)) { EffN[(int32)EEff::Gloire] = FMath::FloorToFloat(EffN[(int32)EEff::Gloire] * 0.5f); }
 	EffT[(int32)EEff::Elixir] = 0; for (float& P : PhaseT) { P = 0; } if (Forme) { ChangeForme(0); }
 	RespawnT = Moba::Carte().Regle == EMobaRegle::Domination ? 7.f + Level * 1.1f : (Moba::Carte().Regle == EMobaRegle::Melee ? 6.f + Level * 1.5f : 6.f + Level * 2.0f); RespawnT = FMath::Max(1.f, RespawnT * Moba::Carte().KRetour);
 	Super::Die(Killer);
-	Crest = EMobaBuff::None; CrestT = 0;
+	Crest = EMobaBuff::None; CrestT = 0; bBossBuff = false; BossBuffT = 0;
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore);
 	TeamRing->SetVisibility(false);
 	if (DeathAnim) { GetMesh()->PlayAnimation(DeathAnim, false); }
@@ -576,7 +591,7 @@ void AMobaHero::Absente()
 
 void AMobaHero::Respawn()
 {
-	bDead = false; RespawnT = 0;
+	bDead = false; RespawnT = 0; Trace.Reset(); TraceT = 0;      // Retour arriere ne ramene pas a l'endroit de la mort
 	RecomputeStats();
 	HP = Stats.HP; Mana = Stats.Mana;
 	if (AMobaGameMode* Gt = GM(); Gt && Gt->Terres) { Gt->Terres->Revient(this); }
@@ -632,9 +647,24 @@ void AMobaHero::Apparence(float Dt)
 	}
 }
 
+/** Essai -MobaPas : ce que font vraiment les jambes du champion, et ce que recoit son animation. */
+void AMobaHero::MesurePas()
+{
+	static const bool bPas = FParse::Param(FCommandLine::Get(), TEXT("MobaPas")); if (!bPas || !bPlayer || GetWorld()->GetTimeSeconds() < PasT) { return; } PasT = GetWorld()->GetTimeSeconds() + 0.1f;
+	const USkeletalMeshComponent* K = GetMesh(); UAnimInstance* An = K->GetAnimInstance(); static TArray<FVector> A; const TArray<FTransform>& T = K->GetComponentSpaceTransforms(); float M = 0; if (A.Num() == T.Num()) { for (int32 i = 0; i < T.Num(); ++i) { M = FMath::Max(M, (float)FVector::Dist(A[i], T[i].GetLocation())); } } A.Reset(); for (const FTransform& X : T) { A.Add(X.GetLocation()); }
+	FString V; if (An) { for (TFieldIterator<FProperty> It(An->GetClass(), EFieldIteratorFlags::ExcludeSuper); It; ++It) { if (const FBoolProperty* B = CastField<FBoolProperty>(*It)) { V += FString::Printf(TEXT(" %s=%d"), *B->GetName(), B->GetPropertyValue_InContainer(An) ? 1 : 0); } else if (const FNumericProperty* N = CastField<FNumericProperty>(*It)) { if (N->IsFloatingPoint()) { V += FString::Printf(TEXT(" %s=%.1f"), *N->GetName(), N->GetFloatingPointPropertyValue(N->ContainerPtrToValuePtr<void>(An))); } } else if (const FObjectProperty* O = CastField<FObjectProperty>(*It)) { V += FString::Printf(TEXT(" %s=%d"), *O->GetName(), O->GetObjectPropertyValue_InContainer(An) ? 1 : 0); } } }
+	UE_LOG(LogMoba, Display, TEXT("PAS champion : vitesse %.0f, acceleration %.0f, mode %d, os le plus mobile %.1f cm, geste %d, visible %d |%s"), GetVelocity().Size2D(), GetCharacterMovement()->GetCurrentAcceleration().Size(), (int32)GetCharacterMovement()->MovementMode.GetValue(), M, An && An->IsAnyMontagePlaying() ? 1 : 0, bShown ? 1 : 0, *V);
+}
+/** Mort, le champion ne fait plus rien, mais ses recharges continuent : sorts d'invocateur, runes, objets, balises et capacite passive. */
+void AMobaHero::Recharges(float Dt)
+{
+	auto Dec = [Dt](float& V) { V = FMath::Max(0.f, V - Dt); };
+	for (float& C : InvoCD) { Dec(C); } for (float& C : RCd) { Dec(C); } for (float& C : EffCD) { Dec(C); } for (float& C : PT) { Dec(C); } for (TPair<int32, FEtat>& P : Etat) { Dec(P.Value.CD); } Dec(BaliseCD);
+	if (Foudres < 2) { Dec(FoudreT); }
+}
 void AMobaHero::Tick(float Dt)
 {
-	if (bDisplay) { ACharacter::Tick(Dt); return; }
+	if (bDisplay) { ACharacter::Tick(Dt); return; } MesurePas(); if (Moba::Serveur()) { OrdreAge += Dt; }
 	Super::Tick(Dt);
 	const AMobaGameMode* G = GM();
 	if (!G || !G->IsPlaying()) { return; }
@@ -651,7 +681,7 @@ void AMobaHero::Tick(float Dt)
 		if (PhaseT[i] > 0 && (PhaseT[i] -= Dt) <= 0) { PhaseT[i] = 0; Phase[i] = 0; }
 		const int32 Mx = Sort(i).Charges; if (Mx > 0 && Rank[i] > 0) { if (ReserveT[i] <= 0 && Reserve[i] == 0 && Cooldown[i] <= 0) { Reserve[i] = 1; ReserveT[i] = AbilityCD(i); } if (Reserve[i] < Mx && (ReserveT[i] -= Dt) <= 0) { ++Reserve[i]; ReserveT[i] = AbilityCD(i); } }
 	}
-	if (bDead) { for (float& C : InvoCD) { C = FMath::Max(0.f, C - Dt); } if (bRoyale || G->Epreuve) { return; } RespawnT -= Dt; if (RespawnT <= 0) { Respawn(); } return; }
+	if (bDead) { Recharges(Dt); if (bRoyale || G->Epreuve) { return; } RespawnT -= Dt; if (RespawnT <= 0) { Respawn(); } return; }
 
 	if (SoinLT > 0) { Heal(SoinLV * FMath::Min(Dt, SoinLT), false); SoinLT -= Dt; }
 	EstompeT = FMath::Max(0.f, EstompeT - Dt); RenaitT = FMath::Max(0.f, RenaitT - Dt); PlancherT = FMath::Max(0.f, PlancherT - Dt);
@@ -671,7 +701,7 @@ void AMobaHero::Tick(float Dt)
 		{
 			const float Before = RecallT;
 			RecallT -= Dt;
-			if (bShown && FMath::FloorToInt(Before) != FMath::FloorToInt(RecallT)) { AMobaFx::Ring(this, GetActorLocation(), 64, FLinearColor(0.16f, 0.34f, 0.62f), 1.5f, 0.38f); }      // un seul trait fin au sol
+			if (bShown && FMath::FloorToInt(Before) != FMath::FloorToInt(RecallT)) { AMobaFx::Ring(this, GetActorLocation(), 64, FLinearColor(0.16f, 0.34f, 0.62f), 1.5f, 0.34f); }      // un seul trait fin au sol
 			if (RecallT <= 0)
 			{
 				RecallT = 0; if (bRoyale) { G->Survie->EnSelle(this); return; }
@@ -696,7 +726,11 @@ void AMobaHero::TickOrders(float Dt)
 	{
 		CastLockT -= Dt;
 		if (Fige() || Force()) { PendingSlot = -1; }
-		else if (CastLockT <= 0) { const int32 S = PendingSlot; PendingSlot = -1; Execute(S, PendingWhere, PendingVise.Get()); }
+		else if (CastLockT <= 0)
+		{
+			const int32 S = PendingSlot; PendingSlot = -1; AMobaUnit* V = PendingVise.Get();
+			if (Sort(S).Type == EMobaCast::Unit && (!V || V->bDead)) { Rembourse(S, TEXT("Cible perdue")); } else { LanceSort(S, PendingWhere, V); }
+		}
 		return;
 	}
 	if (CanalT > 0) { HaltMove(); return; }
@@ -710,7 +744,7 @@ void AMobaHero::TickOrders(float Dt)
 	if (Order != EMobaOrder::Idle) { bAuRepos = false; }
 	if (Order == EMobaOrder::Idle && !bBot && !bTenu && !bAuRepos && (Moba::Serveur() ? bRiposte : MobaOpt::Oui(EOpt::AttaqueAuto)) && RecallT <= 0 && WindupT <= 0 && !IsStealthed() && CanAct())
 	{
-		if (AMobaUnit* T = GM()->NearestEnemy(this, Stats.Range)) { if (T->Kind != EMobaKind::Monster || EngagedTarget == T) { EngagedTarget = T; Engage(T, Dt); return; } }
+		if (AMobaUnit* T = GM()->NearestEnemy(this, Portee(nullptr))) { if (T->Kind != EMobaKind::Monster || EngagedTarget == T) { EngagedTarget = T; Engage(T, Dt); return; } }
 	}
 	Super::TickOrders(Dt);
 }
@@ -718,23 +752,31 @@ void AMobaHero::TickOrders(float Dt)
 // =====================================================================================
 //  Intelligence artificielle des champions
 // =====================================================================================
-bool AMobaHero::PlanFini() const { for (int32 I : Def().Build) { const int32 Suite = I == 174 ? 175 : (I == 176 ? 177 : (I == 192 ? 193 : I)); if (!Items.Contains(I) && !Items.Contains(Suite)) { return false; } } return true; }
+/** Une larme eveillee compte pour son objet d'origine. */
+static int32 SuiteObjet(int32 I) { return I == 174 ? 175 : (I == 176 ? 177 : (I == 192 ? 193 : I)); }
+/** Un objet du plan que l'inventaire interdit (bottes, groupe) ne sera jamais achete : il ne compte pas. */
+bool AMobaHero::PlanFini() const { for (int32 I : Def().Build) { if (Items.Contains(I) || Items.Contains(SuiteObjet(I))) { continue; } TArray<int32> Prises; Prix(I, &Prises); if (Conflit(I, Prises).IsEmpty()) { return false; } } return true; }
+int32 AMobaHero::AchatBot(int32& Vend) const
+{
+	Vend = -1; const TArray<FMobaItem>& All = Moba::Items();
+	for (int32 I : Def().Build)
+	{
+		if (Items.Contains(I) || Items.Contains(SuiteObjet(I))) { continue; } TArray<int32> Prises; Prix(I, &Prises); if (!Conflit(I, Prises).IsEmpty()) { continue; }
+		// L'objet entier si l'or suffit, sinon un de ses composants ; rien d'abordable : on economise pour lui.
+		const int32 P = Piece(I); if (P < 0) { return -1; } bool bPlein = false; if (Refus(P, false, &bPlein).IsEmpty()) { return P; }
+		if (bPlein) { for (int32 k = 0; k < Items.Num(); ++k) { const FMobaItem& O = All[Items[k]]; if (O.Cost > 0 && !Prises.Contains(k) && (O.Rang == 0 || (O.Rang == 1 && !O.Ef(EEff::Jungle)))) { Vend = k; return P; } } }
+		if (P != I && !(bPlein && Items.Num() - Prises.Num() >= 6)) { return -1; }      // l'objet entier tiendra : on attend de pouvoir le payer
+	}
+	return -1;
+}
 void AMobaHero::BotShop()
 {
 	if (!AuComptoir() || bDead) { return; }
-	const TArray<int32>& Build = Def().Build; const bool bChasseur = BotRole == EMobaRole::Jungle && Moba::Carte().Regle == EMobaRegle::Classique;
+	const bool bChasseur = BotRole == EMobaRole::Jungle && Moba::Carte().Regle == EMobaRegle::Classique;
 	if (!Items.Num() && Level < 3) { Buy(bChasseur ? 55 + (HeroIdx % 3) : (Def().Role.Contains(TEXT("outien")) || Def().Role.Contains(TEXT("upport")) ? 54 : Def().Debut)); }
 	if (Ef(EEff::Quete) && QueteN() >= 900) { for (int32 R : { 210, 211, 212, 213, 209 }) { if (Buy(R)) { break; } } }
 	if (Level >= 9 && Balise == 47 && Def().bRanged) { Buy(49); }
-	for (int32 Tour = 0; Tour < 10; ++Tour)
-	{
-		// Prochain objet du plan : entier si l'or suffit, sinon un de ses composants. Une larme eveillee compte pour son objet d'origine.
-		int32 Want = -1; for (int32 I : Build) { const int32 Suite = I == 174 ? 175 : (I == 176 ? 177 : (I == 192 ? 193 : I)); if (!Items.Contains(I) && !Items.Contains(Suite)) { Want = I; break; } }
-		if (Want < 0) { break; }
-		const int32 P = Piece(Want); if (P < 0) { break; }
-		if (Buy(P)) { continue; }
-		const int32 Vieux = Items.IndexOfByPredicate([](int32 I) { const FMobaItem& O = Moba::Items()[I]; return O.Rang == 0 || (O.Rang == 1 && !O.Ef(EEff::Jungle)); }); if (Vieux == INDEX_NONE || Moba::Items()[Items[Vieux]].Cost <= 0 || !Sell(Vieux)) { break; }
-	}
+	for (int32 Tour = 0; Tour < 10; ++Tour) { int32 Vend = -1; const int32 P = AchatBot(Vend); if (P < 0 || (Vend >= 0 ? !Sell(Vend) : !Buy(P))) { break; } }
 	while (Potions() < 2 && Gold > (Level < 3 ? 49 : 120) && Level < 9) { if (!Buy(0)) { break; } }
 	if (Level >= 6 && Items.Num() < 6 && Gold > 400 && !Items.Contains(41)) { Buy(41); }
 	if (PlanFini() && Items.Num() < 6 && Gold > 800 && EffT[(int32)EEff::Elixir] <= 0) { Buy(Magique() ? 43 : (Def().Role.Contains(TEXT("Tank")) ? 42 : 44)); }
@@ -862,14 +904,15 @@ void AMobaHero::BotThink()
 	if (Team == EMobaTeam::Blue || G->Difficulte > 0 || FMath::FRand() < 0.1f) { BotInvo(Foe, FoeD); BotObjets(Foe, FoeD); }
 
 	// --- Repli ---
-	const bool bMelee = Moba::Carte().Regle == EMobaRegle::Melee;
+	const bool bMelee = Moba::Carte().Regle == EMobaRegle::Melee; int32 Vend = -1;
+	const bool bCourses = !bMelee && Gold > (G->MatchTime < 420 ? 1500 : 2400) && NFoes == 0 && AchatBot(Vend) >= 0;      // assez d'or pour un vrai achat, et de quoi le ranger
 	if (bRetreating && bMelee) { if (HPf > 0.45f || (NFoes == 0 && (RepliT -= 0.23f) <= 0)) { bRetreating = false; } }      // sur le pont, on ne rentre pas : on souffle derriere les autres
 	else if (bRetreating)
 	{
-		if (HPf > 0.92f && Mana > Stats.Mana * 0.7f) { bRetreating = false; }
+		if (!bCourses && HPf > 0.92f && Mana > Stats.Mana * 0.7f) { bRetreating = false; }
 	}
 	else if (HPf < 0.27f || (HPf < 0.42f && NFoes > NAllies)) { bRetreating = true; RepliT = 7; }
-	else if (!bMelee && Gold > (G->MatchTime < 420 ? 1500 : 2400) && NFoes == 0 && !PlanFini()) { bRetreating = true; }
+	else if (bCourses) { bRetreating = true; }
 
 	// --- Source de soin : un detour quand on est blesse, qu'elle est mure et que personne ne guette ---
 	if (RecallT <= 0 && (NFoes == 0 || (bMelee && HPf < 0.4f)) && HPf < 0.62f)
@@ -882,7 +925,7 @@ void AMobaHero::BotThink()
 	if (bRetreating)
 	{
 		if (RecallT > 0) { return; }
-		if (InFountain()) { if (Order != EMobaOrder::Idle) { OrderStop(); } if (HPf > 0.92f && Gold > 0) { bRetreating = false; } return; }
+		if (InFountain()) { if (Order != EMobaOrder::Idle) { OrderStop(); } if (HPf > 0.92f) { bRetreating = false; } return; }
 		if (Foe && FoeD < 650)
 		{
 			for (int32 S = 0; S < 3; ++S)

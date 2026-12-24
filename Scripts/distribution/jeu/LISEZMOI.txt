@@ -1,10 +1,16 @@
 ﻿MOBA ARENA
 ==========
 
-Lancez MobaArena.exe. Il faut un Windows 64 bits et une carte graphique compatible DirectX 12.
+Lancez le jeu depuis Epicube Hub. Il faut un Windows 64 bits et une carte graphique compatible DirectX 12.
 
-Jouer à plusieurs : Jouer, En ligne. Vous pouvez y héberger une partie ou un monde survie sans rien installer d'autre.
-Pour des amis hors de chez vous, redirigez le port UDP 7780 de votre box vers votre ordinateur.
+Langue : le jeu parle français et anglais. Il démarre dans la langue de votre Windows ;
+pour en changer, ouvrez les réglages (roue dentée, en haut à droite), page Jeu, Langue.
+
+Compte : le même dans le jeu, dans Epicube Hub et sur moba-arena.epicube.ch. Créé à un endroit, il sert partout.
+Lancé depuis Epicube Hub, le jeu vous connecte tout seul.
+
+Jouer : choisissez un mode, puis Lancer la recherche. Si vous acceptez d'héberger, votre machine peut tenir la partie ;
+il n'y a aucun port à ouvrir. La page Serveurs montre toutes les parties ouvertes.
 
 Mods : déposez-les dans le dossier Mods, puis activez-les dans le jeu. Pour en créer, ouvrez Mods\GUIDE.html.
-Vos mondes sont dans MobaArena\Saved\Mondes.
+Vos mondes sont dans %LOCALAPPDATA%\MobaArena\Saved\Mondes.

@@ -1,4 +1,4 @@
-﻿#include "MobaCartes.h"
+#include "MobaCartes.h"
 #include "MobaMods.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -17,7 +17,7 @@ TArray<FMobaCarte>& Moba::CartesM() { return Liste(); }
 void Moba::RetientTailles() { Origine = Liste(); if (!Origine.IsValidIndex(GCarte)) { GCarte = 0; } if (!Origine.IsValidIndex(GChoix)) { GChoix = -1; } }
 int32 Moba::CarteDeNom(const FString& N)
 {
-	const TArray<FMobaCarte>& L = Liste(); for (int32 i = 0; i < L.Num(); ++i) { if ((L[i].Cle && N.Equals(L[i].Cle, ESearchCase::IgnoreCase)) || (!L[i].bMod && N.Equals(L[i].Niveau, ESearchCase::IgnoreCase)) || N.Equals(L[i].Nom, ESearchCase::IgnoreCase)) { return i; } }
+	const TArray<FMobaCarte>& L = Liste(); for (int32 i = 0; i < L.Num(); ++i) { if ((L[i].Cle && (N.Equals(L[i].Cle, ESearchCase::IgnoreCase) || (TEXT("jeu/") + N).Equals(L[i].Cle, ESearchCase::IgnoreCase))) || (!L[i].bMod && N.Equals(L[i].Niveau, ESearchCase::IgnoreCase)) || N.Equals(L[i].Nom, ESearchCase::IgnoreCase)) { return i; } }
 	return N.IsNumeric() && L.IsValidIndex(FCString::Atoi(*N)) ? FCString::Atoi(*N) : -1;
 }
 void Moba::OuvreCarte(const UObject* Ctx, int32 i)
@@ -54,9 +54,9 @@ TArray<FMobaCarte>& Liste()
 		FMobaCarte T; T.Niveau = TEXT("Terres"); T.Suffixe = TEXT("Terres"); T.Nom = TEXT("Les Terres Décousues"); T.Accueil = TEXT("Le monde est décousu. Vivez-y."); T.Format = TEXT("Survie · seul ou à plusieurs"); T.Regle = EMobaRegle::Terres;
 		T.Texte = TEXT("Un monde né d’une graine, jamais deux fois le même. Récoltez, bâtissez, cultivez, élevez, descendez dans les grottes, et tenez jusqu’au matin."); T.Equipe = 1; T.Total = 1; T.Min = FVector2D(-6400, -6400); T.Max = FVector2D(6400, 6400); T.VueMin = T.Min; T.VueMax = T.Max; T.CamMin = FVector2D(-1e7, -1e7); T.CamMax = FVector2D(1e7, 1e7); T.Postes = { 3 }; T.PremiereVague = 1e9f; T.bSansSbires = true; L.Add(T);
 		FMobaCarte A = T; A.Cle = TEXT("jeu/lice"); A.Suffixe = TEXT("6"); A.Nom = TEXT("La Lice des Huit Fils"); A.Accueil = TEXT("Huit duos, huit fils. Un seul restera entier."); A.Format = TEXT("Arène · 8 duos"); A.Regle = EMobaRegle::Arene;
-		A.Texte = TEXT("Huit duos, des combats courts à deux contre deux, et un marché entre chaque manche. Cousez-vous des broderies, forgez, choisissez vos reliques : chaque défaite use votre fil."); A.Equipe = 2; A.Total = 16; A.Postes = { 3, 3 }; A.Min = FVector2D(-6400, -6400); A.Max = FVector2D(6400, 6400); L.Add(A);
+		A.Texte = TEXT("Huit duos, des manches courtes à deux contre deux, un marché entre chacune. Chaque défaite use votre fil."); A.Equipe = 2; A.Total = 16; A.Postes = { 3, 3 }; A.Min = FVector2D(-6400, -6400); A.Max = FVector2D(6400, 6400); L.Add(A);
 		FMobaCarte N = T; N.Cle = TEXT("jeu/nuee"); N.Suffixe = TEXT("7"); N.Nom = TEXT("La Nuée"); N.Accueil = TEXT("Tenez quinze minutes. Après, il viendra."); N.Format = TEXT("Nuée · 1 à 4 joueurs"); N.Regle = EMobaRegle::Nuee;
-		N.Texte = TEXT("Des centaines de monstres, une poignée de champions, et des armes qui frappent toutes seules. Ramassez, montez de niveau, faites évoluer vos armes, puis affrontez ce qui mène la nuée."); N.Equipe = 1; N.Total = 1; N.Postes = { 3 }; N.Min = FVector2D(-6400, -6400); N.Max = FVector2D(6400, 6400); L.Add(N);
+		N.Texte = TEXT("Des centaines de monstres, des armes qui frappent toutes seules. Ramassez, évoluez, et abattez ce qui mène la nuée."); N.Equipe = 1; N.Total = 1; N.Postes = { 3 }; N.Min = FVector2D(-6400, -6400); N.Max = FVector2D(6400, 6400); L.Add(N);
 	}
 	return L;
 }

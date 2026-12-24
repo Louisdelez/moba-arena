@@ -67,18 +67,18 @@
     5
    ],
    "rayon": [
-    75,
-    80,
-    85,
-    92,
-    100
+    68,
+    71,
+    74,
+    78,
+    82
    ],
    "orbite": [
+    290,
     300,
     310,
     320,
-    330,
-    340
+    330
    ]
   },
   {
@@ -682,11 +682,11 @@
    "evo": "v_tireur",
    "passif": "p_hate",
    "degats": [
-    20,
-    28,
-    36,
-    46,
-    58
+    24,
+    31,
+    39,
+    48,
+    59
    ],
    "recharge": [
     0.75,
@@ -696,11 +696,11 @@
     0.55
    ],
    "nombre": [
-    1,
     2,
     2,
     3,
-    3
+    3,
+    4
    ],
    "rayon": [
     36,
@@ -873,7 +873,7 @@
    "nom": "Mille lames",
    "texte": "Les couteaux partent sans arrêt et percent.",
    "degats": 60,
-   "recharge": 0.16,
+   "recharge": 0.24,
    "nombre": 2,
    "perce": true
   },
@@ -881,12 +881,12 @@
    "cle": "e_meules",
    "de": "a_meules",
    "nom": "Moulin du bout du monde",
-   "texte": "Sept meules géantes, qui tournent sans fin.",
-   "degats": 95,
+   "texte": "Sept lourdes meules, qui tournent sans fin.",
+   "degats": 112,
    "recharge": 0.4,
    "nombre": 7,
-   "rayon": 125,
-   "orbite": 390
+   "rayon": 92,
+   "orbite": 375
   },
   {
    "cle": "e_eclair",
@@ -1026,7 +1026,7 @@
    "de": "a_rayon",
    "nom": "Aube totale",
    "texte": "Quatre rayons qui ne s’éteignent jamais.",
-   "degats": 62,
+   "degats": 40,
    "recharge": 2.6,
    "nombre": 4,
    "rayon": 95,

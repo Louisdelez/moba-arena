@@ -55,7 +55,7 @@ CHAMPIONS = [
                 ("Conjonction", "Toutes ses étoiles, et au moins trois, s'abattent sur une seule cible.", "Unit", "CD 110 12, Mana 100, Range 700, Dmg 80 42, AP .17, Vit 1700")]),
     # ------------------------------------------------------------------ 8
     dict(id=8, nom="Tobrek", titre="le Ferrailleur", role="Mage", f=0, d=1, lieu="Cindrefer", accent=(.25, 1, .72), corps=((.30, .15, .06), (.10, .22, .18)), taille=1.10, anim="Unarmed/Attack/MM_Attack_01",
-         classe="mage", portee=550, plus=dict(HP=80, Armor=5), objets=(32, 158, 172, 168, 9, 170), debut=16,
+         classe="mage", portee=550, plus=dict(HP=80, Armor=5), objets=(32, 158, 36, 168, 9, 170), debut=16,
          conseil="Installez trois tourelles, restez derrière elles et laissez venir.",
          histoire="Blaireau et mécanicien, chassé de la guilde pour avoir fait mieux avec des ordures que les maîtres avec de l'or.",
          passif=("Bon voisinage", "Se déplace 20 % plus vite près des tours alliées et de ses tourelles."),

@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include "CoreMinimal.h"
 #include "InputCoreTypes.h"
 
@@ -22,6 +22,7 @@ enum class EOpt : uint8
 	// Jeu
 	AttaqueAuto, PorteeTours, BorneSort, AttaqueCurseur, CibleBascule, ApercuSorts, AchatPieces, ApprendSort,
 	RapideO1, RapideO2, RapideO3, RapideO4, RapideO5, RapideO6, RapideO7,
+	Rendu, Langue, Latence,
 	Nb
 };
 
@@ -66,6 +67,13 @@ namespace MobaOpt
 	/** Applique ce qui touche au moteur : son, image, fenetre. */
 	void Applique(const UObject* Ctx, EOpt O);
 	void AppliqueTout(const UObject* Ctx);
+	/** Images par seconde : la limite choisie, et 120 au plus devant les menus, qui ne bougent presque pas. */
+	void Rythme(bool bMenu);
+	/** Reponse rapide (Reflex) : cette carte graphique sait-elle le faire ? Et le delai mesure, du debut du calcul d'une image a la fin de son dessin, en millisecondes (0 : inconnu). */
+	bool Reflexe();
+	float Delai();
+	/** Jusqu'ou vont les ombres : ce que voit la camera a cette distance du sol (0 : comme regle dans la carte). */
+	void Cadre(float Distance);
 	/** Volume d'un son selon sa famille. */
 	float Volume(const FString& Son);
 

@@ -1,5 +1,6 @@
 // Interface du mode survie : barre, sac, fabrication, coffres, marchand, balises, autel, heure du jour, faim, et la carte que l'on decouvre en marchant.
 #include "MobaHUD.h"
+#include "MobaLangue.h"
 #include "MobaCartes.h"
 #include "MobaGameMode.h"
 #include "MobaHero.h"
@@ -64,7 +65,7 @@ struct FMobaCarteMonde { TArray<FColor> P; std::atomic<bool> bFini{ false }; };
 void AMobaHUD::ObjetT(int32 O, int32 N, float X, float Y, float Z, float Lum)
 {
 	if (O < 0 || O >= NbObjets) { return; } const FString I = Icone(O); const UTexture2D* T = Image(I);
-	if (T) { Tex(*I, X, Y, Z, Z, FLinearColor(Lum, Lum, Lum, 1)); } else { Rect(X + 2, Y + 2, Z - 4, Z - 4, FLinearColor(0.05f * Lum, 0.045f * Lum, 0.035f * Lum, 1)); Tient(FString(GTerreObjets[O].Nom).Left(7), X + Z / 2, Y + Z / 2, Z - 6, Z * 0.26f, FLinearColor(Lum, Lum, Lum * 0.9f, 1), 1, Bold); }
+	if (T) { Tex(*I, X, Y, Z, Z, FLinearColor(Lum, Lum, Lum, 1)); } else { Rect(X + 2, Y + 2, Z - 4, Z - 4, FLinearColor(0.05f * Lum, 0.045f * Lum, 0.035f * Lum, 1)); Tient(MobaLangue::Nom(MobaLangue::Tr(GTerreObjets[O].Nom).Left(7)), X + Z / 2, Y + Z / 2, Z - 6, Z * 0.26f, FLinearColor(Lum, Lum, Lum * 0.9f, 1), 1, Bold); }
 	if (N > 1) { Text(FString::FromInt(N), X + Z - 3, Y + Z - 9, FMath::Clamp(Z * 0.30f, 11.f, 17.f), Ivory, 2, Bold, true); }
 }
 /** Une place du sac, d'un coffre ou de l'equipement. */
@@ -134,7 +135,7 @@ void AMobaHUD::TrouvaillesTerres()
 		const AMobaTerres::FAvis& Q = T->Avis[i]; Al = FMath::Clamp(FMath::Min(Q.Age * 8 + 0.15f, (4.5f - Q.Age) * 1.8f), 0.f, 1.f); const FString N = FString::Printf(TEXT("+%d  %s"), Q.N, GTerreObjets[Q.O].Nom); const float W = Measure(N, 16, Bold).X + 62;
 		Tex(TEXT("T_UI_FadeS"), 22, Ay - 16, W + 40, 32, FLinearColor(0.002f, 0.003f, 0.006f, 0.82f)); ObjetT(Q.O, 1, 28, Ay - 14, 28); Text(N, 64, Ay, 16, Bone, 0, Bold, true); Ay -= 35;
 	}
-	Al = 1;
+	if (T->Avis.Num()) { PileG = Ay + 19; } Al = 1;
 }
 
 // =====================================================================================
@@ -313,7 +314,7 @@ void AMobaHUD::SuitCarte()
 	if (!TexMonde && Monde->bFini) { TexMonde = Neuve(NMonde, false); if (TexMonde) { FTexture2DMipMap& Mi = TexMonde->GetPlatformData()->Mips[0]; void* D = Mi.BulkData.Lock(LOCK_READ_WRITE); FMemory::Memcpy(D, Monde->P.GetData(), (SIZE_T)NMonde * NMonde * 4); Mi.BulkData.Unlock(); TexMonde->UpdateResource(); } Monde->P.Empty(); }
 	// Sous terre, on ne connait que les salles ou l'on est passe
 	if (bG) { for (int32 b = -3; b <= 3; ++b) { for (int32 a = -3; a <= 3; ++a) { if (a * a + b * b > 10) { continue; } const FIntPoint Q = Ca0 + FIntPoint(a * 3, b * 3), Cq = FMobaMonde::De(Q); VusSous.FindOrAdd(Cq) |= 1ull << (((Q.Y & 31) >> 2) * 8 + ((Q.X & 31) >> 2)); } } }
-	int32 Reste = 2; for (int32 r = 0; r <= 4 && Reste > 0; ++r) { for (int32 b = -r; b <= r && Reste > 0; ++b) { for (int32 a = -r; a <= r && Reste > 0; ++a) { if (FMath::Max(FMath::Abs(a), FMath::Abs(b)) != r) { continue; } const FIntPoint C = C0 + FIntPoint(a, b); const FMobaMarques* Q = T->M->Marques.Find(C); const uint64 V = (Q ? (uint64)Q->Version * 31 : 7) ^ (bG ? VusSous.FindRef(C) * 1099511628211ull : 0); TPair<FIntPoint, uint64>& Pr = PresDe.FindOrAdd((C.Y & 15) * 16 + (C.X & 15), TPair<FIntPoint, uint64>(FIntPoint(INT32_MAX, 0), 0)); if (Pr.Key == C && Pr.Value == V) { continue; } Pr = TPair<FIntPoint, uint64>(C, V); PeintTroncon(C); --Reste; } } }
+	int32 Reste = 2; for (int32 r = 0; r <= 4 && Reste > 0; ++r) { for (int32 b = -r; b <= r && Reste > 0; ++b) { for (int32 a = -r; a <= r && Reste > 0; ++a) { if (FMath::Max(FMath::Abs(a), FMath::Abs(b)) != r) { continue; } const FIntPoint C = C0 + FIntPoint(a, b); const FMobaMarques* Q = T->M->Marques.Find(C); const uint64 V = (Q ? (uint64)Q->Version * 31 : 7) ^ (bG ? VusSous.FindRef(C) * 1099511628211ull : 0); TPair<FIntPoint, uint64>& Pr = PresDe.FindOrAdd((C.Y & 15) * 16 + (C.X & 15), TPair<FIntPoint, uint64>(FIntPoint(INT32_MAX, 0), 0)); if (Pr.Key == C && Pr.Value == V) { continue; } if (!T->M->Attend(C)) { continue; } Pr = TPair<FIntPoint, uint64>(C, V); PeintTroncon(C); --Reste; } } }
 	if ((VuT -= FApp::GetDeltaTime()) <= 0 && B->Vu.Num()) { VuT = 0.7f; constexpr int32 N = FMobaHabitant::CoteVu; TArray<FColor> P; P.SetNumUninitialized(N * N); for (int32 i = 0; i < N * N; ++i) { P[i] = FColor(10, 13, 20, B->Vu[i >> 3] >> (i & 7) & 1 ? 0 : 255); } Televerse(TexVu, 0, 0, N, N, MoveTemp(P)); }
 }
 /** Signes poses sur la carte ; bGrande : tout le monde connu. */
@@ -338,12 +339,11 @@ void AMobaHUD::SignesTerres(float X, float Y, float C, const FVector2D& O, float
 }
 void AMobaHUD::MiniTerres()
 {
-	SuitCarte(); const AMobaHero* H = G->PlayerHero; const float K = FMath::GetMappedRangeValueClamped(FVector2f(0, 100), FVector2f(0.75f, 1.5f), MobaOpt::Val(EOpt::TailleCarte)), C = 304 * K; const float X = MobaOpt::Oui(EOpt::CarteGauche) ? 6 : SW - C - 6, Y = SH - C - 6; const FVector P = H->GetActorLocation(); const FIntPoint Ca = FMobaMonde::Case(P); const bool bG = FMobaGraine::SousTerre(Ca);
+	SuitCarte(); const AMobaHero* H = G->PlayerHero; const float K = TailleCarte(), C = 304 * K; const float X = MobaOpt::Oui(EOpt::CarteGauche) ? 6 : SW - C - 6, Y = SH - C - 6; const FVector P = H->GetActorLocation(); const FIntPoint Ca = FMobaMonde::Case(P); const bool bG = FMobaGraine::SousTerre(Ca);
 	const float L = bG ? 8000.f : 14000.f; const FVector2D O(P.X - L / 2, P.Y - L / 2); CarteO[0] = O; CarteL[0] = L; Click(X - 9, Y - 9, C + 15, C + 15, EAct::Block); Rect(X, Y, C, C, Hex(0x05070C));
-	auto Pose2 = [&](UTexture2D* T, const FVector2D& U0, const FVector2D& U1) { if (!T || !T->GetResource()) { return; } FCanvasTileItem I(FVector2D(X * S, Y * S), T->GetResource(), FVector2D(C * S, C * S), U0, U1, FLinearColor(1, 1, 1, Al)); I.BlendMode = SE_BLEND_Translucent; Canvas->DrawItem(I); };
-	{ const double Bx = FMath::FloorToDouble(O.X / 51200), By = FMath::FloorToDouble(O.Y / 51200); const FVector2D U(O.X / 51200 - Bx, O.Y / 51200 - By); Pose2(TexPres, U, U + FVector2D(L / 51200)); } if (!bG) { const FVector2D U((O.X + 204800) / 409600, (O.Y + 204800) / 409600); Pose2(TexVu, U, U + FVector2D(L / 409600)); }
+	{ const double Bx = FMath::FloorToDouble(O.X / 51200), By = FMath::FloorToDouble(O.Y / 51200); const FVector2D U(O.X / 51200 - Bx, O.Y / 51200 - By); Calque(TexPres, X, Y, C, C, U, U + FVector2D(L / 51200)); } if (!bG) { const FVector2D U((O.X + 204800) / 409600, (O.Y + 204800) / 409600); Calque(TexVu, X, Y, C, C, U, U + FVector2D(L / 409600)); }
 	Click(X, Y, C, C, EAct::Minimap, 0); SignesTerres(X, Y, C, O, L, false);
-	if (const APawn* Cam = PC->GetPawn()) { const float Z = C / L, PX = X + (Cam->GetActorLocation().X - O.X) * Z, PY = Y + (Cam->GetActorLocation().Y - O.Y) * Z, Lx = FMath::Max(X, PX - 1250 * Z), Tx = FMath::Max(Y, PY - 900 * Z), R = FMath::Min(X + C, PX + 1250 * Z), Bx = FMath::Min(Y + C, PY + 900 * Z); const FLinearColor Wh(1, 1, 1, 0.55f); if (R > Lx && Bx > Tx) { Rect(Lx, Tx, R - Lx, 1.1f, Wh); Rect(Lx, Bx - 1.1f, R - Lx, 1.1f, Wh); Rect(Lx, Tx, 1.1f, Bx - Tx, Wh); Rect(R - 1.1f, Tx, 1.1f, Bx - Tx, Wh); } }
+	if (const APawn* Cam = PC->GetPawn()) { const float Z = C / L, PX = X + (Cam->GetActorLocation().X - O.X) * Z, PY = Y + (Cam->GetActorLocation().Y - O.Y) * Z, Lx = FMath::Max(X, PX - 0.5f * Recul() * Z), Tx = FMath::Max(Y, PY - 0.36f * Recul() * Z), R = FMath::Min(X + C, PX + 0.5f * Recul() * Z), Bx = FMath::Min(Y + C, PY + 0.36f * Recul() * Z); const FLinearColor Wh(1, 1, 1, 0.55f); if (R > Lx && Bx > Tx) { Rect(Lx, Tx, R - Lx, 1.1f, Wh); Rect(Lx, Bx - 1.1f, R - Lx, 1.1f, Wh); Rect(Lx, Tx, 1.1f, Bx - Tx, Wh); Rect(R - 1.1f, Tx, 1.1f, Bx - Tx, Wh); } }
 	Tex(TEXT("T_UI_MiniC"), X - 12 * K, Y - 12 * K, C + 18 * K, C + 18 * K, FLinearColor::White); const int32 Et = FMobaGraine::EtageDe(Ca); const uint8 Bi = G->Terres->M->Troncon(FMobaMonde::De(Ca)).B[FMobaMonde::Dans(Ca)];
 	Text(bG ? FString::Printf(TEXT("Sous la terre, étage %d"), Et) : FString(NBio[FMath::Min<int32>(Bi, EBio::Nb - 1)]), X + C / 2, Y - 15 - 6 * K, 17, Bone, 1, Deco, true);
 }
@@ -352,7 +352,7 @@ void AMobaHUD::GrandeTerre()
 	const AMobaHero* H = G->PlayerHero; const AMobaTerres* T = G->Terres; const float C = FMath::Min(SH - 120.f, 940.f), X = SW / 2 - C / 2, Y = SH / 2 - C / 2 - 14; Rect(0, 0, SW, SH, FLinearColor(0.001f, 0.0015f, 0.003f, 0.55f)); Frame(X - 12, Y - 12, C + 24, C + 24); Click(X - 12, Y - 12, C + 24, C + 24, EAct::Block); Rect(X, Y, C, C, Hex(0x0A0D14));
 	const FVector Ici = H->GetActorLocation(); FVector2D Mo = FVector2D(Ici); const bool bG = FMobaGraine::SousTerre(FMobaMonde::Case(Ici)); if (bG) { int32 Gr = 0, Pf = 0; if (FMobaGraine::PageDe(FMobaMonde::Case(Ici), Gr, Pf) && T->M->G->EntreeDe.IsValidIndex(Gr)) { Mo = T->M->G->Lieux[T->M->G->EntreeDe[Gr]].P(); } }
 	const float Zo = Ease(Key(2120), ZoomT, 12), L = 400000 / FMath::Max(1.f, Zo); const double M0 = 200000 - L / 2; const FVector2D Ce(FMath::Clamp(Mo.X, -M0, M0), FMath::Clamp(Mo.Y, -M0, M0)), O = Ce - FVector2D(L / 2); CarteO[1] = O; CarteL[1] = L;
-	auto Pose2 = [&](UTexture2D* Te, double Cote) { if (!Te || !Te->GetResource()) { return; } const FVector2D U((O.X + Cote / 2) / Cote, (O.Y + Cote / 2) / Cote); FCanvasTileItem I(FVector2D(X * S, Y * S), Te->GetResource(), FVector2D(C * S, C * S), U, U + FVector2D(L / Cote), FLinearColor(1, 1, 1, Al)); I.BlendMode = SE_BLEND_Translucent; Canvas->DrawItem(I); }; Pose2(TexMonde, 400000); Pose2(TexVu, 409600);
+	auto Pose2 = [&](UTexture2D* Te, double Cote) { const FVector2D U((O.X + Cote / 2) / Cote, (O.Y + Cote / 2) / Cote); Calque(Te, X, Y, C, C, U, U + FVector2D(L / Cote)); }; Pose2(TexMonde, 400000); Pose2(TexVu, 409600);
 	if (!bG) { Click(X, Y, C, C, EAct::Minimap, 1); } SignesTerres(X, Y, C, O, L, true); if (!TexMonde) { Text(TEXT("La carte se dessine"), SW / 2, SH / 2, 20, Mist, 1, Deco, true); }
 	Text(FString::Printf(TEXT("%d, %d"), FMath::RoundToInt32(Mo.X / 100), FMath::RoundToInt32(Mo.Y / 100)), X + 14, Y + C - 14, 14, A(Ivory, 0.75f), 0, Body, true); Text(FString::Printf(TEXT("Graine %lld"), T->M->G->Graine), X + C - 14, Y + C - 14, 14, A(Ivory, 0.75f), 2, Body, true); if (!T->NomMonde.IsEmpty()) { Text(T->NomMonde, SW / 2, Y + 20, 22, GoldHi, 1, Deco, true); }
 }

@@ -88,12 +88,17 @@ public:
 	void Carte(const FOffre& O, int32 i, FString& Nom, FString& Texte, FString& Image, FLinearColor& C) const;
 	void Coud(FLutteur& L, int32 Broderie);
 
+	// --- En ligne (MobaAreneReseau.cpp) ---
+	void PlieEtat(FMobaPli& A); void PlieDuos(FMobaPli& A); void PlieLutteur(FMobaPli& A, int32 i); void PlieMoi(FMobaPli& A, AMobaHero* H); void PlieDuel(FMobaPli& A, AMobaHero* H);
+	/** Chez le joueur : son duo est elimine, ou la partie est finie. */
+	void Sort(int32 Place); void Clot(bool bG); FString Resume() const;
+
 private:
 	void NouvelleManche(); void Ouvre(FLutteur& L, uint8 Sorte, uint8 Palier); void Tire(FLutteur& L, FOffre& O, int32 Seule = -1); void Prend(FLutteur& L, int32 i); void Additionne(FLutteur& L);
 	void Apparie(); void Tranche(); uint8 Hasard2() const; void Commence(); void Lutte(FDuel& D, float Dt); void Plantes(FDuel& D, float Dt); void Machines(FDuel& D, float Dt); void Effets(FLutteur& L, FDuel& D, float Dt); void Finit(FDuel& D, int32 Gagne); void Rentre(FDuel& D); void Eteint(FLutteur& L); void Classe(int32 Duo, int32 Place);
 	void Grandit(FLutteur& L, int32 Quand); float Paire(const FLutteur& L) const; void Conduite(FLutteur& C, AMobaHero* H); void AuMarche(FLutteur& C, AMobaHero* H); bool Bloque(FLutteur& C, AMobaHero* H); FVector Dans(const FDuel& D, const FVector2D& P) const;
 	void Couche(FDuel& D, FPilier& P); void Debout(FPilier& P, bool bOui);
-	uint8 PalierR = 0; float VoteT = 0, AttenteT = 0; TArray<int32> Mercerie; bool bPartage = false;
+	void Vide(FDuel& D); float SortieT = 0; int32 GensSortis = 0; uint8 PalierR = 0; float VoteT = 0, AttenteT = 0; TArray<int32> Mercerie; bool bPartage = false;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> VFleurs; UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> VCardons; UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> VPiliers; UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> VPasses; UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> VHerses; UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> VLames;
 	ELice MomentVu = ELice::Marche; float HerseH = 0, LamesA = 0, LueurT = 0;
 };

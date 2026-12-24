@@ -4,6 +4,7 @@
 	"Category": "Games",
 	"Description": "Moba Arena - MOBA 3v3 sur deux voies",
 	"Modules": [
+		{ "Name": "MobaDessin", "Type": "Runtime", "LoadingPhase": "PostConfigInit" },
 		{ "Name": "MobaArena", "Type": "Runtime", "LoadingPhase": "Default", "AdditionalDependencies": [ "Engine", "AIModule" ] }
 	],
 	"Plugins": [
@@ -11,6 +12,7 @@
 		{ "Name": "PythonScriptPlugin", "Enabled": true, "TargetAllowList": [ "Editor" ] },
 		{ "Name": "EditorScriptingUtilities", "Enabled": true, "TargetAllowList": [ "Editor" ] },
 		{ "Name": "ControlRig", "Enabled": true },
-		{ "Name": "FullBodyIK", "Enabled": true }
+		{ "Name": "FullBodyIK", "Enabled": true },
+		{ "Name": "Reflex", "Enabled": true, "PlatformAllowList": [ "Win64" ] }
 	]
 }

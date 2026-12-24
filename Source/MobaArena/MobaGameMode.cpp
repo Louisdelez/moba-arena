@@ -29,6 +29,9 @@
 #include "MobaNuee.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/Texture2D.h"
+#include "TextureResource.h"
+#include "Engine/SkeletalMesh.h"
+#include "UObject/UObjectIterator.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "AssetRegistry/IAssetRegistry.h"
 #include "Engine/AssetManager.h"
@@ -88,10 +91,12 @@ void AMobaGameMode::BeginPlay()
 	Vision = NewObject<UMobaVision>(this); Vision->Prepare(Brushes);
 	Sources[0] = FountainOf(EMobaTeam::Blue); Sources[1] = FountainOf(EMobaTeam::Red);
 	const bool bRoyale = Moba::Carte().Regle == EMobaRegle::Royale; if (bRoyale) { Survie = AMobaSurvie::Ouvre(this); }
-	// Cinquante champions a la fois : leurs textures se contentent de la moitie du detail
-	if (UDeviceProfile* Pr = UDeviceProfileManager::Get().GetActiveProfile()) { if (UTextureLODSettings* Re = Pr->GetTextureLODSettings()) { Re->GetTextureLODGroup(TEXTUREGROUP_Character).MaxLODSize = bRoyale ? 2048 : 4096; } }
+	// Cinquante champions a la fois : leurs textures se contentent de la moitie du detail. La qualite des personnages les borne aussi, au chargement.
+	if (UDeviceProfile* Pr = UDeviceProfileManager::Get().GetActiveProfile()) { if (UTextureLODSettings* Re = Pr->GetTextureLODSettings()) { static const int32 Cotes[5] = { 512, 1024, 2048, 4096, 4096 }; Re->GetTextureLODGroup(TEXTUREGROUP_Character).MaxLODSize = FMath::Min(bRoyale ? 2048 : 4096, Cotes[FMath::Clamp(MobaOpt::Num(EOpt::QPerso), 0, 4)]); } }
 	UE_LOG(LogMoba, Display, TEXT("Carte : %d voies, %d herbes, %d camps, %d unites, %d autels, %d boutiques"), Lanes.Num(), Brushes.Num(), Camps.Num(), Units.Num(), Altars.Num(), Shops.Num());
 
+	// Essais : chaque lecture du disque qui arrete le jeu en pleine partie se note au journal
+	static bool bNote = false; if (!bNote && Moba::Essai()) { bNote = true; FCoreDelegates::OnSyncLoadPackage.AddLambda([](const FString& N) { const AMobaGameMode* G = GWorld ? GWorld->GetAuthGameMode<AMobaGameMode>() : nullptr; if (G && G->IsPlaying()) { UE_LOG(LogMoba, Display, TEXT("LU EN JEU : %s"), *N); } }); }
 	const TCHAR* Cmd = FCommandLine::Get();
 	bAuto = FParse::Value(Cmd, TEXT("MobaHero="), AutoHero);
 	bAutoPlay = FParse::Param(Cmd, TEXT("MobaAutoPlay"));
@@ -99,7 +104,9 @@ void AMobaGameMode::BeginPlay()
 	FParse::Value(Cmd, TEXT("MobaEnd="), AutoEnd);
 	FParse::Value(Cmd, TEXT("MobaFocus="), AutoFocus);
 	FParse::Value(Cmd, TEXT("MobaUI="), AutoUI);
-	FString Shots; if (FParse::Value(Cmd, TEXT("MobaShots="), Shots, false)) { TArray<FString> P; Shots.ParseIntoArray(P, TEXT("+")); for (const FString& S : P) { AutoShots.Add(FCString::Atof(*S)); } }
+	// Un essai qui passe des menus a une partie : la seconde carte a ses propres instants (-MobaShots2=, -MobaUI2=) et ses propres images
+	static int32 Passe = 0; PassePhotos = Passe; if (FCString::Stristr(Cmd, TEXT("MobaShots="))) { ++Passe; } if (PassePhotos > 0) { FParse::Value(Cmd, TEXT("MobaUI2="), AutoUI); FParse::Value(Cmd, TEXT("MobaEnd2="), AutoEnd); }
+	FString Shots; if ((PassePhotos > 0 && FParse::Value(Cmd, TEXT("MobaShots2="), Shots, false)) || FParse::Value(Cmd, TEXT("MobaShots="), Shots, false)) { TArray<FString> P; Shots.ParseIntoArray(P, TEXT("+")); for (const FString& S : P) { AutoShots.Add(FCString::Atof(*S)); } }
 
 	bStudio = FString(Cmd).Contains(TEXT("MobaStudio="));
 	SelectCamera = bRoyale ? FVector::ZeroVector : FountainOf(EMobaTeam::Blue); if (Terres) { SelectCamera = Terres->Regarde0(); } if (Epreuve) { SelectCamera = Epreuve->Regarde0(); }
@@ -110,23 +117,38 @@ void AMobaGameMode::BeginPlay()
 	if (UMobaEnLigne* L = UMobaEnLigne::Get(this)) { L->Niveau(this); }
 }
 
+/** Decor pose dans les niveaux : chaque carte appelle le sien en s'ouvrant, il n'a rien a faire dans la memoire des autres. */
+static bool Decor(const FString& Nom, bool bTours, bool bTerres)
+{
+	for (const TCHAR* X : { TEXT("SM_E_"), TEXT("T_E_"), TEXT("MI_E_"), TEXT("T_UI_E_"), TEXT("T_UI_N_"), TEXT("SM_K_"), TEXT("T_K_"), TEXT("MI_K_"), TEXT("T_Sol"), TEXT("T_Zone"), TEXT("M_Sol"), TEXT("MI_Sol"), TEXT("M_Ground") }) { if (Nom.StartsWith(X)) { return true; } }
+	if (!bTerres && (Nom.StartsWith(TEXT("SM_S_")) || Nom.StartsWith(TEXT("MI_S_")) || Nom.StartsWith(TEXT("M_Terres")))) { return true; }
+	if (!bTours && (Nom.StartsWith(TEXT("SM_Turret")) || Nom.StartsWith(TEXT("SM_NexusBase")) || Nom.StartsWith(TEXT("SM_InhibBase")))) { return true; }
+	const FString N = Nom.StartsWith(TEXT("SM_")) || Nom.StartsWith(TEXT("MI_")) ? Nom.RightChop(3) : FString(); if (N.IsEmpty()) { return false; }
+	for (const TCHAR* X : { TEXT("Terrain"), TEXT("Terreau"), TEXT("Terrasse"), TEXT("GrandEsc"), TEXT("Grotte"), TEXT("Niche"), TEXT("Enceinte"), TEXT("Gradins"), TEXT("Portail"), TEXT("Statue"), TEXT("Stalactites"), TEXT("Source"), TEXT("TourSource"), TEXT("Fountain"), TEXT("Boutique"), TEXT("Marchand"), TEXT("Autel"), TEXT("AnneauRunes"), TEXT("Offrandes"), TEXT("Estrade"), TEXT("Ossuaire"), TEXT("Gibet"), TEXT("Chariot"), TEXT("Arche"), TEXT("Rempart"), TEXT("Bataille"), TEXT("Lame"), TEXT("Geant"),
+		TEXT("Barriere"), TEXT("Pad"), TEXT("Pilier"), TEXT("Mur0"), TEXT("Mur1"), TEXT("MurB"), TEXT("Marche"), TEXT("Perron"), TEXT("Parvis"), TEXT("Sanctuaire"), TEXT("Dalle"), TEXT("Cliff"), TEXT("Tree"), TEXT("Rock"), TEXT("Talus"), TEXT("Gravats"), TEXT("Carcasse"), TEXT("Cocoon"), TEXT("Eggs"), TEXT("Grille"), TEXT("Ruin"), TEXT("Lantern") }) { if (N.StartsWith(X)) { return true; } }
+	return false;
+}
+
 /** Effets, sons et modeles sont charges pendant l'accueil et gardes en memoire : rien ne se lit sur le disque en plein combat. */
 void AMobaGameMode::Preload()
 {
 	IAssetRegistry& R = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get();
 	TArray<FString> Dirs = { TEXT("/Game/Moba/Meshes"), TEXT("/Game/Moba/Materials"), TEXT("/Game/Moba/Audio"), TEXT("/Game/Moba/Textures"), TEXT("/Game/Moba/Betes") };
 	R.ScanPathsSynchronous(Dirs);
-	TArray<FSoftObjectPath> Paths;
+	TArray<FSoftObjectPath> Paths; const bool bTours = !Survie && !Terres && !Epreuve;
+	// Survie et epreuves batissent leur decor en jeu : tout ce qu'elles iront chercher, avec les matieres qui s'effacent devant la camera
+	TArray<FString> Veut; if (Epreuve || Terres) { Veut = AMobaPaysage::Besoins(); } if (Epreuve) { Epreuve->Besoins(Veut); } TSet<FString> Pour; for (const FString& M : Veut) { Pour.Add(M); if (M.StartsWith(TEXT("SM_"))) { Pour.Add(TEXT("MI_") + M.Mid(3) + TEXT("_T")); } }
 	for (const FString& D : Dirs) { TArray<FAssetData> L; R.GetAssetsByPath(FName(*D), L, true); for (const FAssetData& A : L)
 		{
 			// Les corps des champions pesent lourd (textures 4K) : ils attendent de savoir qui joue. Le studio de photo les veut tous.
 			const FString Nom = A.AssetName.ToString(); if (!bStudio && Nom.Len() > 4 && (Nom.StartsWith(TEXT("SK_H")) || Nom.StartsWith(TEXT("MI_H"))) && FChar::IsDigit(Nom[4])) { continue; }
-			// Le decor des autres cartes reste sur le disque : le niveau ouvert appelle le sien.
-			if (Nom.StartsWith(TEXT("SM_E_")) || Nom.StartsWith(TEXT("T_E_")) || Nom.StartsWith(TEXT("MI_E_")) || Nom.StartsWith(TEXT("T_UI_E_")) || Nom.StartsWith(TEXT("T_UI_N_")) || Nom.StartsWith(TEXT("SM_K_")) || Nom.StartsWith(TEXT("T_K_")) || Nom.StartsWith(TEXT("T_Sol")) || Nom.StartsWith(TEXT("T_Zone")) || Nom.StartsWith(TEXT("MI_K_")) || Nom.StartsWith(TEXT("SM_Terrain")) || Nom.StartsWith(TEXT("M_Sol")) || Nom.StartsWith(TEXT("MI_Sol"))) { continue; }
+			// Le decor reste sur le disque : le niveau ouvert appelle le sien. Les grandes images des menus sont l'affaire de l'interface.
+			if (!Pour.Contains(Nom) && Decor(Nom, bTours, Terres != nullptr)) { continue; } if (Nom.StartsWith(TEXT("T_UI_F")) && Nom.Len() > 6 && FChar::IsDigit(Nom[6])) { continue; } if (Nom.StartsWith(TEXT("T_UI_K")) && Nom.Len() > 6 && FChar::IsDigit(Nom[6])) { continue; } if (Nom.StartsWith(TEXT("T_UI_Carte")) || Nom.StartsWith(TEXT("T_UI_NT"))) { continue; }
 			Paths.Add(A.GetSoftObjectPath());
 		} }
-	if (Epreuve) { TArray<FString> L = AMobaPaysage::Besoins(); Epreuve->Besoins(L); for (const FString& M : L) { Paths.AddUnique(FSoftObjectPath(M.StartsWith(TEXT("T_")) ? FString::Printf(TEXT("/Game/Moba/Textures/%s.%s"), *M, *M) : FString::Printf(TEXT("/Game/Moba/Meshes/%s.%s"), *M, *M))); } }
-	if (Terres) { for (const FString& M : AMobaPaysage::Besoins()) { Paths.AddUnique(FSoftObjectPath(FString::Printf(TEXT("/Game/Moba/Meshes/%s.%s"), *M, *M))); } }
+	for (const FString& M : Veut) { Paths.AddUnique(FSoftObjectPath(M.StartsWith(TEXT("T_")) ? FString::Printf(TEXT("/Game/Moba/Textures/%s.%s"), *M, *M) : FString::Printf(TEXT("/Game/Moba/Meshes/%s.%s"), *M, *M))); }
+	if (Epreuve) { Paths.AddUnique(FSoftObjectPath(TEXT("/Game/Moba/Materials/M_Terres.M_Terres"))); }
+	if (Terres || Survie) { for (const TCHAR* M : { TEXT("SM_Marchand"), TEXT("SM_K_Etal") }) { Paths.AddUnique(FSoftObjectPath(FString::Printf(TEXT("/Game/Moba/Meshes/%s.%s"), M, M))); } }
 	for (const TCHAR* S : { TEXT("Plane"), TEXT("Sphere"), TEXT("Cylinder") }) { Paths.Add(FSoftObjectPath(FString::Printf(TEXT("/Engine/BasicShapes/%s.%s"), S, S))); }
 	const double T0 = FPlatformTime::Seconds(); const int32 N = Paths.Num();
 	Preloading = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths), FStreamableDelegate::CreateLambda([T0, N]()
@@ -137,22 +159,40 @@ bool AMobaGameMode::Preloaded() const
 	auto Fini = [](const TSharedPtr<FStreamableHandle>& H) { return !H.IsValid() || H->HasLoadCompleted() || H->WasCanceled(); };
 	return Fini(Preloading) && Fini(Corps);
 }
+/** Ce qu'un champion lit sur le disque pour entrer en jeu. */
+static void PiecesDe(int32 Hero, TArray<FSoftObjectPath>& P)
+{
+	const FMobaHeroDef& D = Moba::Heroes()[Hero]; const int32 C = D.Corps(Hero); P.AddUnique(FSoftObjectPath(FString::Printf(TEXT("/Game/Moba/Meshes/SK_H%d.SK_H%d"), C, C))); if (Hero == 66) { P.AddUnique(FSoftObjectPath(TEXT("/Game/Moba/Meshes/SK_H66B.SK_H66B"))); }      // Magda a deux corps : marteau et canon
+	const FString A = D.AttackAnim; if (!A.IsEmpty()) { P.AddUnique(FSoftObjectPath(FString::Printf(TEXT("/Game/Characters/Mannequins/Anims/%s.%s"), *A, *FPaths::GetBaseFilename(A)))); }
+}
 void AMobaGameMode::ChargeEquipes()
 {
 	if (Roster.Num() != Moba::Carte().Champions() || CorpsDe == Roster) { return; }
-	CorpsDe = Roster; TArray<FSoftObjectPath> P; for (int32 i : Roster) { P.AddUnique(FSoftObjectPath(FString::Printf(TEXT("/Game/Moba/Meshes/SK_H%d.SK_H%d"), Moba::Heroes()[i].Corps(i), Moba::Heroes()[i].Corps(i)))); }
+	CorpsDe = Roster; TArray<FSoftObjectPath> P; for (int32 i : Roster) { PiecesDe(i, P); }
 	const double T0 = FPlatformTime::Seconds(); const TSharedPtr<FStreamableHandle> Avant = Corps;     // un champion deja charge le reste
 	Corps = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(P), FStreamableDelegate::CreateLambda([T0]() { UE_LOG(LogMoba, Display, TEXT("Champions de la partie charges en %.1f s"), FPlatformTime::Seconds() - T0); }));
 }
 
 bool AMobaGameMode::CorpsPret(int32 Hero)
 {
-	if (!Moba::Heroes().IsValidIndex(Hero)) { return false; } const int32 C = Moba::Heroes()[Hero].Corps(Hero); TSharedPtr<FStreamableHandle>& P = CorpsEnPlus.FindOrAdd(C); if (!P.IsValid()) { P = UAssetManager::GetStreamableManager().RequestAsyncLoad(FSoftObjectPath(FString::Printf(TEXT("/Game/Moba/Meshes/SK_H%d.SK_H%d"), C, C))); } return !P.IsValid() || P->HasLoadCompleted() || P->WasCanceled();
+	if (!Moba::Heroes().IsValidIndex(Hero)) { return false; } const int32 C = Moba::Heroes()[Hero].Corps(Hero); TSharedPtr<FStreamableHandle>& P = CorpsEnPlus.FindOrAdd(C); if (!P.IsValid()) { TArray<FSoftObjectPath> L; PiecesDe(Hero, L); P = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(L)); } return !P.IsValid() || P->HasLoadCompleted() || P->WasCanceled();
 }
 EMobaTeam AMobaGameMode::CampDe(int32 K) const { return Epreuve ? Epreuve->CampDe(K) : Terres ? EMobaTeam::Blue : Survie ? (K == 0 && !Moba::Serveur() ? EMobaTeam::Blue : (EMobaTeam)(3 + K)) : (K < Moba::Carte().Equipe ? EMobaTeam::Blue : EMobaTeam::Red); }
 bool AMobaGameMode::Peuple(int32 N) { while (N-- > 0 && Heroes.Num() < Roster.Num()) { SpawnHero(Heroes.Num()); } return Heroes.Num() >= Roster.Num(); }
+/** Rien ne s'affiche ici (serveur, essai sans image) : les images et la peau des corps, lues avec les modeles, attendraient pour toujours la carte graphique. Huit cents megaoctets sur mille quatre cents. Celles que le jeu dessine lui-meme restent. */
+static void Deleste()
+{
+#if !WITH_EDITOR
+	for (TObjectIterator<UTexture2D> It; It; ++It)
+	{
+		FTexturePlatformData* D = It->GetPlatformData(); if (!D || It->GetPackage() == GetTransientPackage()) { continue; }
+		for (FTexture2DMipMap& M : D->Mips) { if (M.BulkData.IsBulkDataLoaded() && !M.BulkData.IsLocked()) { M.BulkData.RemoveBulkData(); } }
+	}
+	for (TObjectIterator<USkeletalMesh> It; It; ++It) { It->ReleaseCPUResources(); }
+#endif
+}
 AMobaArene* AMobaGameMode::Arene() const { return Cast<AMobaArene>(Epreuve.Get()); }
-AMobaNuee* AMobaGameMode::Nuee() const { return Cast<AMobaNuee>(Epreuve.Get()); }
+AMobaNuee* AMobaGameMode::Nuee() const { return Cast<AMobaNuee>(Epreuve.Get()); } int32 AMobaGameMode::NiveauDe(const AMobaHero* H) const { const AMobaNuee* N = Nuee(); return Survie ? Survie->Puissance(H) : N ? N->Niveau : H->Level; }
 AMobaHero* AMobaGameMode::SpawnHero(int32 K)
 {
 	const int32 Idx = Roster[K]; const EMobaTeam Team = CampDe(K); const bool bPlayer = Moba::Miroir() ? K == 0 : (Tenus.IsValidIndex(K) ? Tenus[K] >= 0 : K == 0), bGens = Gens.IsValidIndex(K);
@@ -185,8 +225,8 @@ void AMobaGameMode::StartMatch(int32 Idx)
 	{
 		TArray<FString> P; Eq.ParseIntoArray(P, TEXT("+")); for (int32 i = 0; i < FMath::Min(NbR, P.Num()); ++i) { Roster[i] = FMath::Clamp(FCString::Atoi(*P[i]), 0, Moba::Heroes().Num() - 1); if (i) { MobaPages::SortsConseil(Roster[i], Postes[i] == EMobaRole::Jungle, Sorts[i]); } } Idx = Roster[0];
 	}
-	const FMobaProfil& P = FMobaProfil::Moi(); Sorts[0][0] = P.Sorts[0]; Sorts[0][1] = P.Sorts[1]; Difficulte = P.Difficulte;
-	PendingHero = Idx; LoadT = 0; WarmFrames = Prets = 0; ChargeEquipes();
+	const FMobaProfil& P = FMobaProfil::Moi(); Sorts[0][0] = P.Sorts[0]; Sorts[0][1] = P.Sorts[1]; Difficulte = P.Difficulte; FParse::Value(FCommandLine::Get(), TEXT("MobaDiff="), Difficulte); Difficulte = FMath::Clamp(Difficulte, 0, 2);
+	PendingHero = Idx; LoadT = 0; WarmFrames = Prets = 0; ChargeEquipes(); if (UMobaCentral* C = UMobaCentral::Moi()) { C->SoloDebut(UMobaEnLigne::NomCarte(Moba::CarteIci())); }
 }
 int32 AMobaGameMode::Convient(int32 Hero, int32 Poste)
 {
@@ -275,12 +315,13 @@ TArray<AMobaUnit*> AMobaGameMode::EnemiesInRadius(EMobaTeam Team, const FVector&
 	TArray<AMobaUnit*> Out;
 	for (AMobaUnit* U : Units)
 	{
-		if (!IsValid(U) || U->bDead || U->bInvulnerable || U->Team == Team || U->Kind == EMobaKind::Ward || U->IntouchT > 0 || U->Vol > 0) { continue; }
-		if (FVector::Dist2D(U->GetActorLocation(), At) - U->Radius() <= R) { Out.Add(U); }
+		if (!IsValid(U) || U->Team == Team || U->bDead) { continue; } const double S = R + U->Radius(); if (S < 0 || FVector::DistSquared2D(U->GetActorLocation(), At) > S * S) { continue; }
+		if (!U->bInvulnerable && U->Kind != EMobaKind::Ward && U->IntouchT <= 0 && U->Vol <= 0) { Out.Add(U); }
 	}
 	return Out;
 }
 
+AMobaUnit* AMobaGameMode::ParNum(uint32 N) const { if (N) { for (AMobaUnit* U : Units) { if (IsValid(U) && U->NumR == N) { return U; } } } return nullptr; }
 AMobaUnit* AMobaGameMode::NearestEnemy(const AMobaUnit* For, float Range) const
 {
 	AMobaUnit* Best = nullptr; float BD = Range;
@@ -444,6 +485,7 @@ void AMobaGameMode::NotifyDamage(AMobaUnit* V, AMobaUnit* S, float Amount, const
 {
 	if (Survie) { Survie->Blesse(V, S, Amount); } if (Terres) { Terres->Blesse(V, S, Hit.bAttaque); }
 	AMobaHero *De = S ? Auteur(S) : nullptr, *Sur = Cast<AMobaHero>(V); auto Ici = [this](const AMobaHero* H) { return H && (Moba::Serveur() ? H->bPlayer : H == PlayerHero); };
+	if (De && De != Sur && (Sur || Nuee())) { De->DegatsFaits += FMath::Max(0.f, Amount); }
 	if (Nuee() && V->Kind == EMobaKind::Minion) { return; }      // la foule : aucun chiffre, sinon on ne voit plus qu'eux
 	if (Ici(De) && Amount >= 1 && MobaOpt::Oui(EOpt::TxDegats))
 	{
@@ -509,7 +551,7 @@ void AMobaGameMode::NotifyDeath(AMobaUnit* V, AMobaUnit* Killer)
 				if ((Survie && KH != Moi && VH != Moi) || (bLice && KH->Team != Nous && VH->Team != Nous)) {}
 				else if (bSang) { Announce(FString::Printf(TEXT("Premier sang pour %s !"), *KH->DisplayName), C); }
 				else if (KH->MultiKill == 2) { Announce(FString::Printf(TEXT("Doublé de %s !"), *KH->DisplayName), C); }
-				else if (KH->MultiKill >= 3) { Announce(FString::Printf(TEXT("TRIPLÉ DE %s !"), *Maj(KH->DisplayName)), C); }
+				else if (KH->MultiKill >= 3) { static const TCHAR* Suites[3] = { TEXT("TRIPLÉ"), TEXT("QUADRUPLÉ"), TEXT("QUINTUPLÉ") }; Announce(FString::Printf(TEXT("%s DE %s !"), Suites[FMath::Min(KH->MultiKill, 5) - 3], *Maj(KH->DisplayName)), C); }
 				else if (VH == Moi) { Announce(TEXT("Vous êtes à terre"), FLinearColor(1, 0.3f, 0.25f)); }
 				else if (KH == Moi) { Announce(FString::Printf(TEXT("Vous avez éliminé %s"), *VH->DisplayName), C); }
 				else { Announce(FString::Printf(TEXT("%s a éliminé %s"), *KH->DisplayName, *VH->DisplayName), C, false); }
@@ -525,7 +567,7 @@ void AMobaGameMode::NotifyDeath(AMobaUnit* V, AMobaUnit* Killer)
 		return;
 	}
 
-	if (V->Kind == EMobaKind::Pet && !V->GoldValue()) { return; }
+	if (V->Kind == EMobaKind::Pet && (!Killer || !V->GoldValue())) { return; }      // un compagnon arrive au bout de son temps ne rapporte rien
 	// Or du dernier coup + experience partagee entre champions proches.
 	if (KH) { KH->Acheve(V); if (!Survie) { KH->GainGold(V->GoldValue(), true); } if (V->Kind == EMobaKind::Minion) { ++KH->CS; } }
 	{
@@ -550,7 +592,7 @@ void AMobaGameMode::NotifyDeath(AMobaUnit* V, AMobaUnit* Killer)
 			if (M->Type == EMobaMonsterType::Vouivre)
 			{
 				const bool bVieille = Element == 4; if (!bVieille) { Vouivres[(int32)KH->Team].Add(FMath::Max(0, Element)); } Element = -1; const int32 Nb = Vouivres[(int32)KH->Team].Num();
-				for (AMobaHero* H : Heroes) { if (H && H->Team == KH->Team) { H->GainGold(bVieille ? 150 : 40, true); if (bVieille) { H->bBossBuff = true; H->BossBuffT = 150; } H->RecomputeStats(); } }
+				for (AMobaHero* H : Heroes) { if (H && H->Team == KH->Team) { H->GainGold(bVieille ? 150 : 40, true); if (bVieille && !H->bDead) { H->bBossBuff = true; H->BossBuffT = 150; } H->RecomputeStats(); } }
 				PourChacun([&](AMobaHero*, EMobaTeam Nous) { Announce(FString::Printf(TEXT("L'équipe %s a terrassé %s"), KH->Team == Nous ? TEXT("bleue") : TEXT("rouge"), *M->NomPropre()), Moba::TeamColor(KH->Team)); });
 				if (Nb == 4 && !bVieille) { PourChacun([&](AMobaHero*, EMobaTeam Nous) { Announce(KH->Team == Nous ? TEXT("Votre équipe porte l’âme des vouivres") : TEXT("L’ennemi porte l’âme des vouivres"), Moba::TeamColor(KH->Team)); }); }
 			}
@@ -563,10 +605,10 @@ void AMobaGameMode::NotifyDeath(AMobaUnit* V, AMobaUnit* Killer)
 			}
 			else if (M->Grand())
 			{
-				for (AMobaHero* H : Heroes) { if (H && H->Team == KH->Team) { H->bBossBuff = true; H->BossBuffT = 150; H->GainGold(M->Type == EMobaMonsterType::Silure ? 250 : 120, true); } }
+				for (AMobaHero* H : Heroes) { if (H && H->Team == KH->Team) { if (!H->bDead) { H->bBossBuff = true; H->BossBuffT = 150; } H->GainGold(M->Type == EMobaMonsterType::Silure ? 250 : 120, true); } }
 				PourChacun([&](AMobaHero*, EMobaTeam Nous) { Announce(FString::Printf(TEXT("L'équipe %s a terrassé %s"), KH->Team == Nous ? TEXT("bleue") : TEXT("rouge"), *M->NomPropre()), FLinearColor(0.6f, 1, 0.3f)); });
 			}
-			else if (M->Type == EMobaMonsterType::Crabe) { Regarde(KH->Team, M->GetActorLocation(), 900, 75, false); KH->BuffMS = 0.25f; KH->BuffMST = 3; }
+			else if (M->Type == EMobaMonsterType::Crabe) { Regarde(KH->Team, M->GetActorLocation(), 900, 75, false); KH->Accelere(0.25f, 3); }
 			else if (M->Camp.IsValid() && M->Camp->Crest != EMobaBuff::None)
 			{
 				KH->Crest = M->Camp->Crest; KH->CrestT = 100; KH->RecomputeStats();
@@ -641,7 +683,7 @@ void AMobaGameMode::SpawnWave()
 			for (int32 i = 0; i < (bSiege && MatchTime >= 840 ? 2 : 3); ++i) { Wave.Add(EMobaMinionType::Melee); }
 			if (bSiege) { Wave.Add(EMobaMinionType::Siege); }
 			for (int32 i = 0; i < (MatchTime >= 1800 ? 2 : 3); ++i) { Wave.Add(EMobaMinionType::Caster); }
-			for (int32 i = 0; i < Wave.Num(); ++i) { Sorties.Add({ MatchTime + i * 0.8f, Wave[i], (EMobaTeam)T, LaneId, i }); }
+			for (int32 i = 0; i < Wave.Num(); ++i) { Sorties.Add({ MatchTime + i * 0.8f + LaneId * 0.2f + ((T + WaveNum) & 1) * 0.1f, Wave[i], (EMobaTeam)T, LaneId, i }); }      // jamais toutes les voies dans la meme image ; le camp servi d'abord change a chaque vague
 		}
 	}
 }
@@ -689,7 +731,7 @@ bool AMobaGameMode::VoitRoyale(const AMobaUnit* Qui, const AMobaUnit* Cible) con
 {
 	if (Qui->Team == EMobaTeam::Blue) { return Cible->bVisibleToEnemy; }
 	if (const AMobaHero* H = Moba::Serveur() ? Cast<AMobaHero>(Qui) : nullptr; H && H->bPlayer) { return FMobaRegie::Voit(this, H, Cible); }      // ses balises et ses compagnons voient pour elle
-	const bool bRev = Cible->RevealT > 0 || Cible->VuT > 0; if ((Cible->IsStealthed() && !bRev) || FVector::DistSquared2D(Qui->GetActorLocation(), Cible->GetActorLocation()) > 1250.f * 1250.f) { return false; }
+	const bool bRev = Cible->RevealT > 0 || Cible->VuT > 0; if ((Cible->IsStealthed() && !bRev) || FVector::DistSquared2D(Qui->GetActorLocation(), Cible->GetActorLocation()) > (Qui->NoirH > 0 ? 450.f * 450.f : 1250.f * 1250.f)) { return false; }
 	if (!bRev && Cible->BrushId >= 0 && Cible->BrushId != Qui->BrushId) { return false; } return Vision->Ligne(Qui->GetActorLocation(), Cible->GetActorLocation());
 }
 void AMobaGameMode::VisionRoyale()
@@ -699,7 +741,7 @@ void AMobaGameMode::VisionRoyale()
 	for (const AMobaUnit* V : Units)
 	{
 		if (!IsValid(V) || V->bDead || V->Team != EMobaTeam::Blue || (V->Kind == EMobaKind::Ward && static_cast<const AMobaBalise*>(V)->EteintT > 0)) { continue; }
-		Vision->Eclaire(0, V->GetActorLocation(), V->IsHero() ? (V->Vol > 0 ? 2400.f : 1250.f) : (V->Kind == EMobaKind::Ward ? 900.f : 700.f), V->BrushId);
+		Vision->Eclaire(0, V->GetActorLocation(), V->IsHero() ? (V->Vol > 0 ? 2400.f : (V->NoirH > 0 ? 450.f : 1250.f)) : (V->Kind == EMobaKind::Ward ? 900.f : 700.f), V->BrushId);
 	}
 	for (const FRegard& R : Regards) { if (R.Team == EMobaTeam::Blue) { Vision->Eclaire(0, R.At, R.R, Vision->HerbeEn(R.At)); } if (R.bRevele) { for (AMobaUnit* U : Units) { if (IsValid(U) && U->Team != R.Team && FVector::DistSquared2D(U->GetActorLocation(), R.At) < R.R * R.R) { U->VuT = FMath::Max(U->VuT, 0.3f); } } } }
 	for (AMobaUnit* D : Units)
@@ -710,14 +752,13 @@ void AMobaGameMode::VisionRoyale()
 		for (const TWeakObjectPtr<AMobaZone>& Z : Zones) { if (Z.IsValid() && Z->bCache && Z->Team != D->Team && FVector::DistSquared2D(Z->GetActorLocation(), D->GetActorLocation()) < R * R) { Z->VuT = 0.4f; } }
 	}
 	for (AMobaUnit* U : Units) { if (IsValid(U) && !U->bDead && U->CamoT > 0 && U->StealthT <= 0) { for (const AMobaHero* H : Heroes) { if (H && !H->bDead && H->Team != U->Team && FVector::DistSquared2D(H->GetActorLocation(), U->GetActorLocation()) < 490.f * 490.f) { U->VuT = FMath::Max(U->VuT, 0.3f); break; } } } }
-	for (AMobaUnit* U : Units)
+	Vision->Puis([this, bAir, Moi] { for (AMobaUnit* U : Units)
 	{
 		if (!IsValid(U)) { continue; } if (U->Team == EMobaTeam::Blue) { U->bVisibleToEnemy = true; U->SetVisibleForPlayer(true); continue; }
 		const FVector P = U->GetActorLocation(); const float D = FVector::DistSquared2D(P, Moi);
 		const bool bSeen = bAir ? D < 5200.f * 5200.f : (U->Vol == 1 || U->Vol == 2 ? D < 3000.f * 3000.f : !(U->IsStealthed() && U->RevealT <= 0 && U->VuT <= 0) && ((U->VuT > 0.31f && D < 1600.f * 1600.f) || Vision->Voit(0, P, U->RevealT > 0 || U->VuT > 0)));
 		if (bSeen && !U->bDead && U->Vol == 0) { Vision->Halo(P, U->Radius() + 90.f); } U->bVisibleToEnemy = bSeen; U->SetVisibleForPlayer(bSeen);
-	}
-	Vision->Termine();
+	} });
 }
 
 void AMobaGameMode::UpdateVision()
@@ -730,13 +771,14 @@ void AMobaGameMode::UpdateVision()
 		if (!U->IsStructure()) { for (const AMobaBrush* B : Brushes) { if (B->Contains(U->GetActorLocation())) { U->BrushId = B->Id; break; } } }
 	}
 	// Chaque camp eclaire la carte depuis ses unites. Les murs arretent la vue, pour les bots comme pour le joueur.
-	Vision->Efface();
+	Vision->Efface(); static TArray<UMobaVision::FRegardU> Yeux; Yeux.Reset();
 	for (const AMobaUnit* V : Units)
 	{
 		if (!IsValid(V) || V->bDead || V->Team == EMobaTeam::Neutral) { continue; }
 		if (V->Kind == EMobaKind::Ward && static_cast<const AMobaBalise*>(V)->EteintT > 0) { continue; }
-		Vision->Eclaire((int32)V->Team, V->GetActorLocation(), V->IsHero() ? 1250.f : (V->IsStructure() ? 1150.f : (V->Kind == EMobaKind::Ward ? 900.f : (V->Kind == EMobaKind::Pet ? 700.f : 1000.f))) * ((int32)V->Team < 2 && NoirT[(int32)V->Team] > 0 ? (V->IsHero() ? 0.36f : 0.2f) : 1.f), V->BrushId);
+		if ((int32)V->Team < 2) { Yeux.Add({ (int32)V->Team, V->GetActorLocation(), (V->IsHero() ? 1250.f : (V->IsStructure() ? 1150.f : (V->Kind == EMobaKind::Ward ? 900.f : (V->Kind == EMobaKind::Pet ? 700.f : 1000.f)))) * (NoirT[(int32)V->Team] > 0 ? (V->IsHero() ? 0.36f : 0.2f) : 1.f), V->BrushId, V->GetUniqueID() }); }
 	}
+	for (int32 T = 0; T < 2; ++T) { Yeux.Add({ T, Sources[T], 1100.f, -1, (uint32)T }); } Vision->EclaireTout(Yeux);
 	for (const FRegard& R : Regards)
 	{
 		int32 Bu = -1; for (const AMobaBrush* B : Brushes) { if (B->Contains(R.At)) { Bu = B->Id; break; } }
@@ -758,8 +800,7 @@ void AMobaGameMode::UpdateVision()
 	{
 		if (IsValid(U) && !U->bDead && U->CamoT > 0 && U->StealthT <= 0) { for (const AMobaHero* H : Heroes) { if (H && !H->bDead && H->Team != U->Team && FVector::DistSquared2D(H->GetActorLocation(), U->GetActorLocation()) < 490.f * 490.f) { U->VuT = FMath::Max(U->VuT, 0.3f); break; } } }
 	}
-	for (int32 T = 0; T < 2; ++T) { Vision->Eclaire(T, Sources[T], 1100.f, -1); }
-	for (AMobaUnit* U : Units)
+	Vision->Puis([this] { for (AMobaUnit* U : Units)
 	{
 		if (!IsValid(U)) { continue; }
 		if (U->IsStructure()) { U->bVisibleToEnemy = true; continue; }
@@ -775,8 +816,7 @@ void AMobaGameMode::UpdateVision()
 			continue;
 		}
 		U->SetVisibleForPlayer(U->Team == EMobaTeam::Blue || bSeen || Phase == EMobaPhase::Ended || (AsMonster && AsMonster->Type == EMobaMonsterType::Boss));
-	}
-	Vision->Termine();
+	} });
 }
 
 /** Les hautes herbes s'ecartent autour des champions visibles, et d'eux seuls : elles ne trahissent jamais un ennemi cache. */
@@ -797,8 +837,13 @@ void AMobaGameMode::UpdateHerbe(float Dt)
 		const FVector P = H->GetActorLocation(); I->SetVectorParameterValue(Noms[i], FLinearColor(P.X, P.Y, P.Z, Herbe[i]));
 	}
 	if (Terres || Epreuve) { const AMobaHero* H = PlayerHero; const bool bLa = H && !H->bDead; const FVector P = bLa ? H->GetActorLocation() : FVector::ZeroVector; I->SetVectorParameterValue(TEXT("Moi"), FLinearColor(P.X, P.Y, P.Z, bLa ? 1.f : 0.f)); }
-	// Un champion de l'equipe du joueur entre dans un buisson : le buisson entier devient transparent, on voit tout ce qu'il cache.
-	float Vue[36] = {}; bool bChange = false; TArray<int32, TInlineAllocator<8>> Occupes; for (const AMobaHero* H : Heroes) { if (H && H->Team == EMobaTeam::Blue && !H->bDead && H->BrushId >= 0) { Occupes.AddUnique(H->BrushId); } }
+	// Un champion ou une balise allumee de l'equipe du joueur est dans un buisson : le buisson entier devient transparent, on voit tout ce qu'il cache.
+	float Vue[36] = {}; bool bChange = false; TArray<int32, TInlineAllocator<8>> Occupes;
+	for (const AMobaHero* H : Heroes)
+	{
+		if (!H || H->Team != EMobaTeam::Blue) { continue; } if (!H->bDead && H->BrushId >= 0) { Occupes.AddUnique(H->BrushId); }
+		for (const TWeakObjectPtr<AMobaBalise>& Q : H->Balises) { if (Q.IsValid() && !Q->bDead && Q->EteintT <= 0 && Q->BrushId >= 0) { Occupes.AddUnique(Q->BrushId); } }      // les balises restent quand leur maitre meurt
+	}
 	for (AMobaBrush* B : Brushes)
 	{
 		if (!B) { continue; }
@@ -817,6 +862,9 @@ void AMobaGameMode::UpdateHerbe(float Dt)
 void AMobaGameMode::Tick(float Dt)
 {
 	Super::Tick(Dt);
+	// Rien ne tombe ni ne roule dans ce jeu : la physique ne sert qu'a connaitre les murs, et elle range ses corps dix fois par seconde au lieu de deux cent quarante.
+	{ const double T = FPlatformTime::Seconds(); const bool b = T >= PhysiqueA || !IsPlaying(); if (b) { PhysiqueA = T + 0.1; } GetWorld()->bShouldSimulatePhysics = b; }
+	if (!FApp::CanEverRender()) { const double T = FPlatformTime::Seconds(); if (T >= LesteA) { LesteA = T + (Preloaded() ? 5 : 0.05); Deleste(); } }
 	if (Phase == EMobaPhase::Select)
 	{
 		const float Real = FMath::Min(0.1f, (float)FApp::GetDeltaTime()); MenuT += Real;
@@ -829,7 +877,8 @@ void AMobaGameMode::Tick(float Dt)
 		}
 		if (Loading())
 		{
-			LoadT += Real; bool bReady = true; if (Terres) { Terres->Approche(Real); bReady = Terres->Pret(); } if (Epreuve) { Epreuve->Approche(Real); bReady = Epreuve->Pret(); }
+			// Terres : l'autre ciel (celui des grottes) se dessine aussi quelques images derriere l'ecran. Sans soleil, sa brume est une variante de plus, qui arretait le jeu 48 ms a la premiere descente.
+			LoadT += Real; bool bReady = true; if (Terres) { Terres->Approche(Real, WarmFrames > 2 && WarmFrames < 12); bReady = Terres->Pret(); } if (Epreuve) { Epreuve->Approche(Real); bReady = Epreuve->Pret(); }
 #if WITH_EDITOR
 			// Au premier lancement, les matieres se preparent encore.
 			bReady &= LoadT > 120.f || !GShaderCompilingManager || !GShaderCompilingManager->IsCompiling();
@@ -840,6 +889,7 @@ void AMobaGameMode::Tick(float Dt)
 		}
 	}
 
+	if (Vision) { Vision->Suite(); }
 	for (FMobaFloatText& F : Floating) { F.Age += Dt; }
 	Floating.RemoveAll([](const FMobaFloatText& F) { return F.Age > 0.95f; });
 	for (FMobaFeed& F : Announcements) { F.Age += Dt; }
@@ -928,6 +978,13 @@ void AMobaGameMode::HandleAutomation(float Dt)
 			AMobaHero* H = Heroes[FCString::Atoi(*V[0])]; FVector P; H->bBot = false; H->bAuRepos = true; if (Moba::ProjectToNav(this, FVector(FCString::Atof(*V[1]), FCString::Atof(*V[2]), 0), P)) { H->SetActorLocation(P + FVector(0, 0, 100)); H->OrderStop(); }
 		}
 	}
+	// MobaBalises=numero/x/y+... (trois par champion) : balises de guet posees la par ces champions a 12 secondes, pour photographier un buisson avant et apres
+	static FString Guets; static bool bGuets = FParse::Value(FCommandLine::Get(), TEXT("MobaBalises="), Guets);
+	if (bGuets && Phase == EMobaPhase::Playing && MatchTime > 12)
+	{
+		bGuets = false; TArray<FString> L; Guets.ParseIntoArray(L, TEXT("+"));
+		for (const FString& S : L) { TArray<FString> V; S.ParseIntoArray(V, TEXT("/")); FVector P; if (V.Num() == 3 && Heroes.IsValidIndex(FCString::Atoi(*V[0])) && Moba::ProjectToNav(this, FVector(FCString::Atof(*V[1]), FCString::Atof(*V[2]), 0), P)) { AMobaBalise::Plante(Heroes[FCString::Atoi(*V[0])], 0, P); UE_LOG(LogMoba, Display, TEXT("BALISE de %s en %.0f/%.0f"), *V[0], P.X, P.Y); } }
+	}
 	// MobaDemo=x/y : chaque champion de la partie passe a son tour sur la scene et lance ses quatre sorts sur un adversaire immobile (2,4 s par sort, des 4 s)
 	static FString Demo; static const bool bDemo = FParse::Value(FCommandLine::Get(), TEXT("MobaDemo="), Demo); static int32 DemoN = -1, DemoPas = 0; static FVector Scene = FVector::ZeroVector;
 	if (bDemo && Phase == EMobaPhase::Playing && SinceStart > 3 && Heroes.Num() > 1)
@@ -972,6 +1029,8 @@ void AMobaGameMode::HandleAutomation(float Dt)
 		bAppeles = true; TArray<FString> L; Pets.ParseIntoArray(L, TEXT("+")); AMobaHero* H = Heroes[0];
 		for (int32 i = 0; i < L.Num(); ++i) { const EPet T = (EPet)FCString::Atoi(*L[i]); if (AMobaPet* P = AMobaPet::Invoque(H, T, H->Ground() + FVector(130 + 130 * (i / 4), (i % 4 - 1.5f) * 130, 0), 60, 2)) { P->Stats.HP *= 4; P->HP = P->Stats.HP; if (T == EPet::Faucon) { P->Porteur = H; } if (T == EPet::Clone) { P->Duree = 5; P->VaA(H->Ground() + FVector(700, -60, 0), 420); } } }
 	}
+	// MobaSolCarte=fichier : ou le jeu accepte de poser quelqu'un, une case de cinquante centimetres par octet
+	static FString SolF; static bool bSolF = FParse::Value(FCommandLine::Get(), TEXT("MobaSolCarte="), SolF); if (bSolF && MatchTime > 1) { bSolF = false; const FMobaCarte& Cs = Moba::Carte(); const int32 Lg = FMath::RoundToInt((Cs.Max.X - Cs.Min.X) / 50), Ht = FMath::RoundToInt((Cs.Max.Y - Cs.Min.Y) / 50); TArray<uint8> Oct; Oct.SetNumZeroed(Lg * Ht); for (int32 iy = 0; iy < Ht; ++iy) { for (int32 ix = 0; ix < Lg; ++ix) { const FVector Pt(Cs.Min.X + (ix + 0.5f) * 50, Cs.Min.Y + (iy + 0.5f) * 50, 0); FVector Nv; Oct[iy * Lg + ix] = Moba::ProjectToNav(this, Pt, Nv, 60) && FVector::DistSquared2D(Pt, Nv) < 45 * 45 ? 1 : 0; } } FFileHelper::SaveArrayToFile(Oct, *SolF); UE_LOG(LogMoba, Display, TEXT("SOL %d x %d ecrit"), Lg, Ht); }
 	// MobaTousCamps : tous les camps sont la des le debut et personne ne bouge, pour photographier les monstres chez eux
 	static const bool bTousCamps = FParse::Param(FCommandLine::Get(), TEXT("MobaTousCamps")); static bool bCampsFaits = false;
 	if (bTousCamps && !bCampsFaits && Phase == EMobaPhase::Playing && MatchTime > 1.5f)
@@ -1015,7 +1074,7 @@ void AMobaGameMode::HandleAutomation(float Dt)
 			for (int32 i = 0; i < L.Num(); ++i)
 			{
 				FString Court; USkeletalMesh* SK = UMobaBeteAnim::Corps(L[i], Court); AActor* A = SK ? GetWorld()->SpawnActor<AActor>() : nullptr; if (!A) { UE_LOG(LogMoba, Error, TEXT("Creature absente : %s"), *L[i]); continue; }
-				USkeletalMeshComponent* K = NewObject<USkeletalMeshComponent>(A); A->SetRootComponent(K); K->SetSkeletalMeshAsset(SK); K->SetAnimInstanceClass(UMobaBeteAnim::StaticClass()); K->SetCollisionEnabled(ECollisionEnabled::NoCollision); K->SetBoundsScale(1.6f); K->SetRenderCustomDepth(true); K->SetCustomDepthStencilValue(1); K->RegisterComponent();
+				USkeletalMeshComponent* K = NewObject<USkeletalMeshComponent>(A); A->SetRootComponent(K); K->SetSkeletalMeshAsset(SK); K->SetAnimInstanceClass(UMobaBeteAnim::StaticClass()); K->SetCollisionEnabled(ECollisionEnabled::NoCollision); K->SetBoundsScale(1.6f); Moba::Marque(K); K->RegisterComponent();
 				if (UMobaBeteAnim* B = Cast<UMobaBeteAnim>(K->GetAnimInstance())) { B->Prepare(Court); }
 				FDefile D; D.A = A; D.P = FVector((i % 3 - (FMath::Min(3, L.Num()) - 1) * 0.5f) * 400.f, 2330 + (i / 3) * 250.f, 0); D.P.Z = Moba::FloorZ(this, D.P) + (L[i] == TEXT("C_Faucon") ? 120 : (L[i] == TEXT("Wisp") ? 35 : (L[i] == TEXT("C_Dame") ? 25 : 0))); Defile.Add(D);
 			}
@@ -1072,7 +1131,7 @@ void AMobaGameMode::HandleAutomation(float Dt)
 	{
 		static const bool bMem = FParse::Param(FCommandLine::Get(), TEXT("MobaMem")); if (bMem && ShotIdx == 0 && GEngine) { for (const TCHAR* K : { TEXT("ListTextures NonVT"), TEXT("rhi.DumpResourceMemory 60"), TEXT("rhi.DumpMemory") }) { GEngine->Exec(GetWorld(), K); } }
 		FString OutDir = FPaths::ProjectSavedDir(); FParse::Value(FCommandLine::Get(), TEXT("MobaOut="), OutDir);
-		FScreenshotRequest::RequestScreenshot(OutDir / FString::Printf(TEXT("Shots/shot_%02d.png"), ShotIdx), true, false);
+		FScreenshotRequest::RequestScreenshot(OutDir / (PassePhotos ? FString::Printf(TEXT("Shots/shot%d_%02d.png"), PassePhotos + 1, ShotIdx) : FString::Printf(TEXT("Shots/shot_%02d.png"), ShotIdx)), true, false);
 		++ShotIdx;
 	}
 	if (AutoEnd > 0)

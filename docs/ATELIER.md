@@ -64,6 +64,16 @@ Jamais pendant qu'un jeu tourne : les images chargées sont verrouillées et ne 
 3. `Art/decor_carte.py` pose le décor.
 4. `Scripts/importe_carte.ps1 -Carte Val` importe le tout et assemble le niveau.
 
+## Les sols et les versions légères
+
+```powershell
+.\Scripts\run_unreal.ps1 -Module sols -Steps 'bruit,champs,matieres' -Log sols.log    # les sols de toutes les cartes
+.\Scripts\run_unreal.ps1 -Module art_import -Steps 'replis' -Only 'SM_K_'             # versions légères des décors
+```
+
+- **Les sols** partagent une seule recette, `Scripts/sols.py`. Les grands motifs (boue, ruines, clairières, flaques) sont peints une fois pour toutes dans les images `T_Champs…`, et le grain fin vient de `T_Bruit` (`Art/bruits.py`). À relancer après un changement de relief ou de plan.
+- **Les versions légères** (« replis ») sont celles que le jeu affiche aux niveaux de qualité Haute et en dessous. L'étape `replis` les refait assez fines pour qu'on ne voie pas la différence ; le modèle d'origine n'est jamais touché.
+
 ## Changer un nombre ou un texte
 
 Les statistiques, les textes et les prix sont dans `Scripts/champions.py`, `champions_60.py`, `objets.py`, `terres.py` et `epreuves.py`. Lancez le script modifié avec Python, puis recompilez le jeu. Le Python livré avec Blender suffit.

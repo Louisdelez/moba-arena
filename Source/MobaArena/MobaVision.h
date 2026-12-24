@@ -1,6 +1,8 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Tasks/Pipe.h"
+#include "Tasks/Task.h"
 #include "UObject/Object.h"
 #include "MobaVision.generated.h"
 
@@ -18,6 +20,8 @@ class UMobaVision : public UObject
 public:
 	int32 W = 304, H = 192;
 	static constexpr float Case = 50.f;
+	/** Jusqu'ou l'on voit le buisson ou l'on se tient, en portees : les plus longs depassent celle d'une balise. */
+	static constexpr float PortHerbe = 1.5f;
 	float X0 = -7600.f, Y0 = -4800.f;
 
 	void Prepare(const TArray<TObjectPtr<AMobaBrush>>& Brushes);
@@ -27,9 +31,17 @@ public:
 	void Sombre(float V) { if (Nuit) { Nuit->SetScalarParameterValue(TEXT("Sombre"), V); } }
 	/** 1 en plein jour (mode survie) : les couleurs ne tirent plus vers le bleu de la nuit. */
 	void Soleil(float K) { if (Calme) { Calme->SetScalarParameterValue(TEXT("Soleil"), K); } }
+	/** Un tour de vue : Efface, les regards (Eclaire, EclaireTout), puis Puis(F). Les rayons se calculent hors du fil du jeu : plusieurs millisecondes, huit fois par seconde.
+	    F est appelee a l'image d'apres, sur le fil du jeu, quand Voit() repond pour ce tour : c'est elle qui montre, cache et pose les halos. */
 	void Efface();
+	void Puis(TFunction<void()>&& F);
+	/** A chaque image : rend le tour demande s'il est pret (bAttend : maintenant, coute que coute). */
+	void Suite(bool bAttend = false);
 	/** Regard d'une unite : portee en cm, et buisson ou elle se tient (-1 : aucun). */
 	void Eclaire(int32 Camp, const FVector& At, float R, int32 Brush);
+	/** Tous les regards d'un tour, sur une carte dont les murs ne bougent pas : les deux camps en meme temps, et ce qui est reste sur place se relit. */
+	struct FRegardU { int32 Camp; FVector At; float R; int32 Brush; uint32 Cle; };
+	void EclaireTout(const TArray<FRegardU>& L);
 	/** Buisson sous un point (-1 : aucun) ; et ligne de vue entre deux points, murs compris. */
 	int32 HerbeEn(const FVector& P) const { const int32 i = Index(P); return Herbe.IsValidIndex(i) ? Herbe[i] : -1; }
 	/** Mode survie : numero de la touffe dans le monde. */
@@ -39,7 +51,7 @@ public:
 	void Toile(const FVector2D& C, float R, float Part);
 	/** Petit halo autour d'un ennemi visible : jamais un personnage montre dans le noir. */
 	void Halo(const FVector& At, float R);
-	void Termine();
+	virtual void BeginDestroy() override;
 	/** bRevele : une unite qui vient de frapper se voit meme dans l'herbe. */
 	bool Voit(int32 Camp, const FVector& P, bool bRevele = false) const;
 	/** Fondu de l'ombre a l'ecran ; Voulu = 0 l'eteint. */
@@ -59,7 +71,14 @@ public:
 private:
 	int32 Index(const FVector& P) const;
 	TArray<uint8> Murs, Lit[2], Extra;
-	TArray<int16> Herbe; TArray<int32> Rangs;
+	/** Les calculs passent un par un, dans l'ordre : rayons, bords adoucis, image envoyee. Le fil du jeu ne lit que Lit ; les rayons s'ecrivent dans Fond, echange au retour. */
+	TArray<uint8> Fond[2]; TArray<FRegardU> Demandes; TFunction<void()> Apres; UE::Tasks::FPipe File{ UE_SOURCE_LOCATION }; UE::Tasks::FTask TRegards, TImage; bool bEnVol = false, bBouge = false;
+	struct FRendue { FIntRect Z; uint8* A = nullptr; FColor* B = nullptr; bool bCadre = false; FLinearColor Cadre = FLinearColor::Black; } Rendue;
+	void Note(const FRegardU& Q); void Calcule(const TArray<FRegardU>& L, uint32 No); void Termine(); void Floute(const FIntRect& Z, bool bPlein); void Peint(const FRendue& D, float K, float F);
+	struct FGarde { FVector At = FVector::ZeroVector; float R = -1; int32 Brush = -2; int32 Vu = 0; uint32 Passe = 0; TArray<int32> Cases; };
+	TMap<uint32, FGarde> Gardes[2]; uint32 Passe = 0;
+	void Rayonne(int32 Camp, const FVector& At, float R, int32 Brush, TArray<int32>* Garde);
+	TArray<int16> Herbe; TArray<int32> Rangs; TArray<FIntPoint> Manquent;
 	TArray<float> Cible, Montre, Tmp;
 	float Force = 0, EnvoiT = 0;
 	bool bPremier = true, bSurvol = false, bCadre = false, bFenetre = false;

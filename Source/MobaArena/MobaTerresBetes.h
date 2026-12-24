@@ -21,6 +21,8 @@ public:
 	static const TCHAR* NomDe(int32 Genre); static bool Existe(int32 Genre);
 	void Calme(); void Grandit(float Age);
 	TWeakObjectPtr<AMobaUnit> Suivi2; float SuitT = 0; float NePartT = 0;
+	/** Boss : ce que ses adversaires reunis ont ajoute a sa vie. */
+	float Renfort = 1;
 
 	virtual int32 GoldValue() const override; virtual int32 XPValue() const override;
 	virtual float TakeHit(AMobaUnit* Source, const FMobaHit& Hit) override;
@@ -38,5 +40,5 @@ private:
 	void Promene(float Dt); bool Pouvoir(AMobaUnit* T, float Dt); bool Force2(const FVector& But, float Dt);
 	/** Zone annoncee au sol, puis degats a tous ceux qui y sont encore. */
 	void Zone(const FVector& P, float R, float Delai, float Degats, float Slow, const FLinearColor& C);
-	float SensT = 0, BarreT = 0, CasseT = 0, PouvT = 4, Pouv2T = 9, BrulT = 0, PerduT = 0, MS0 = 300, HP0 = 100, AD0 = 10; int32 Tour = 0; bool bMi = false;
+	float SensT = 0, BarreT = 0, CasseT = 0, CheminT = 0, PouvT = 4, Pouv2T = 9, BrulT = 0, PerduT = 0, MS0 = 300, HP0 = 100, AD0 = 10; int32 Tour = 0; bool bMi = false;
 };

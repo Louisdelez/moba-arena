@@ -2,7 +2,7 @@
 
 Champions, objets, runes, monstres, cartes et modes de jeu s'écrivent avec un éditeur de texte et des images. Il n'y a aucune ligne de programme à écrire, et un mod ne peut pas en contenir.
 
-Le guide complet est dans [`Mods/GUIDE.html`](../Mods/GUIDE.html). GitHub n'affiche pas les pages HTML : ouvrez le fichier dans votre navigateur après avoir récupéré le projet. Cette page en est le résumé.
+Le guide complet est dans [`Mods/GUIDE.html`](../Mods/GUIDE.html), et en anglais dans [`Mods/GUIDE-EN.html`](../Mods/GUIDE-EN.html). GitHub n'affiche pas les pages HTML : ouvrez le fichier dans votre navigateur après avoir récupéré le projet. Cette page en est le résumé.
 
 ## Un premier mod en cinq minutes
 
@@ -25,6 +25,7 @@ Mods/
     monstres/
     cartes/
     modes/
+    langues/         en.json ou fr.json : « votre texte » : « sa traduction »
 ```
 
 Les images sont des `.png`, les modèles des `.obj`. Limites : 48 Mo et 400 fichiers par mod, 8 Mo par fichier.

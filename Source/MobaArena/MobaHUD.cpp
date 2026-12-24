@@ -1,4 +1,7 @@
 #include "MobaHUD.h"
+#include "MobaCentral.h"
+#include "MobaLangue.h"
+#include "MobaNuee.h"
 #include "MobaEnLigne.h"
 #include "MobaTerresDonnees.h"
 #include "MobaMods.h"
@@ -31,6 +34,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/App.h"
 #include "Misc/ConfigCacheIni.h"
+#include "Hash/CityHash.h"
 
 using namespace MobaUI;
 
@@ -59,7 +63,7 @@ void AMobaHUD::BeginPlay()
 	MobaOpt::AppliqueTout(this); Vedette = FMobaProfil::Moi().Hero; Moba::FixeCarte(GetWorld()); if (Moba::Essai()) { FMobaProfil::Moi().Carte = Moba::CarteIci(); }
 	TailleSolo(); if (bDirectChoix) { bDirectChoix = false; if (FMobaProfil::Moi().Carte == Moba::CarteIci()) { DebutChoix(); } else { Screen = EMobaScreen::Salon; } }
 	TourVu = MobaMods::Tour(); Precharge();
-	if (UGameViewportClient* V = GetWorld()->GetGameViewport())
+	if (UGameViewportClient* V = Moba::Serveur() ? nullptr : GetWorld()->GetGameViewport())
 	{
 		V->SetHardwareCursor(EMouseCursor::Default, TEXT("Moba/Curseurs/Fleche"), FVector2D(0.05f, 0.05f));
 		V->SetHardwareCursor(EMouseCursor::Hand, TEXT("Moba/Curseurs/Attaque"), FVector2D(0.05f, 0.05f));
@@ -76,13 +80,21 @@ void AMobaHUD::Precharge()
 	for (int32 i = 0; i < Moba::Invocateurs().Num(); ++i) { Pre(FString::Printf(TEXT("T_UI_S%d"), i)); }
 	for (int32 v = 0; v < Moba::Voies().Num(); ++v) { Pre(FString::Printf(TEXT("T_UI_RV%d"), v)); Pre(FString::Printf(TEXT("T_UI_RB%d"), v)); for (int32 k = 0; k < Moba::RunesParVoie; ++k) { if (Moba::Voies()[v].R[k].Nom) { Pre(FString::Printf(TEXT("T_UI_R%d%d"), v, k)); } } }
 	for (int32 i = 0; i < 7; ++i) { Pre(FString::Printf(TEXT("T_UI_RF%d"), i)); }
-	static const TCHAR* Noms = TEXT("B0 B1 B2 B3 Accueil Equipe Logo Victoire Defaite Barre MiniC MiniFond Bandeau Cible Pan PanO PanL Loge LogeO LogeV Bague BagueO Niv Plus VieC Annonce Shadow Vignette Glow Disc Ring RingThin Mask FadeH FadeV FadeS ")
+	static const TCHAR* Noms = TEXT("B0 B1 B2 B3 Accueil Equipe Logo Victoire Defaite VictoireEn DefaiteEn Barre MiniC MiniFond Bandeau Cible Pan PanO PanL Loge LogeO LogeV Bague BagueO Niv Plus VieC Annonce Shadow Vignette Glow Disc Ring RingThin Mask FadeH FadeV FadeS ")
 		TEXT("GHome GClock GSwords GMinion GTower GSkull GAltar GPlus GClose GUndo sAD sAP sAR sMR sAS sCD sLS sMS sCR sLT sPM sSO Plaque Ruban Filet Coin BtnA BtnA1 ")
 		TEXT("CJouer CJouerS CVerrou CVerrouS CVerrouD CBouton CBoutonS CBoutonD CEntete CSocle CBanniere CBanniereS CCharge CChargeS CNiveau CAccepte CRune CRuneS CRond CRondS CCarre CCarreS CEssence CMaitrise ")
-		TEXT("GCombattant GTireur GAssassin GMage GTank GSoutien GToutes GPHaut GPBas GPJungle GPMilieu GPSoutien GSac GPieces GProfil GRouage GLoupe GCadenas GCrayon GCorbeille GDe GChevron GEFil GEDuo GECrane GETemps GEPiece GECible GEDe GEFlamme GCoche GMaison GLivre GGoutte GTrophee GEtoile GCamV GCamL");
+		TEXT("GCombattant GTireur GAssassin GMage GTank GSoutien GToutes GPHaut GPBas GPJungle GPMilieu GPSoutien GSac GPieces GProfil GRouage GLoupe GCadenas GCrayon GCorbeille GDe GChevron GEFil GEDuo GECrane GETemps GEPiece GECible GEDe GEFlamme GCoche GMaison GLivre GGoutte GTrophee GEtoile GCamV GCamL ")
+		TEXT("RangN Rang0 Rang1 Rang2 Rang3 Rang4 Rang5 Rang6 Rang7 Rang8 Rang9 Hon0 Hon1 Hon2 Hon3 Hon4 Hon5 CPorte GAmiPlus GDossier GBulle GCouronne GLaurier GBan GEchange GSortie GServeur GPoints GEnvoi GClasse");
 	TArray<FString> L; FString(Noms).ParseIntoArray(L, TEXT(" ")); for (const FString& N : L) { Pre(TEXT("T_UI_") + N); } for (int32 i = 0; i < Moba::Cartes().Num(); ++i) { Pre(Moba::Cartes()[i].Mini()); Pre(FString::Printf(TEXT("T_UI_Carte%d"), i)); }
 	if (Moba::Carte().Regle == EMobaRegle::Arene) { const FMobaLice& T = Moba::Lice(); for (const FMobaBroderie& B : T.Brod) { Pre(TEXT("T_UI_E_") + B.Cle); } for (const FMobaDonForge& B : T.Forge) { Pre(TEXT("T_UI_E_") + B.Cle); } for (const FMobaDecret& B : T.Decrets) { Pre(TEXT("T_UI_E_") + B.Cle); } }
+	if (Moba::Carte().Regle == EMobaRegle::Nuee) { const FMobaNueeD& T = Moba::Nuee(); for (const TArray<FMobaArmeN>* La : { &T.Armes, &T.Evolutions }) { for (const FMobaArmeN& B : *La) { Pre(TEXT("T_UI_E_") + B.Cle); } } for (const TArray<FMobaBonusN>* La : { &T.Passifs, &T.Pactes, &T.Atelier, &T.Faveurs }) { for (const FMobaBonusN& B : *La) { Pre(TEXT("T_UI_E_") + B.Cle); } } Pre(TEXT("T_UI_GTCoeur")); }
+	for (int32 i = 0; i < 4; ++i) { Pre(FString::Printf(TEXT("T_UI_NT%d"), i)); }
 	if (Moba::Carte().Regle == EMobaRegle::Terres) { for (const FMobaTerreObjet& O : GTerreObjets) { Pre(FString::Printf(TEXT("T_UI_TR_%s"), O.Cle)); } for (const TCHAR* K : { TEXT("TLune"), TEXT("TSoleil"), TEXT("TFaim"), TEXT("TCoeur"), TEXT("TGraine"), TEXT("TMarteau"), TEXT("TPorte"), TEXT("TSac") }) { Pre(FString::Printf(TEXT("T_UI_G%s"), K)); } }
+}
+void AMobaHUD::Allege()
+{
+	auto Suit = [](const FString& N, const TCHAR* P) { const int32 L = FCString::Strlen(P); return N.StartsWith(P) && N.Len() > L && FChar::IsDigit(N[L]); };
+	for (auto It = Texs.CreateIterator(); It; ++It) { const FString& N = It.Key(); if (Suit(N, TEXT("T_UI_F")) || Suit(N, TEXT("T_UI_K")) || Suit(N, TEXT("T_UI_Carte")) || Suit(N, TEXT("T_UI_NT")) || N == TEXT("T_UI_Accueil") || N == TEXT("T_UI_Equipe")) { It.RemoveCurrent(); } }
 }
 void AMobaHUD::Son(const TCHAR* N, float Vol) { Moba::Sound2D(this, N, Vol); }
 
@@ -90,20 +102,23 @@ void AMobaHUD::Son(const TCHAR* N, float Vol) { Moba::Sound2D(this, N, Vol); }
 /** Change la taille de tout ce qui suit ; la souris et la taille virtuelle de l'ecran suivent. */
 void AMobaHUD::Echelle(float K)
 {
-	S = S0 * K; SW = Canvas->ClipX / S; SH = Canvas->ClipY / S; Mouse = Souris.X < 0 ? FVector2D(-1, -1) : Souris / S;
+	S = S0 * K; SW = (Canvas->ClipX - Reserve) / S; SH = Canvas->ClipY / S; Mouse = Souris.X < 0 ? FVector2D(-1, -1) : Souris / S;
 }
 void AMobaHUD::Rect(float X, float Y, float W, float H, const FLinearColor& C)
 {
 	if (C.A * Al <= 0.002f) { return; }
-	FCanvasTileItem T(FVector2D(X * S, Y * S), FVector2D(W * S, H * S), A(C, C.A * Al));
-	T.BlendMode = SE_BLEND_Translucent;
-	Canvas->DrawItem(T);
+	Toile.Rect(nullptr, X * S, Y * S, W * S, H * S, 0, 0, 0, 0, A(C, C.A * Al));
 }
 void AMobaHUD::Cadre(float X, float Y, float W, float H, const FLinearColor& C, float T) { Rect(X, Y, W, T, C); Rect(X, Y + H - T, W, T, C); Rect(X, Y + T, T, H - 2 * T, C); Rect(X + W - T, Y + T, T, H - 2 * T, C); }
-UTexture2D* AMobaHUD::Image(const FString& Name)
+UTexture2D* AMobaHUD::Image(FStringView Name)
 {
-	if (const TObjectPtr<UTexture2D>* F = Texs.Find(Name)) { return F->Get(); }
-	return Texs.Add(Name, Moba::Texture(Name)).Get();
+	if (const TObjectPtr<UTexture2D>* F = Texs.FindByHash(GetTypeHash(Name), Name)) { return F->Get(); }
+	const FString N(Name); return Texs.Add(N, Moba::Texture(N)).Get();
+}
+void AMobaHUD::Calque(const UTexture* T, float X, float Y, float W, float H, const FVector2D& U0, const FVector2D& U1)
+{
+	if (!T || !T->GetResource()) { return; }
+	Toile.Rect(T->GetResource(), X * S, Y * S, W * S, H * S, U0.X, U0.Y, U1.X, U1.Y, FLinearColor(1, 1, 1, Al));
 }
 void AMobaHUD::TexTenue(const FString& Name, int32 Chroma, float X, float Y, float W, float H, const FLinearColor& C, float U0, float V0, float U1, float V1)
 {
@@ -116,7 +131,7 @@ void AMobaHUD::TexTenue(const FString& Name, int32 Chroma, float X, float Y, flo
 		M = UMaterialInstanceDynamic::Create(P, this); M->SetTextureParameterValue(TEXT("Image"), I); M->SetVectorParameterValue(TEXT("Chroma"), Moba::Chromas()[Chroma].V);
 	}
 	FCanvasTileItem I(FVector2D(X * S, Y * S), M->GetRenderProxy(), FVector2D(W * S, H * S), FVector2D(U0, V0), FVector2D(U1, V1)); I.SetColor(A(C, C.A * Al)); I.BlendMode = SE_BLEND_Translucent;
-	Canvas->DrawItem(I);
+	Toile.Coupe(); Canvas->DrawItem(I);
 }
 void AMobaHUD::Remplit(const FString& Name, int32 Chroma, float X, float Y, float W, float H, const FLinearColor& C, float Rap, float CX, float CY, float Zoom)
 {
@@ -132,9 +147,7 @@ void AMobaHUD::Tex(const TCHAR* Name, float X, float Y, float W, float H, const 
 	if (C.A * Al <= 0.002f || W <= 0 || H <= 0) { return; }
 	UTexture2D* T = Image(Name);
 	if (!T || !T->GetResource()) { return; }
-	FCanvasTileItem I(FVector2D(X * S, Y * S), T->GetResource(), FVector2D(W * S, H * S), FVector2D(U0, V0), FVector2D(U1, V1), A(C, C.A * Al));
-	I.BlendMode = SE_BLEND_Translucent;
-	Canvas->DrawItem(I);
+	Toile.Rect(T->GetResource(), X * S, Y * S, W * S, H * S, U0, V0, U1, V1, A(C, C.A * Al));
 }
 void AMobaHUD::Slice(const TCHAR* Name, float X, float Y, float W, float H, float Corner, float UV, const FLinearColor& C)
 {
@@ -163,20 +176,11 @@ void AMobaHUD::Pie(const FTexture* T, float X, float Y, float Sz, float From, fl
 {
 	From = FMath::Clamp(From, 0.f, 1.f); To = FMath::Clamp(To, 0.f, 1.f);
 	if (!T || To <= From || C.A * Al <= 0.002f) { return; }
-	auto Dir = [bDisc](float K) { const float An = K * 2 * PI; const FVector2D D(FMath::Sin(An), -FMath::Cos(An)); return bDisc ? D : D / FMath::Max(FMath::Abs(D.X), FMath::Abs(D.Y)); };
-	const int32 N = 48; const FVector2D O(X * S, Y * S); const float Z = Sz * S; const FVector2D H(0.5f, 0.5f);
-	TArray<FCanvasUVTri> L; const FLinearColor Col = A(C, C.A * Al);
-	for (int32 i = 0; i < N; ++i)
-	{
-		const float T0 = FMath::Max(From, (float)i / N), T1 = FMath::Min(To, (float)(i + 1) / N);
-		if (T1 <= T0) { continue; }
-		const FVector2D U0 = H + Dir(T0) * 0.5f, U1 = H + Dir(T1) * 0.5f;
-		FCanvasUVTri V; V.V0_UV = H; V.V1_UV = H + (U0 - H) / Zoom; V.V2_UV = H + (U1 - H) / Zoom; V.V0_Pos = O + H * Z; V.V1_Pos = O + U0 * Z; V.V2_Pos = O + U1 * Z;
-		V.V0_Color = V.V1_Color = V.V2_Color = Col; L.Add(V);
-	}
-	if (!L.Num()) { return; }
-	FCanvasTriangleItem I(L, T); I.BlendMode = bOpaque ? SE_BLEND_Opaque : SE_BLEND_Translucent;
-	Canvas->DrawItem(I);
+	constexpr int32 Np = 48; auto Bord = [](float K, bool bRond) { const float An = K * 2 * PI; const FVector2f D(FMath::Sin(An), -FMath::Cos(An)); return bRond ? D : D / FMath::Max(FMath::Abs(D.X), FMath::Abs(D.Y)); };
+	static const TArray<FVector2f> Tour = [&Bord] { TArray<FVector2f> R; for (int32 k = 0; k < 2; ++k) { for (int32 i = 0; i <= Np; ++i) { R.Add(Bord((float)i / Np, k == 1)); } } return R; }(); const FVector2f* Tb = &Tour[bDisc ? Np + 1 : 0];
+	const float Ra = Sz * S * 0.5f, Ru = 0.5f / Zoom; const FVector2f Ce(X * S + Ra, Y * S + Ra), Mi(0.5f, 0.5f); const FLinearColor Te = A(C, C.A * Al); FVector2f P[4] = { Ce }, Uv[4] = { Mi }; int32 n = 1;
+	auto Va = [&](const FVector2f& D) { P[n] = Ce + D * Ra; Uv[n] = Mi + D * Ru; if (++n == 4) { Toile.Quad(T, P, Uv, Te, bOpaque); P[1] = P[3]; Uv[1] = Uv[3]; n = 2; } };
+	Va(Bord(From, bDisc)); for (int32 i = FMath::FloorToInt(From * Np) + 1; i < To * Np - 0.001f; ++i) { Va(Tb[i]); } Va(Bord(To, bDisc)); if (n == 3) { P[3] = P[2]; Uv[3] = Uv[2]; Toile.Quad(T, P, Uv, Te, bOpaque); }
 }
 void AMobaHUD::Ring(float CX, float CY, float R, float F, const FLinearColor& C, bool bThin)
 {
@@ -195,8 +199,8 @@ void AMobaHUD::Glyph(const TCHAR* Name, float CX, float CY, float Sz, const FLin
 {
 	const FString N = FString(TEXT("T_UI_G")) + Name; if (Tourne == 0) { Tex(*N, CX - Sz / 2, CY - Sz / 2, Sz, Sz, C); return; }
 	UTexture2D* T = Image(N); if (!T || !T->GetResource() || C.A * Al <= 0.002f) { return; }
-	FCanvasTileItem I(FVector2D((CX - Sz / 2) * S, (CY - Sz / 2) * S), T->GetResource(), FVector2D(Sz * S, Sz * S), FVector2D(0, 0), FVector2D(1, 1), A(C, C.A * Al)); I.BlendMode = SE_BLEND_Translucent; I.Rotation = FRotator(0, Tourne, 0); I.PivotPoint = FVector2D(0.5f, 0.5f);
-	Canvas->DrawItem(I);
+	float Si, Co; FMath::SinCos(&Si, &Co, FMath::DegreesToRadians(Tourne)); const float R = Sz * S * 0.5f; const FVector2f Ce(CX * S, CY * S), Uv[4] = { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 0, 1 } }; FVector2f P[4];
+	for (int32 i = 0; i < 4; ++i) { const float a = (Uv[i].X * 2 - 1) * R, b = (Uv[i].Y * 2 - 1) * R; P[i] = Ce + FVector2f(a * Co - b * Si, a * Si + b * Co); } Toile.Quad(T->GetResource(), P, Uv, A(C, C.A * Al));
 }
 void AMobaHUD::RondImage(const FString& Name, float CX, float CY, float R, const FLinearColor& C, float Zoom) { if (UTexture2D* T = Image(Name)) { Pie(T->GetResource(), CX - R, CY - R, 2 * R, 0, 1, C, false, true, Zoom); } }
 
@@ -215,33 +219,33 @@ UFont* AMobaHUD::Face()
 	}
 	return UIFont;
 }
-const FSlateFontInfo& AMobaHUD::Font(float Size, EFace F)
+const FSlateFontInfo& AMobaHUD::Font(float Size, EFace F, int32& K)
 {
-	const int32 Px = FMath::Max(6, FMath::RoundToInt(Size * S * 0.75f)); const int32 K = Px * 4 + F;
+	const int32 Px = FMath::Max(6, FMath::RoundToInt(Size * S * 0.75f)); K = Px * 4 + F;
 	if (const FSlateFontInfo* I = Fonts.Find(K)) { return *I; }
 	return Fonts.Add(K, FSlateFontInfo(Face(), Px, F == Title ? TEXT("Title") : (F == Bold ? TEXT("Bold") : (F == Deco ? TEXT("Deco") : TEXT("Medium")))));
 }
+/** Une phrase, traduite et composee une seule fois. */
+const FMobaToile::FMot& AMobaHUD::Mot(const FString& T, float Size, EFace F)
+{
+	int32 K = 0; const FSlateFontInfo& Po = Font(Size, F, K); return Toile.Mot(CityHash64WithSeed(reinterpret_cast<const char*>(*T), T.Len() * sizeof(TCHAR), (uint64)K * 2 + (MobaLangue::Brute() ? 1 : 0)), Po, [&T] { return MobaLangue::Tr(T); });
+}
 FVector2D AMobaHUD::Measure(const FString& T, float Size, EFace F)
 {
-	if (!FSlateApplication::IsInitialized()) { return FVector2D(T.Len() * Size * 0.5f, Size); }
-	return FVector2D(FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(T, Font(Size, F))) / S;
+	return FSlateApplication::IsInitialized() ? FVector2D(Mot(T, Size, F).Taille / S) : FVector2D(T.Len() * Size * 0.5f, Size);
 }
 /** CY : milieu vertical du texte. */
 void AMobaHUD::Text(const FString& T, float X, float CY, float Size, const FLinearColor& C, int32 Align, EFace F, bool bShadow)
 {
 	if (T.IsEmpty() || C.A * Al <= 0.004f) { return; }
-	const FVector2D M = Measure(T, Size, F);
-	if (Align != 0) { X -= Align == 1 ? M.X * 0.5f : M.X; }
-	FCanvasTextItem I(FVector2D(FMath::RoundToFloat(X * S), FMath::RoundToFloat((CY - M.Y * 0.5f) * S)), FText::FromString(T), Font(Size, F), A(C, C.A * Al));
-	if (bShadow) { const float Q = FMath::Max(1.f, (F == Deco ? FMath::Max(1.3f, Size * 0.045f) : 1.3f) * S); I.EnableShadow(FLinearColor(0, 0, 0, C.A * Al * 0.85f), FVector2D(Q, Q)); }
-	I.BlendMode = SE_BLEND_Translucent;
-	Canvas->DrawItem(I);
+	const FMobaToile::FMot& W = Mot(T, Size, F); if (Align != 0) { X -= (Align == 1 ? W.Taille.X * 0.5f : W.Taille.X) / S; } const FLinearColor Te = A(C, C.A * Al), Om(0, 0, 0, C.A * Al);
+	Toile.Ecrit(W, FMath::RoundToFloat(X * S), FMath::RoundToFloat(CY * S - W.Taille.Y * 0.5f), Te, bShadow ? &Om : nullptr, FMath::Max(1.f, (F == Deco ? FMath::Max(1.3f, Size * 0.045f) : 1.3f) * S));
 }
 void AMobaHUD::Tient(const FString& T, float X, float CY, float W, float Size, const FLinearColor& C, int32 Align, EFace F, bool bShadow) { const float L = Measure(T, Size, F).X; Text(T, X, CY, L > W ? FMath::Max(9.f, Size * W / L) : Size, C, Align, F, bShadow); }
 /** Titre aux lettres espacees. Renvoie sa largeur. */
-float AMobaHUD::Spaced(const FString& T, float X, float CY, float Size, const FLinearColor& C, int32 Align, float Track, EFace F)
+float AMobaHUD::Spaced(const FString& Tx, float X, float CY, float Size, const FLinearColor& C, int32 Align, float Track, EFace F)
 {
-	float W = 0; TArray<float> P;
+	const FString T = MobaLangue::Tr(Tx); const MobaLangue::FBrut Tel; float W = 0; TArray<float> P;
 	for (int32 i = 0; i < T.Len(); ++i) { P.Add(W); W += Measure(T.Mid(i, 1), Size, F).X + Size * Track; }
 	W -= Size * Track; if (Align != 0) { X -= Align == 1 ? W * 0.5f : W; }
 	for (int32 i = 0; i < T.Len(); ++i) { if (T[i] != ' ') { Text(T.Mid(i, 1), X + P[i], CY, Size, C, 0, F, F == Deco); } }
@@ -249,7 +253,7 @@ float AMobaHUD::Spaced(const FString& T, float X, float CY, float Size, const FL
 }
 float AMobaHUD::Wrap(const FString& T, float X, float Y, float W, float Size, const FLinearColor& C, bool bDraw, int32 Align)
 {
-	TArray<FString> Words; T.ParseIntoArray(Words, TEXT(" ")); FString L; const float LH = Size * 1.42f;
+	TArray<FString> Words; MobaLangue::Tr(T).ParseIntoArray(Words, TEXT(" ")); const MobaLangue::FBrut Tel; FString L; const float LH = Size * 1.42f;
 	auto Out = [&]() { if (bDraw) { Text(L, Align == 1 ? X + W / 2 : X, Y + LH * 0.5f, Size, C, Align, Body, true); } Y += LH; };
 	for (const FString& Wd : Words)
 	{
@@ -298,9 +302,9 @@ void AMobaHUD::Coche(bool bOn, float X, float CY, float Z, bool bO)
 /** Champ de texte ; un clic y place la saisie. */
 void AMobaHUD::Zone(int32 Id, const TCHAR* Vide, float X, float Y, float W, float H)
 {
-	const bool bF = Champ == Id, bO = Over(X, Y, W, H); Rect(X, Y, W, H, FLinearColor(0.0014f, 0.0024f, 0.0045f, 0.96f)); Cadre(X, Y, W, H, bF ? Hex(0xC8AA6E) : (bO ? Hex(0x8A6F3C) : Hex(0x4A3E24)));
-	const bool bLoupe = Id != 2 && Id != 4 && Id < 6; const float TX = X + (bLoupe ? 34 : 12), Z = FMath::Clamp(H * 0.44f, 13.f, 20.f); if (bLoupe) { Glyph(TEXT("Loupe"), X + 19, Y + H / 2, 15, bF ? GoldHi : Mist); }
-	const FString T = Id == 7 || Id == 9 ? FString::ChrN(Textes[Id].Len(), TEXT('•')) : Textes[Id]; if (T.IsEmpty() && !bF) { Text(Vide, TX, Y + H / 2, Z, Fog, 0, Body, true); } else { Tient(T, TX, Y + H / 2, W - (TX - X) - 14, Z, Ivory); }
+	const bool bF = Champ == Id, bO = Over(X, Y, W, H), bCle = Id == 7 || Id == 9 || Id == 17 || Id == 18 || (Id >= 28 && Id <= 32); Rect(X, Y, W, H, FLinearColor(0.0014f, 0.0024f, 0.0045f, 0.96f)); Cadre(X, Y, W, H, bF ? Hex(0xC8AA6E) : (bO ? Hex(0x8A6F3C) : Hex(0x4A3E24)));
+	const bool bLoupe = (Id != 2 && Id != 4 && Id < 6) || Id == 22; const float TX = X + (bLoupe ? 34 : 12), Z = FMath::Clamp(H * 0.44f, 13.f, 20.f); if (bLoupe) { Glyph(TEXT("Loupe"), X + 19, Y + H / 2, 15, bF ? GoldHi : Mist); }
+	const FString T = MobaLangue::Nom(bCle ? FString::ChrN(Textes[Id].Len(), TEXT('•')) : Textes[Id]); if (Textes[Id].IsEmpty() && !bF) { Text(Vide, TX, Y + H / 2, Z, Fog, 0, Body, true); } else { Tient(T, TX, Y + H / 2, W - (TX - X) - 14, Z, Ivory); }
 	if (bF && FMath::Fmod(GetWorld()->GetRealTimeSeconds(), 1.f) < 0.55f) { Rect(TX + FMath::Min(Measure(T, Z, Body).X, W - (TX - X) - 14) + 2, Y + H * 0.24f, 1.5f, H * 0.52f, GoldHi); }
 	Click(X, Y, W, H, EAct::Ecrire, Id);
 }
@@ -328,7 +332,7 @@ bool AMobaHUD::RoundButton(const TCHAR* Gl, float CX, float CY, float R, EAct Ac
 {
 	const bool bO = Over(CX - R, CY - R, 2 * R, 2 * R); const float E = Ease(Key(100 + (int32)Ac, Arg), bO ? 1 : 0), K = R / 26 * (1 + 0.06f * E);
 	Tex(TEXT("T_UI_CRond"), CX - 32 * K, CY - 32 * K, 64 * K, 64 * K, FLinearColor::White); Tex(TEXT("T_UI_Disc"), CX - 25 * K, CY - 25 * K, 50 * K, 50 * K, FLinearColor(0.003f, 0.006f, 0.010f, 0.9f)); if (E > 0) { Tex(TEXT("T_UI_Glow"), CX - R * 1.7f, CY - R * 1.7f, R * 3.4f, R * 3.4f, A(Gold, 0.35f * E)); }
-	Glyph(Gl, CX, CY, R * 0.95f, FMath::Lerp(Gold, GoldHi, E));
+	Glyph(Gl, CX, CY, R * 0.95f, FMath::Lerp(Gold, GoldHi, E), FCString::Strcmp(Gl, TEXT("Chevron")) ? 0.f : Arg < 0 ? 90.f : -90.f);      // la fleche montre ou l'on va
 	Click(CX - R, CY - R, 2 * R, 2 * R, Ac, Arg);
 	return bO;
 }
@@ -347,12 +351,21 @@ bool AMobaHUD::IsOverUI(const FVector2D& M) const
 	for (const FHit& H : Hits) { if (H.Box.IsInside(M)) { return true; } }
 	return false;
 }
-void AMobaHUD::SaisieLettre(const FKey& K)
+void AMobaHUD::SaisieLettre(const FKey& K, bool bClic)
 {
 	// Les lettres arrivent par la fenetre (SaisieCar) ; ici, les touches qui ferment le champ
 	if (K != EKeys::Escape && K != EKeys::Enter && K != EKeys::Tab) { return; } const int32 Id = Champ;
-	if (K == EKeys::Escape && Id != 2 && Id != 4 && Id != 10) { Textes[Id].Empty(); } Champ = 0; ApresSaisie(); if (K == EKeys::Enter && Id >= 6 && ValideSaisie(Id)) { Champ = Id; }
+	if (K == EKeys::Tab && !bClic) { if (const int32 Su = ChampSuivant(Id, PC && PC->IsInputKeyDown(EKeys::LeftShift) ? -1 : 1)) { Champ = Su; return; } }
+	if (K == EKeys::Escape && Id != 2 && Id != 4 && Id != 10) { Textes[Id].Empty(); } Champ = 0; ApresSaisie(Id); if (K == EKeys::Enter && Id >= 6 && ValideSaisie(Id)) { Champ = Id; }
 }
+/** Le point du monde que montre cet endroit d'une carte. */
+FVector AMobaHUD::SurCarte(const FHit& H, const FVector2D& M) const
+{
+	const FVector2D T = (M - H.Box.Min) / (H.Box.Max - H.Box.Min); const int32 Q = H.Arg & 1; const bool b = G->Terres || G->Epreuve; const FVector2D A0 = b ? CarteO[Q] : Moba::Carte().VueMin, B0 = b ? CarteO[Q] + FVector2D(CarteL[Q]) : Moba::Carte().VueMax;
+	return FVector(FMath::Lerp(A0.X, B0.X, FMath::Clamp(T.X, 0.0, 1.0)), FMath::Lerp(A0.Y, B0.Y, FMath::Clamp(T.Y, 0.0, 1.0)), 0);
+}
+/** Bouton tenu depuis une carte : seule la vue suit, meme quand la souris en deborde. */
+void AMobaHUD::GlisseCarte(const FVector2D& M) { if (!G || !PC) { return; } for (int32 i = Hits.Num() - 1; i >= 0; --i) { if (Hits[i].Act == EAct::Minimap && Hits[i].Arg == CarteTenue) { PC->LookAt(SurCarte(Hits[i], M)); return; } } }
 bool AMobaHUD::HandleClick(const FVector2D& M, bool bRight)
 {
 	if (!G || !PC) { return false; }
@@ -361,13 +374,14 @@ bool AMobaHUD::HandleClick(const FVector2D& M, bool bRight)
 	{
 		const FHit H = Hits[i];
 		if (!H.Box.IsInside(M)) { continue; }
-		if (H.Act != EAct::Leave) { bAskLeave = false; } if (H.Act != EAct::Defaut) { bAskDefaut = false; }
-		if (AvantC > 0 && H.Act != EAct::Ecrire) { SaisieLettre(EKeys::Tab); }
+		if (H.Act != EAct::Leave && !(bCentre && H.Act == EAct::Refuse)) { bAskLeave = false; } if (H.Act != EAct::Defaut) { bAskDefaut = false; }
+		if (AvantC > 0 && H.Act != EAct::Ecrire) { SaisieLettre(EKeys::Tab, true); }
 		if (UILog()) { UE_LOG(LogMoba, Display, TEXT("CLIC %d/%d"), (int32)H.Act, H.Arg); }
+		if (ClicCompte(H.Act, H.Arg) || ClicSocial(H.Act, H.Arg, bRight) || ClicJouer(H.Act, H.Arg, bRight) || ClicProfil(H.Act, H.Arg, bRight)) { return true; }
 		if (ClicArene(H.Act, H.Arg) || ClicReglages(H.Act, H.Arg, bRight) || ClicTerres(H.Act, H.Arg, bRight) || ClicMondes(H.Act, H.Arg) || ClicClient(H.Act, H.Arg, bRight)) { return true; }
 		switch (H.Act)
 		{
-		case EAct::Ecrire: Champ = H.Arg; if (H.Arg == 4) { Textes[4] = FMobaProfil::Moi().Nom; } else if (H.Arg == 2 && MobaPages::Active() > 0) { Textes[2] = MobaPages::Toutes()[MobaPages::Active()].Nom; } break;
+		case EAct::Ecrire: Champ = H.Arg; if (H.Arg == 4) { Textes[4] = FMobaProfil::Moi().Nom; } else if (H.Arg == 2 && MobaPages::Active() > 0) { Textes[2] = MobaPages::Toutes()[MobaPages::Active()].Nom; } else if (H.Arg == 26 && Co()) { Textes[26] = Co()->Statut; } break;
 		case EAct::Defile: Ascenseur = H.Arg; for (const FZone& Z : Zones) { if (Z.Id == H.Arg) { const float ZH = Z.Box.GetSize().Y, HB = FMath::Max(36.f * S, ZH * ZH / FMath::Max(1.f, ZH + Z.Max * S)), Haut = Z.Box.Min.Y + (ZH - HB) * Defils[Z.Id].X / FMath::Max(1.f, Z.Max); AscPrise = (M.Y >= Haut && M.Y <= Haut + HB ? M.Y - Haut : HB / 2) / S; } } break;
 		case EAct::RankUp: if (Me && Me->RankUp(H.Arg)) { Son(TEXT("S_Buff"), 0.35f); } break;
 		case EAct::Sort: if (Me && !bRight) { if (PC->IsInputKeyDown(EKeys::LeftControl) && H.Arg < 4) { if (Me->RankUp(H.Arg)) { Son(TEXT("S_Buff"), 0.35f); } } else if (!MobaOpt::Oui(EOpt::SansClicSort)) { PC->ClicSort(H.Arg); } } break;
@@ -376,11 +390,10 @@ bool AMobaHUD::HandleClick(const FVector2D& M, bool bRight)
 		case EAct::CloseShop: PC->bShopOpen = false; Son(); break;
 		case EAct::Minimap:
 		{
-			const FVector2D T = (M - H.Box.Min) / (H.Box.Max - H.Box.Min);
-			const int32 Qc = H.Arg & 1; const FVector2D VueMin = G->Terres || G->Epreuve ? CarteO[Qc] : Moba::Carte().VueMin, VueMax = G->Terres || G->Epreuve ? CarteO[Qc] + FVector2D(CarteL[Qc]) : Moba::Carte().VueMax; const FVector W(FMath::Lerp(VueMin.X, VueMax.X, T.X), FMath::Lerp(VueMin.Y, VueMax.Y, T.Y), 0);
+			const FVector W = SurCarte(H, M);
 			if (!bRight && Me && (PC->Aiming >= 20 || (PC->Aiming >= 10 && Moba::Invocateurs()[Me->Invo[PC->Aiming - 10]].Cible == 3))) { PC->Confirme(W); }
 			else if (bRight) { if (MobaOpt::Oui(EOpt::CarteOrdres)) { PC->OrdreCarte(W); } }
-			else { PC->bMapDrag = true; PC->LookAt(W); }
+			else { PC->bMapDrag = true; CarteTenue = H.Arg; PC->LookAt(W); }
 			break;
 		}
 		case EAct::Ally: if (G->Heroes.IsValidIndex(H.Arg)) { PC->Regarde(G->Heroes[H.Arg], 1.2f); } break;
@@ -391,7 +404,7 @@ bool AMobaHUD::HandleClick(const FVector2D& M, bool bRight)
 		}
 		return true;
 	}
-	if (Champ > 0) { SaisieLettre(EKeys::Tab); }
+	if (Champ > 0) { SaisieLettre(EKeys::Tab, true); }
 	return false;
 }
 
@@ -401,34 +414,36 @@ void AMobaHUD::DrawHUD()
 	Super::DrawHUD();
 	G = AMobaGameMode::Get(this); PC = Cast<AMobaPlayerController>(GetOwningPlayerController());
 	if (!Canvas || !G || !PC) { return; }
+	Toile.Commence(Canvas->Canvas); if (const int32 E = MobaLangue::Epoque(); E != EpoqueVue) { EpoqueVue = E; Toile.Oublie(); }
 	S0 = FMath::Max(0.4f, FMath::Min(Canvas->ClipX / 1600.f, Canvas->ClipY / 1080.f)); Al = 1; bEnJeu = false;
 	float MX = -1, MY = -1; Souris = PC->GetMousePosition(MX, MY) ? FVector2D(MX, MY) : FVector2D(-1, -1); if (TestMouse.X >= 0) { Souris = TestMouse; }
-	Echelle(1); Hits.Reset(); Zones.Reset(); SortSurvol = -1;
+	Reserve = 0; Echelle(1); Hits.Reset(); Zones.Reset(); Cibles.Reset(); SortSurvol = -1; PileG = 1e6f; MobaOpt::Rythme(G->Phase == EMobaPhase::Select && !G->Loading()); if (!bAllege && G->IsPlaying()) { bAllege = true; Allege(); }
 	// Les decors peints glissent doucement avec la souris
 	const FVector2D Want = Mouse.X < 0 ? FVector2D::ZeroVector : FVector2D(Mouse.X / SW - 0.5f, Mouse.Y / SH - 0.5f); Drift = FMath::Lerp(Drift, Want, 1 - FMath::Exp(-3.f * FMath::Min(0.05f, (float)FApp::GetDeltaTime())));
 	const FVector2D Vraie = Souris; if (bSettings) { Souris = FVector2D(-1, -1); Echelle(1); } // rien ne reagit sous un menu
 
 	const bool bLoad = G->Loading(); if (bWasLoading != bLoad) { Fade = 1; } bWasLoading = bLoad;
-	SuitMods(); SuitSalon(); if (bLoad) { DrawLoading(); DrawChatPartie(); }
-	else if (G->Phase == EMobaPhase::Select) { DrawClient(); DrawAttente(); }
+	SuitMods(); SuitSalon(); SuitCentral(); if (bLoad) { DrawLoading(); DrawChatPartie(); }
+	else if (G->Phase == EMobaPhase::Select) { if (!DrawPorte()) { DrawClient(); DrawAttente(); } else { Echelle(1); } }
 	else
 	{
 		bEnJeu = true; DrawPlaces(); DrawUnits();
 		if (G->PlayerHero && G->Phase != EMobaPhase::Ended)
 		{
 			const float KH = FMath::GetMappedRangeValueClamped(FVector2f(0, 100), FVector2f(0.75f, 1.25f), MobaOpt::Val(EOpt::TailleHud));
-			if (G->Survie) { Butin(); } if (G->Terres) { SuitTerres(); TrouvaillesTerres(); } if (G->Arene()) { CorpsArene(); } DrawMessages(); Echelle(KH); DrawTop(); DrawTarget(); if (G->Arene() && !PC->bShopOpen && !PC->bScoreboard) { OffresArene(); } DrawBottom(); if (G->Points.Num()) { DrawDomination(); } DrawMinimap(); DrawBoutonCam(); DrawAllies(); DrawCadence(); Echelle(1);
+			if (G->Survie) { Butin(); } if (G->Terres) { SuitTerres(); TrouvaillesTerres(); } if (G->Arene()) { CorpsArene(); } if (G->Nuee()) { CorpsNuee(); } DrawMessages(); Echelle(KH); DrawTop(); DrawTarget(); if (G->Arene() && !PC->bShopOpen && !PC->bScoreboard) { OffresArene(); } DrawBottom(); if (G->Points.Num()) { DrawDomination(); } DrawMinimap(); DrawBoutonCam(); DrawAllies(); DrawCadence(); if (G->Nuee() && !PC->bScoreboard) { CartesNuee(); } Echelle(1);
 			Al = Ease(1, PC->bShopOpen ? 1 : 0, 18); if (G->Terres && !bBoutT) { if (Al > 0.01f && PC->bShopOpen) { DrawSac(); } bShopWas = PC->bShopOpen; Al = 0; } if (G->Survie) { if (Al > 0.01f && PC->bShopOpen) { DrawEtal(); } bShopWas = PC->bShopOpen; Al = 0; }
 			if (PC->bShopOpen && !bShopWas) { SelectBestItem(); } if (!PC->bShopOpen && bShopWas) { Champ = 0; } bShopWas = PC->bShopOpen;
 			if (Al > 0.01f && ShopSel >= 0) { Echelle(FMath::GetMappedRangeValueClamped(FVector2f(0, 100), FVector2f(0.8f, 1.2f), MobaOpt::Val(EOpt::TailleBoutique))); DrawShop(); Echelle(1); }
-			Al = Ease(2, PC->bScoreboard ? 1 : 0, 22); if (Al > 0.01f && G->Terres) { GrandeTerre(); } else if (Al > 0.01f && G->Survie) { GrandeIle(); } else if (Al > 0.01f && G->Arene()) { Rect(0, 0, SW, SH, FLinearColor(0.001f, 0.0015f, 0.003f, 0.45f)); ScoresArene(SH * 0.5f - 330, true); } else if (Al > 0.01f) { DrawScores(SH * 0.5f - (Moba::Carte().Equipe > 3 ? 300 : 250)); }
-			Al = 1; if (G->Terres) { BullesTerres(); } DrawChatPartie();
+			Al = Ease(2, PC->bScoreboard ? 1 : 0, 22); const int32 AvantS = Hits.Num(); if (Al > 0.01f && G->Terres) { GrandeTerre(); } else if (Al > 0.01f && G->Survie) { GrandeIle(); } else if (Al > 0.01f && G->Arene()) { Rect(0, 0, SW, SH, FLinearColor(0.001f, 0.0015f, 0.003f, 0.45f)); ScoresArene(SH * 0.5f - 330, true); } else if (Al > 0.01f && G->Nuee()) { Rect(0, 0, SW, SH, FLinearColor(0.001f, 0.0015f, 0.003f, 0.45f)); ScoresNuee(SH * 0.5f - 250); } else if (Al > 0.01f) { DrawScores(SH * 0.5f - (Moba::Carte().Equipe > 3 ? 300 : 250)); }
+			if (!PC->bScoreboard) { Hits.SetNum(AvantS); }      // la carte qui s'efface ne prend plus les clics
+			Al = 1; if (G->Terres) { BullesTerres(); } DrawChatPartie(); DrawAvis();
 		}
 		if (G->Phase == EMobaPhase::Ended) { bEnJeu = false; DrawEnd(); DrawChatPartie(); }
 	}
 	bEnJeu = false; Souris = Vraie; Echelle(1);
-	if (PC->bMenu && !bSettings) { OuvreReglages(true); }
-	Al = Ease(3, bSettings ? 1 : 0, 18); if (bSettings) { DrawSettings(); } Al = 1;
+	if (PC->bMenu && !bSettings) { if (G->Phase == EMobaPhase::Playing) { OuvreReglages(true); } else { PC->SetGamePaused(false); } }
+	Al = Ease(3, bSettings ? 1 : 0, 18); if (bSettings) { if (bInvite) { Souris = FVector2D(-1, -1); } DrawSettings(); Souris = Vraie; } Al = 1; if (bInvite && G->Phase != EMobaPhase::Select) { Echelle(1); DrawInvite(); }
 	if (Fade > 0) { Rect(0, 0, SW, SH, FLinearColor(0, 0, 0, FMath::Min(1.f, Fade * 1.15f))); Fade -= FMath::Min(0.05f, (float)FApp::GetDeltaTime()) * 2.4f; }
 
 	// Journal des zones cliquables, pour les tests a la souris.
@@ -511,12 +526,13 @@ void AMobaHUD::DrawUnits()
 				Rect(HX, HY, Q, HH, C); Rect(HX, HY, Q, HH * 0.42f, FLinearColor(1, 1, 1, 0.12f)); if (H->Shield > 0) { Rect(HX + Q, HY, W * H->Shield / Tot, HH, Hex(0xD5DBE2)); }
 				for (float T = 100; T < Tot; T += 100) { const bool bK = FMath::Fmod(T, 1000.f) < 1; Rect(HX + W * T / Tot, HY, bK ? 1.5f : 0.9f, bK ? HH : HH * 0.55f, FLinearColor(0, 0, 0, bK ? 0.95f : 0.62f)); }
 				Rect(HX, Y0 + 18, W, 4, FLinearColor(0.001f, 0.0014f, 0.002f, 0.95f)); Rect(HX, Y0 + 18, W * H->Mana / FMath::Max(1.f, H->Stats.Mana), 4, Hex(0x3D86D8));
-				Tex(TEXT("T_UI_VieC"), X0, Y0, 136, 28, FLinearColor::White); Text(FString::FromInt(G->Survie ? G->Survie->Puissance(H) : H->Level), X0 + 14, Y0 + 13.5f, 14, Ivory, 1, Bold, true);
+				Tex(TEXT("T_UI_VieC"), X0, Y0, 136, 28, FLinearColor::White); Text(FString::FromInt(G->NiveauDe(H)), X0 + 14, Y0 + 13.5f, 14, Ivory, 1, Bold, true);
 				const TCHAR* St = Etat(H);
 				if (St && MobaOpt::Oui(EOpt::TxEtat)) { Text(St, HX + W / 2 - 10, Y0 - (H->bPlayer ? 7 : 24), 15, Amber, 1, Bold, true); }
 				if (H->RecallT > 0 && !H->bPlayer) { Rect(HX, Y0 + 26, W * (1 - H->RecallT / H->DureeRappel()), 2, Hex(0x7CC4FF)); }
 				continue;
 			}
+			if (const AMobaBete* Be = Cast<AMobaBete>(U)) { if (Be->Grade != 1 && Be->Grade != 2) { continue; } const float Wb = Be->Grade == 2 ? 120 : 74, Hb = Be->Grade == 2 ? 8 : 5; Rect(X - Wb / 2 - 1.5f, Y - 1.5f, Wb + 3, Hb + 3, Be->Grade == 2 ? Hex(0x8A6A32) : Noir); Rect(X - Wb / 2, Y, Wb, Hb, Noir); Rect(X - Wb / 2, Y, Wb * F, Hb, Rouge); if (Be->Grade == 2) { Text(U->DisplayName, X, Y - 11, 15, Hex(0xE6E2D6), 1, Body, true); } continue; }      // la foule n'a pas de barre : on verrait plus de barres que de monstres
 			const AMobaMonster* Mo = Cast<AMobaMonster>(U); const bool bBoss = Mo && Mo->Grand();
 			if (Mo && !bBoss && F > 0.999f && PC->Hovered != U) { continue; }
 			if (bBoss && !G->Vision->Voit(0, U->GetActorLocation())) { continue; }              // on devine l'araignee, pas sa vie
@@ -542,7 +558,7 @@ void AMobaHUD::DrawUnits()
 // ================================================================= Haut de l'ecran : score a droite, cible a gauche
 void AMobaHUD::DrawTop()
 {
-	if (G->Survie) { HautRoyale(); return; } if (G->Terres) { HautTerres(); return; } if (G->Arene()) { HautArene(); return; }
+	if (G->Survie) { HautRoyale(); return; } if (G->Terres) { HautTerres(); return; } if (G->Arene()) { HautArene(); return; } if (G->Nuee()) { HautNuee(); return; }
 	const AMobaHero* H = G->PlayerHero; const float X = SW - 400, CY = 15.5f; const FLinearColor Trait = Hex(0x6B5630, 0.8f);
 	Tex(TEXT("T_UI_Bandeau"), X, 0, 400, 36, FLinearColor::White);
 	Text(FString::FromInt(G->TeamKills[0]), X + 52, CY, 19, Hex(0x5AA9F5), 1, Bold, true); Text(TEXT("vs"), X + 74, CY + 1, 12, Mist, 1, Body, true); Text(FString::FromInt(G->TeamKills[1]), X + 96, CY, 19, Hex(0xF0584C), 1, Bold, true);
@@ -588,7 +604,7 @@ void AMobaHUD::DrawTarget()
 	for (int32 i = 0; i < 6; ++i) { const float IX = 148 + i * 27; Rect(IX, 76, 22, 22, FLinearColor(0.002f, 0.003f, 0.005f, 0.95f)); if (H && H->Items.IsValidIndex(i)) { Tex(*FString::Printf(TEXT("T_UI_I%d"), H->Items[i]), IX, 76, 22, 22, FLinearColor::White); } }
 	Tex(TEXT("T_UI_Cible"), 0, 0, 330, 112, FLinearColor::White); Click(0, 0, 318, 104, EAct::Block); StatBlock(U, 12, 17, 62, 22, 13);
 	if (!H) { Glyph(U->IsStructure() ? TEXT("Tower") : (U->Kind == EMobaKind::Minion ? TEXT("Minion") : TEXT("Skull")), 172, 42, 34, C); }
-	else { Tex(TEXT("T_UI_Niv"), 183, 50, 22, 22, FLinearColor::White); Text(FString::FromInt(G->Survie ? G->Survie->Puissance(H) : H->Level), 194, 61, 11.5f, Ivory, 1, Bold, true); Text(FString::Printf(TEXT("%d/%d/%d"), H->Kills, H->Deaths, H->Assists), 212, 62, 13, Hex(0xDAD6C8), 0, Body, true); Glyph(TEXT("Minion"), 280, 62, 13, Gold); Text(FString::FromInt(H->CS), 290, 62, 13, Hex(0xDAD6C8), 0, Body, true); }
+	else { Tex(TEXT("T_UI_Niv"), 183, 50, 22, 22, FLinearColor::White); Text(FString::FromInt(G->NiveauDe(H)), 194, 61, 11.5f, Ivory, 1, Bold, true); Text(FString::Printf(TEXT("%d/%d/%d"), H->Kills, H->Deaths, H->Assists), 212, 62, 13, Hex(0xDAD6C8), 0, Body, true); Glyph(TEXT("Minion"), 280, 62, 13, Gold); Text(FString::FromInt(H->CS), 290, 62, 13, Hex(0xDAD6C8), 0, Body, true); }
 	{ const float Z = FMath::Min(14.f, 14.f * 98 / FMath::Max(1.f, Measure(U->DisplayName, 14, Bold).X)); Text(U->DisplayName, 212, 11, Z, FMath::Lerp(C, Ivory, 0.6f), 0, Bold, true); }
 	Text(FString::Printf(TEXT("%d/%d"), (int32)U->HP, (int32)U->Stats.HP), 260, 28.5f, 11, FLinearColor::White, 1, Bold, true);
 }
@@ -596,7 +612,7 @@ void AMobaHUD::DrawTarget()
 // ================================================================= Barre principale
 void AMobaHUD::DrawBottom()
 {
-	AMobaHero* H = G->PlayerHero; const FMobaHeroDef& D = H->Def(); const AMobaSurvie* Sv = G->Survie; const AMobaSurvie::FCombattant* Cb = Sv ? Sv->Trouve(H) : nullptr; const int32 Niv = Sv ? Sv->Puissance(H) : H->Level; int32 TipEq = -1;
+	AMobaHero* H = G->PlayerHero; const FMobaHeroDef& D = H->Def(); const AMobaSurvie* Sv = G->Survie; const AMobaSurvie::FCombattant* Cb = Sv ? Sv->Trouve(H) : nullptr; const AMobaNuee* Nu = G->Nuee(); const int32 Niv = Sv ? Sv->Puissance(H) : Nu ? Nu->Niveau : H->Level; int32 TipEq = -1;
 	// Tout est place d'apres la piece dessinee (900 x 150, voir barre() dans Art/hud.py) : statistiques, portrait, sorts, objets.
 	const float X = FMath::RoundToFloat(SW / 2 - 524), Y = SH - 150; const FLinearColor Dark(0.0014f, 0.002f, 0.003f, 0.97f);
 	Click(X + 20, Y + 38, 230, 112, EAct::Block); Click(X + 250, Y + 26, 628, 124, EAct::Block);
@@ -604,7 +620,7 @@ void AMobaHUD::DrawBottom()
 	// Portrait, experience, niveau
 	const float PX = X + 230, PY = Y + 90, PR = 44.5f;
 	Tex(TEXT("T_UI_Disc"), PX - 54, PY - 54, 108, 108, Dark);
-	if (UTexture2D* T = Image(TEXT("T_UI_Ring"))) { const float XP = Sv ? Niv / 20.f : H->Level >= 18 ? 1.f : H->XP / AMobaHero::XPForLevel(H->Level); for (int32 k = 0; k < 2; ++k) { const float R = 53 - k * 2; Pie(T->GetResource(), PX - R, PY - R, 2 * R, 0, 0.5f, Hex(0x3A2D5C, 0.7f)); Pie(T->GetResource(), PX - R, PY - R, 2 * R, 0.5f - 0.5f * XP, 0.5f, Hex(0xA06BFF)); } }
+	if (UTexture2D* T = Image(TEXT("T_UI_Ring"))) { const float XP = Sv ? Niv / 20.f : Nu ? FMath::Clamp(Nu->XP / FMath::Max(1.f, Nu->Besoin), 0.f, 1.f) : H->Level >= 18 ? 1.f : H->XP / AMobaHero::XPForLevel(H->Level); for (int32 k = 0; k < 2; ++k) { const float R = 53 - k * 2; Pie(T->GetResource(), PX - R, PY - R, 2 * R, 0, 0.5f, Hex(0x3A2D5C, 0.7f)); Pie(T->GetResource(), PX - R, PY - R, 2 * R, 0.5f - 0.5f * XP, 0.5f, Hex(0xA06BFF)); } }
 	Portrait(H->HeroIdx, PX, PY, PR, A(Night, 0), H->bDead);
 
 	// Sorts
@@ -643,7 +659,7 @@ void AMobaHUD::DrawBottom()
 	auto PlaceObjet = [&](int32 i) { const bool bBal = i == 6; if (Sv && !bBal) { i += 4; } return bBal ? FVector4f(TX, IY, 32, 38) : FVector4f(IX + (i % 3) * 42, IY + (i / 3) * 42, 38, 38); };
 	if (Sv) { Equipement(IX, IY, TipEq); } const bool bTe = G->Terres != nullptr; if (bTe) { BarreTerres(IX, IY, TX); }
 	const int32 NbO = G->Epreuve ? 6 : 7;
-	for (int32 i = 0; i < NbO && !bTe; ++i)
+	for (int32 i = 0; i < NbO && !bTe && !Nu; ++i)
 	{
 		if (Sv && i > 1 && i < 6) { continue; }      // sur l'ile : quatre pieces d'equipement, deux places dans le sac
 		const FVector4f Q = PlaceObjet(i); Rect(Q.X, Q.Y, Q.Z, Q.W, Vide1); const int32 I = H->ObjetEn(i); Click(Q.X, Q.Y, Q.Z, Q.W, EAct::Objet, i); if (I < 0) { continue; }
@@ -655,6 +671,7 @@ void AMobaHUD::DrawBottom()
 	}
 	const bool bRap = !G->Epreuve && Over(TX, IY + 42, 32, 38); if (G->Epreuve) { Rect(TX, IY, 32, 38, Vide1); } Rect(TX, IY + 42, 32, 38, Vide1); if (!G->Epreuve) { Tex(Sv ? TEXT("T_UI_sMS") : TEXT("T_UI_GHome"), TX + 4, IY + 46, 24, 24, bRap ? GoldHi : Hex(0x7FB4DC)); } if (Sv && H->bMonte) { Cadre(TX, IY + 42, 32, 38, GoldHi, 1.5f); } if (!G->Epreuve) { Click(TX, IY + 42, 32, 38, EAct::Recall); }
 
+	if (Nu) { ArmesNuee(IX, IY, TX, false); }
 	// La piece vient par-dessus : les icones sont serties dedans
 	Tex(TEXT("T_UI_Barre"), X, Y, 900, 150, FLinearColor::White);
 	StatBlock(H, X + 34, Y + 57, 70, 23.5f, 15.5f);
@@ -667,9 +684,10 @@ void AMobaHUD::DrawBottom()
 		if (L.CD > 0) { Text(Delai(L.CD), L.X + L.Z / 2, L.Y + L.Z * 0.47f, L.Z * 0.46f, Ivory, 1, Bold, true); }
 		Tient(L.K, L.X + 4, L.Y + L.Z - 8, L.Z - 10, 13, Ivory, 0, Bold, true); if (L.Mana > 0) { Text(FString::FromInt(L.Mana), L.X + L.Z - 3, L.Y + 7.5f, 11.5f, Hex(0xBFD8F5), 2, Bold, true); }
 	}
+	if (Nu) { ArmesNuee(IX, IY, TX, true); }
 	if (NP > 0) { Text(FString::FromInt(NP), PSx + 33, PSy + 29, 13, Ivory, 2, Bold, true); }
 	for (int32 i = 0; i < 4; ++i) { if (H->Sort(i).Charges > 0 && H->Rank[i] > 0) { Text(FString::FromInt(H->Reserve[i]), AX + i * Pas + Sz - 4, AY + Sz - 8, 14, GoldHi, 2, Bold, true); } }
-	for (int32 i = 0; i < 7 && !bTe; ++i)
+	for (int32 i = 0; i < 7 && !bTe && !Nu; ++i)
 	{
 		const int32 I = H->ObjetEn(i); if (I < 0 || (Sv && i > 1 && i < 6)) { continue; } const FMobaItem& O = Moba::Items()[I]; const FVector4f Q = PlaceObjet(i); const float CD = H->RechargeObjet(i); const int32 N = H->NombreEn(i); if (CD > 0) { Text(Delai(CD), Q.X + Q.Z / 2, Q.Y + Q.W * 0.42f, 15, Ivory, 1, Bold, true); }
 		if (O.Active() || I == 54 || O.Ef(EEff::QueteFin)) { Tient(Touche(To[i]), Q.X + 3, Q.Y + Q.W - 7, Q.Z - 12, 11.5f, Ivory, 0, Bold, true); } if ((i == 6 || O.Conso() || N > 1) && N > 0 && (N > 1 || i == 6 || O.Pile() > 1)) { Text(FString::FromInt(N), Q.X + Q.Z - 3, Q.Y + 8, 13, Ivory, 2, Bold, true); }
@@ -693,14 +711,14 @@ void AMobaHUD::DrawBottom()
 	Text(FString::Printf(TEXT("+%.1f"), H->Stats.HPRegen), BX0 + BW - 7, Y + 113, 12, Hex(0xC4E9C2), 2, Body, true); if (H->Stats.ManaRegen > 0) { Text(FString::Printf(TEXT("+%.1f"), H->Stats.ManaRegen), BX0 + BW - 7, Y + 131.5f, 11, Hex(0xC2D6F2), 2, Body, true); }
 
 	// Or et boutique
-	const float GX = X + 704, GY = Y + 121.5f; const bool bCanShop = bTe ? G->Terres->PresFoyer(H) : Sv ? Sv->EtalPres(H) >= 0 : H->AuComptoir(); const float E = Ease(Key(32), Over(GX, GY, 166, 23.5f) ? 1 : 0);
+	const float GX = X + 704, GY = Y + 121.5f; const bool bCanShop = Nu ? false : bTe ? G->Terres->PresFoyer(H) : Sv ? Sv->EtalPres(H) >= 0 : H->AuComptoir(); const float E = Ease(Key(32), !Nu && Over(GX, GY, 166, 23.5f) ? 1 : 0);
 	Rect(GX + 2.5f, GY + 2.5f, 161, 18.5f, Hex(0xC08A35, (bCanShop ? 0.13f + 0.05f * FMath::Sin(GetWorld()->GetRealTimeSeconds() * 3) : 0) + 0.20f * E));
-	{ const FString Or = Num(H->Gold); const float W = Measure(Or, 16, Bold).X + 23; Tex(TEXT("T_UI_Coin"), GX + 83 - W / 2 - 1, GY + 2.5f, 19, 19, FLinearColor::White); Text(Or, GX + 83 - W / 2 + 23, GY + 12, 16, Hex(0xE9C878), 0, Bold, true); Tient(Touche(ETouche::Boutique), GX + 156, GY + 12, 16, 12, Mist, 1, Bold, true); }
-	Click(GX, GY, 166, 23.5f, EAct::OpenShop);
+	{ const FString Or = Num(Nu && Nu->Trouve(H) ? Nu->Trouve(H)->Or : H->Gold); const float W = Measure(Or, 16, Bold).X + 23; Tex(TEXT("T_UI_Coin"), GX + 83 - W / 2 - 1, GY + 2.5f, 19, 19, FLinearColor::White); Text(Or, GX + 83 - W / 2 + 23, GY + 12, 16, Hex(0xE9C878), 0, Bold, true); if (!Nu) { Tient(Touche(ETouche::Boutique), GX + 156, GY + 12, 16, 12, Mist, 1, Bold, true); } }
+	if (!Nu) { Click(GX, GY, 166, 23.5f, EAct::OpenShop); }
 
 	// Bonus actifs, en petit au-dessus des sorts
 	float FX = X + 268; const float FY = Y - (bRang ? 48 : 10); const float RuneX = FX - 1, RuneY = FY - 1;
-	if (G->Epreuve) { if (G->Arene()) { BrodArene(FX, FY); } } else { RondImage(FString::Printf(TEXT("T_UI_R%d%d"), H->Page.V1, H->Page.R1[0]), RuneX + 15, RuneY + 15, 15, FLinearColor::White); { int32 Pile = 0; Pile = (int32)H->RN[Moba::Ix(H->Page.V1, H->Page.R1[0])]; if (Pile > 0) { Text(FString::FromInt(Pile), RuneX + 28, RuneY + 23, 12.5f, Ivory, 2, Bold, true); } } FX += 38; }
+	if (G->Epreuve) { if (G->Arene()) { BrodArene(FX, FY); } if (Nu) { OutilsNuee(FX, FY); } } else { RondImage(FString::Printf(TEXT("T_UI_R%d%d"), H->Page.V1, H->Page.R1[0]), RuneX + 15, RuneY + 15, 15, FLinearColor::White); { int32 Pile = 0; Pile = (int32)H->RN[Moba::Ix(H->Page.V1, H->Page.R1[0])]; if (Pile > 0) { Text(FString::FromInt(Pile), RuneX + 28, RuneY + 23, 12.5f, Ivory, 2, Bold, true); } } FX += 38; }
 	auto Buff = [&](int32 i, const FString& T) { Case(FString::Printf(TEXT("T_UI_B%d"), i), FX, FY, 28, FLinearColor::White, false); Text(T, FX + 27, FY + 22, 12.5f, Ivory, 2, Bold, true); FX += 34; };
 	auto Sec = [](float T) { return FString::FromInt(FMath::CeilToInt(T)); };
 	if (H->Crest == EMobaBuff::Ember) { Buff(0, Sec(H->CrestT)); } if (H->Crest == EMobaBuff::Tide) { Buff(1, Sec(H->CrestT)); } if (H->bBossBuff) { Buff(2, Sec(H->BossBuffT)); }
@@ -764,15 +782,21 @@ void AMobaHUD::DrawDomination()
 
 // ================================================================= Mini-carte et allies
 /** Carre comme sur LoL : la carte est une bande au milieu, une peinture remplit le haut et le bas. */
+float AMobaHUD::TailleCarte() const
+{
+	// La barre du bas va de 504 a gauche du centre a 354 a droite ; il faut encore la place du bouton de camera
+	const float K = FMath::GetMappedRangeValueClamped(FVector2f(0, 100), FVector2f(0.75f, 1.5f), MobaOpt::Val(EOpt::TailleCarte)); return FMath::Min(K, FMath::Max(0.6f, (SW / 2 - (MobaOpt::Oui(EOpt::CarteGauche) ? 504 : 354) - 52) / (CarteC + 11)));
+}
+float AMobaHUD::Recul() const { const AMobaCameraPawn* C = PC ? Cast<AMobaCameraPawn>(PC->GetPawn()) : nullptr; return C ? C->CurDist : 2500.f; }
 void AMobaHUD::DrawMinimap()
 {
 	if (G->Survie) { MiniIle(); return; } if (G->Terres) { MiniTerres(); return; } if (G->Epreuve) { MiniArene(); return; }
-	const float K = FMath::GetMappedRangeValueClamped(FVector2f(0, 100), FVector2f(0.75f, 1.5f), MobaOpt::Val(EOpt::TailleCarte)), C = CarteC * K; const bool bG = MobaOpt::Oui(EOpt::CarteGauche);
+	const float K = TailleCarte(), C = CarteC * K; const bool bG = MobaOpt::Oui(EOpt::CarteGauche);
 	const float X = bG ? 6 : SW - C - 6, Y0 = SH - C - 6, W = C, H = Moba::Carte().BandeH * C, Y = Y0 + Moba::Carte().BandeY * C; const FMobaCarte& Ca = Moba::Carte(); const FVector2D VueMin = Ca.VueMin, VueMax = Ca.VueMax, MapMin = Ca.Min, MapMax = Ca.Max;
 	const FVector2D U0 = (VueMin - MapMin) / (MapMax - MapMin), U1 = (VueMax - MapMin) / (MapMax - MapMin);
 	Click(X - 9, Y0 - 9, C + 15, C + 15, EAct::Block); Tex(TEXT("T_UI_MiniFond"), X, Y0, C, C, FLinearColor::White); Tex(*Ca.Mini(), X, Y, W, H, FLinearColor::White, U0.X, U0.Y, U1.X, U1.Y); Click(X, Y, W, H, EAct::Minimap);
 	// Ce que l'equipe ne voit pas est sombre aussi sur la carte
-	if (G->Vision && G->Vision->bVoile && G->Vision->Voile && G->Vision->Voile->GetResource()) { FCanvasTileItem I(FVector2D(X * S, Y * S), G->Vision->Voile->GetResource(), FVector2D(W * S, H * S), FLinearColor(1, 1, 1, Al)); I.UV0 = U0; I.UV1 = U1; I.BlendMode = SE_BLEND_Translucent; Canvas->DrawItem(I); }
+	if (G->Vision && G->Vision->bVoile) { Calque(G->Vision->Voile, X, Y, W, H, U0, U1); }
 	auto To = [&](const FVector& P) { return FVector2D(X + (P.X - VueMin.X) / (VueMax.X - VueMin.X) * W, Y + (P.Y - VueMin.Y) / (VueMax.Y - VueMin.Y) * H); };
 	auto Dot = [&](const FVector2D& P, float R, const FLinearColor& Cl) { Tex(TEXT("T_UI_Disc"), P.X - R - 1.1f, P.Y - R - 1.1f, 2 * R + 2.2f, 2 * R + 2.2f, FLinearColor(0, 0, 0, 0.95f)); Tex(TEXT("T_UI_Disc"), P.X - R, P.Y - R, 2 * R, 2 * R, Cl); };
 	auto Sign = [&](const TCHAR* N, const FVector2D& P, float Z, const FLinearColor& Cl) { Glyph(N, P.X, P.Y, Z + 3.5f, FLinearColor(0, 0, 0, 0.95f)); Glyph(N, P.X, P.Y, Z, Cl); };
@@ -809,7 +833,7 @@ void AMobaHUD::DrawMinimap()
 	}
 	if (const APawn* Cam = PC->GetPawn())
 	{
-		const FVector2D P = To(Cam->GetActorLocation()); const float VW = 2500 / (VueMax.X - VueMin.X) * W, VH = 1800 / (VueMax.Y - VueMin.Y) * H;
+		const FVector2D P = To(Cam->GetActorLocation()); const float VW = Recul() / (VueMax.X - VueMin.X) * W, VH = 0.72f * Recul() / (VueMax.Y - VueMin.Y) * H;
 		const float L = FMath::Max(X, P.X - VW / 2), T = FMath::Max(Y, P.Y - VH / 2), R = FMath::Min(X + W, P.X + VW / 2), B = FMath::Min(Y + H, P.Y + VH / 2); const FLinearColor Wh(1, 1, 1, 0.80f);
 		Rect(L, T, R - L, 1.1f, Wh); Rect(L, B - 1.1f, R - L, 1.1f, Wh); Rect(L, T, 1.1f, B - T, Wh); Rect(R - 1.1f, T, 1.1f, B - T, Wh);
 	}
@@ -818,7 +842,7 @@ void AMobaHUD::DrawMinimap()
 void AMobaHUD::DrawBoutonCam()
 {
 	// Colle au cadre de la mini-carte, en bas, du cote du champ de bataille
-	const float K = FMath::GetMappedRangeValueClamped(FVector2f(0, 100), FVector2f(0.75f, 1.5f), MobaOpt::Val(EOpt::TailleCarte)), Z = 34, Marge = MobaOpt::Oui(EOpt::CarteGauche) ? 6 + CarteC * K + 7 * K : SW - 6 - CarteC * K - 11 * K - Z, Y = SH - 4 - Z;
+	const float K = TailleCarte(), Z = 34, Marge = MobaOpt::Oui(EOpt::CarteGauche) ? 6 + CarteC * K + 7 * K : SW - 6 - CarteC * K - 11 * K - Z, Y = SH - 4 - Z;
 	const bool bO = Over(Marge, Y, Z, Z), bV = PC->bCamLocked; const float E = Ease(Key(1610), bO ? 1 : 0);
 	Rect(Marge, Y, Z, Z, FLinearColor(0.004f, 0.006f, 0.009f, 0.92f)); if (bV) { Rect(Marge + 1, Y + 1, Z - 2, Z - 2, Hex(0xC8923C, 0.13f)); } Cadre(Marge, Y, Z, Z, FMath::Lerp(Hex(0x6B5630), GoldHi, E), 1.2f);
 	Glyph(bV ? TEXT("CamV") : TEXT("CamL"), Marge + Z / 2, Y + Z / 2, 25, FMath::Lerp(bV ? Gold : Hex(0x9AA3AB), bV ? GoldHi : Ivory, E)); Click(Marge, Y, Z, Z, EAct::CamVerrou);
@@ -827,7 +851,7 @@ void AMobaHUD::DrawBoutonCam()
 /** Portraits des allies, au-dessus de la mini-carte ou le long du bord gauche. */
 void AMobaHUD::DrawAllies()
 {
-	const float KC = FMath::GetMappedRangeValueClamped(FVector2f(0, 100), FVector2f(0.75f, 1.5f), MobaOpt::Val(EOpt::TailleCarte)); const bool bG = MobaOpt::Oui(EOpt::AlliesGauche), bMemeCote = bG == MobaOpt::Oui(EOpt::CarteGauche);
+	const float KC = TailleCarte(); const bool bG = MobaOpt::Oui(EOpt::AlliesGauche), bMemeCote = bG == MobaOpt::Oui(EOpt::CarteGauche);
 	const float R = 22, CY = bMemeCote ? SH - CarteC * KC - 6 - 12 * KC - 46 : SH - 200, Pas = bG ? 60 : -60; float CX = bG ? 34 : SW - 34; int32 Mis = 0;
 	for (int32 i = 0; i < G->Heroes.Num() && Mis < 9; ++i)
 	{
@@ -836,7 +860,7 @@ void AMobaHUD::DrawAllies()
 		Round(H->HeroIdx, CX, CY, R, FLinearColor(0, 0, 0, 0), H->bDead, bO);
 		if (H->bDead && !G->Epreuve) { Text(FString::FromInt(FMath::CeilToInt(H->RespawnT)), CX, CY, 21, Ivory, 1, Bold, true); }
 		Rect(CX - 24, CY + R + 6, 48, 12, FLinearColor(0, 0, 0, 0.9f)); Bar(CX - 23, CY + R + 7, 46, 6, F, F < 0.3f ? Hex(0xC02A20) : Hex(0x2A9A3C)); Bar(CX - 23, CY + R + 14, 46, 3, H->bDead ? 0 : H->Mana / FMath::Max(1.f, H->Stats.Mana), Hex(0x2F72CC));
-		Tex(TEXT("T_UI_Niv"), CX + 6, CY + 6, 22, 22, FLinearColor::White); Text(FString::FromInt(H->Level), CX + 17, CY + 17, 11.5f, Ivory, 1, Bold, true);
+		Tex(TEXT("T_UI_Niv"), CX + 6, CY + 6, 22, 22, FLinearColor::White); Text(FString::FromInt(G->NiveauDe(H)), CX + 17, CY + 17, 11.5f, Ivory, 1, Bold, true);
 		if (H->Rank[3] > 0 && !H->bDead) { const bool bUlt = H->Cooldown[3] <= 0; Tex(TEXT("T_UI_Disc"), CX - 5.5f, CY - R - 7.5f, 11, 11, FLinearColor(0, 0, 0, 0.95f)); Tex(TEXT("T_UI_Disc"), CX - 4, CY - R - 6, 8, 8, bUlt ? Hex(0x55E07A) : Hex(0x2B3A34)); }
 		Click(CX - R, CY - R, 2 * R, 2 * R, EAct::Ally, i); CX += Pas;
 	}
@@ -850,7 +874,7 @@ FString AMobaHUD::Delai(float T) const
 // ================================================================= Tableau des scores : les deux equipes face a face
 void AMobaHUD::DrawScores(float Y, float K)
 {
-	if (G->Survie) { ClassementIle(Y); return; } if (G->Arene()) { ScoresArene(Y, false); return; }
+	if (G->Survie) { ClassementIle(Y); return; } if (G->Arene()) { ScoresArene(Y, false); return; } if (G->Nuee()) { ScoresNuee(Y); return; }
 	const bool bMir = MobaOpt::Oui(EOpt::ScoreMiroir), bNoms = MobaOpt::Oui(EOpt::ScoreNoms); const float W = 1180, RH = Moba::Carte().Equipe > 3 ? 62 : 68, HH = 70 + Moba::Carte().Equipe * RH + 14, X = SW / 2 - W / 2, Col = W / 2; Frame(X, Y, W, HH);
 	Text(FString::FromInt(G->TeamKills[0]), SW / 2 - 44, Y + 31, 30, Hex(0x5AA9F5), 2, Bold, true); Glyph(TEXT("Swords"), SW / 2, Y + 25, 26, Gold); Text(FString::FromInt(G->TeamKills[1]), SW / 2 + 44, Y + 31, 30, Hex(0xF0584C), 0, Bold, true); Text(Clock(G->MatchTime), SW / 2, Y + 49, 14, Mist, 1, Body, true);
 	Rect(X + 8, Y + 62, W - 16, 1, Hex(0x6B5630, 0.8f)); Rect(SW / 2, Y + 63, 1, HH - 71, Hex(0x6B5630, 0.8f));
@@ -867,7 +891,7 @@ void AMobaHUD::DrawScores(float Y, float K)
 			const bool bR = bMir && T == 1; const float LC = Col - 20; auto M = [&](float V, float L = 0) { return bR ? X0 + LC - V - L : X0 + V; };
 			const float CY = RY + RH / 2 - 2; Rect(X0, RY, LC, RH - 5, H->bPlayer ? Hex(0x8A6A32, 0.22f) : FLinearColor(1, 1, 1, 0.016f)); Rect(M(0, 2), RY, 2, RH - 5, A(H->bPlayer ? GoldHi : C, 0.8f));
 			Round(H->HeroIdx, M(36), CY, 22, FLinearColor(0, 0, 0, 0), H->bDead, H->bPlayer); if (H->bDead && G->IsPlaying()) { Text(FString::FromInt(FMath::CeilToInt(H->RespawnT)), M(36), CY, 20, Ivory, 1, Bold, true); }
-			Tex(TEXT("T_UI_Niv"), M(44, 22), CY + 6, 22, 22, FLinearColor::White); Text(FString::FromInt(H->Level), M(55), CY + 17, 11.5f, Ivory, 1, Bold, true);
+			Tex(TEXT("T_UI_Niv"), M(44, 22), CY + 6, 22, 22, FLinearColor::White); Text(FString::FromInt(G->NiveauDe(H)), M(55), CY + 17, 11.5f, Ivory, 1, Bold, true);
 			if (T == 0 && H->Rank[3] > 0 && !H->bDead) { Tex(TEXT("T_UI_Disc"), M(9, 9), CY - 25, 9, 9, H->Cooldown[3] <= 0 ? Hex(0x55E07A) : Hex(0x2B3A34)); }
 			for (int32 i = 0; i < 2; ++i) { Tex(*FString::Printf(TEXT("T_UI_S%d"), H->Invo[i]), M(72, 21), CY - 23 + i * 24, 21, 21, FLinearColor::White); }
 			RondImage(FString::Printf(TEXT("T_UI_R%d%d"), H->Page.V1, H->Page.R1[0]), M(108), CY - 12, 11, FLinearColor::White); RondImage(FString::Printf(TEXT("T_UI_RV%d"), H->Page.V2), M(108), CY + 13, 8, FLinearColor::White);

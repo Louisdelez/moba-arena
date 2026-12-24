@@ -10,7 +10,9 @@ import traceback
 
 import unreal
 
+import allege
 import build_world as W
+import sols
 from build_world import EAL, MEL, MP, ROOT, TOOLS, Mat, log
 
 ART = os.path.join(os.path.dirname(W.HERE), "Saved", "Art")
@@ -35,7 +37,7 @@ def step_tex():
     C = unreal.TextureCompressionSettings
     tasks = []
     for f in sorted(os.listdir(ART)):
-        if f.startswith("T_") and f.endswith(".png") and not f.endswith("_plat.png") and wanted(f):
+        if f.startswith("T_") and f.endswith(".png") and not f.endswith("_plat.png") and not f.startswith(("T_Bruit", "T_Champs")) and wanted(f):      # les images des sols ont leurs propres reglages (sols.py)
             t = unreal.AssetImportTask()
             t.filename, t.destination_path = os.path.join(ART, f), ROOT + ("/Textures" if f.startswith(("T_Minimap", "T_UI_")) else "/Art")
             t.automated = t.replace_existing = t.save = True
@@ -69,6 +71,8 @@ def step_tex():
             else:
                 a.set_editor_property("srgb", True)
                 a.set_editor_property("compression_settings", C.TC_BC7)
+            if n.startswith("T_H") and n[3:4].isdigit():
+                allege.groupe(a)
             if n in ETENDUES:
                 for ax in ("address_x", "address_y"):
                     a.set_editor_property(ax, unreal.TextureAddress.TA_CLAMP)
@@ -161,6 +165,76 @@ def step_ui():
     log("matiere des tenues faite")
 
 
+def step_sol():
+    """Le sol du Bois-sans-Aube : quatre matieres melangees selon leur relief, roche sur les pentes (Scripts/sols.py)."""
+    # (les noms d'entrees ne doivent pas differer que par la casse : VN et Vn seraient confondus par Unreal)
+    m = Mat("M_Ground")
+    wp, vn = m.node("WorldPosition"), m.node("VertexNormalWS")
+    x0, x1, y0, y1 = W.L.MIN_X - 1200, W.L.MAX_X + 1200, W.L.MIN_Y - 800, W.L.MAX_Y + 800
+    uv0 = m.custom("return float2((P.x - (%.1f)) / %.1f, (P.y - (%.1f)) / %.1f);" % (x0, x1 - x0, y0, y1 - y0), {"P": (wp, "")}, 2)
+    inp = {"P": (wp, ""), "VN": (vn, ""), "T": (m.node("Time"), ""), "S": (tex_node(m, load(ROOT + "/Art/T_Sol"), None, uv0), "RGBA"), **sols.entrees(m, "", uv0)}
+    sols.sorties(m, m.custom(sols.assemble(""), inp, 3, ("Nrm", "Rgh", "Mist")), .30)
+    m.done()
+
+
+def step_plantes():
+    """Feuillages, herbes et buissons, avec leurs variantes."""
+    SM = unreal.MaterialShadingModel
+    # Vegetation peinte par sommet (couleur codee en racine carree pour garder les tons sombres)
+    for name, sway in (("M_Leaf", False), ("M_Plant", True), ("M_Buisson", True)):
+        m = Mat(name, used_with_instanced_static_meshes=True, used_with_nanite=True, two_sided=True, shading_model=SM.MSM_TWO_SIDED_FOLIAGE, **(dict(blend_mode=unreal.BlendMode.BLEND_MASKED) if name == "M_Buisson" else {}))
+        vc, wp = m.node("VertexColor"), m.node("WorldPosition")
+        x = m.custom("""
+float3 c = VC * VC;
+float n = sin(P.x * 0.0031 + 1.3) * sin(P.y * 0.0037) * 0.5 + sin(P.x * 0.011 + P.y * 0.007) * 0.25;
+c *= 1 + n * 0.30;
+c = lerp(c, c * float3(1.30, 1.05, 0.70), saturate(n) * 0.8);
+float gl = dot(c, float3(0.3, 0.6, 0.1));
+c = lerp(c, gl * Tint * 1.6, TintA);
+Sub = c * VA * 0.85;
+return c * Gain;
+""", {"VC": (vc, ""), "VA": (vc, "A"), "P": (wp, ""), "Gain": (m.scl("Gain", 1.15), ""), "Tint": (m.vec("Tint", (1, 1, 1)), ""), "TintA": (m.scl("TintA", 0), "")}, 3, ("Sub",))
+        m.out(x, "", MP.MP_BASE_COLOR)
+        m.out(x, "Sub", MP.MP_SUBSURFACE_COLOR)
+        m.out(m.node("Constant", r=.72), "", MP.MP_ROUGHNESS)
+        m.out(m.node("Constant", r=.22), "", MP.MP_SPECULAR)
+        # Les normales suivent le volume du feuillage, pas la face visible
+        m.out(m.custom("return float3(0, 0, S);", {"S": (m.node("TwoSidedSign"), "")}, 3), "", MP.MP_NORMAL)
+        if name == "M_Buisson":                     # le buisson entier devient transparent des que l'equipe du joueur y entre
+            m.out(m.custom("""
+int k = (int)(Num + 0.5);
+float4 B[12] = { B0, B1, B2, B3, B4, B5, B6, B7, B8, B9, B10, B11 };
+float3 q = B[clamp(k / 3, 0, 11)].xyz;
+float v = k % 3 == 0 ? q.x : (k % 3 == 1 ? q.y : q.z);
+float o = 1 - 0.74 * v;
+return o > 0.985 ? 1 : step(InterleavedGradientNoise(Parameters.SvPosition.xy, View.StateFrameIndexMod8), o);
+""", {"Num": (m.scl("Numero", 0), ""), **{"B%d" % i: (m.node("CollectionParameter", collection=herbe_collection(), parameter_name="B%d" % i), "") for i in range(NB_BUISSONS // 3)}}, 1), "", MP.MP_OPACITY_MASK)
+        if sway:
+            gens = {"H%d" % i: (m.node("CollectionParameter", collection=herbe_collection(), parameter_name="H%d" % i), "") for i in range(NB_JOUEURS)}
+            m.out(m.custom("""
+float a = T * 1.6 + P.x * 0.010 + P.y * 0.008, g = 0.6 + 0.4 * sin(T * 0.5 + P.x * 0.0012);
+float3 w = float3(sin(a), cos(a * 0.8) * 0.8, 0) * VA * 7 * g;
+float4 H[10] = { H0, H1, H2, H3, H4, H5, H6, H7, H8, H9 };
+for (int i = 0; i < 10; ++i)                                  // l'herbe s'ecarte devant les champions que le joueur voit
+{
+  float2 d = P.xy - H[i].xy; float L = length(d), k = saturate(1 - L / 120) * H[i].w;
+  w += float3(d / max(L, 1) * k * 44, -k * k * 30) * VA + float3(sin(T * 13 + P.y * 0.06), cos(T * 11 + P.x * 0.06), 0) * k * VA * 5;
+}
+return w;
+""", {"P": (wp, ""), "T": (m.node("Time"), ""), "VA": (vc, "A"), **gens}, 3), "", MP.MP_WORLD_POSITION_OFFSET)
+        m.done()
+    for name, parent, col, a in (("MI_Herbe_Nuit", "M_Plant", (.13, .44, .46), .70), ("MI_Herbe_Teal", "M_Plant", (.30, .80, .85), .55)):
+        mi = mat_instance(name, parent)
+        MEL.set_material_instance_vector_parameter_value(mi, "Tint", unreal.LinearColor(*col, 1))
+        MEL.set_material_instance_scalar_parameter_value(mi, "TintA", a)
+        EAL.save_loaded_asset(mi)
+    for i in range(NB_BUISSONS):
+        mi = mat_instance("MI_Buisson%d" % i, "M_Buisson")
+        MEL.set_material_instance_scalar_parameter_value(mi, "Numero", i)
+        EAL.save_loaded_asset(mi)
+    log("feuillages faits")
+
+
 def step_mat():
     SM = unreal.MaterialShadingModel
     D = {k: load(ROOT + "/Art/T_Turret_" + k) for k in "CNM"}
@@ -250,180 +324,8 @@ return (Wind + float3(a, cos(T * 1.7 + P.z * 0.043) * 0.7, 0) * g) * k;
             m.out(w, "", MP.MP_WORLD_POSITION_OFFSET)
         m.done()
 
-    # Vegetation peinte par sommet (couleur codee en racine carree pour garder les tons sombres)
-    for name, sway in (("M_Leaf", False), ("M_Plant", True), ("M_Buisson", True)):
-        m = Mat(name, used_with_instanced_static_meshes=True, used_with_nanite=True, two_sided=True, shading_model=SM.MSM_TWO_SIDED_FOLIAGE, **(dict(blend_mode=unreal.BlendMode.BLEND_MASKED) if name == "M_Buisson" else {}))
-        vc, wp = m.node("VertexColor"), m.node("WorldPosition")
-        x = m.custom("""
-float3 c = VC * VC;
-float n = sin(P.x * 0.0031 + 1.3) * sin(P.y * 0.0037) * 0.5 + sin(P.x * 0.011 + P.y * 0.007) * 0.25;
-c *= 1 + n * 0.30;
-c = lerp(c, c * float3(1.30, 1.05, 0.70), saturate(n) * 0.8);
-float gl = dot(c, float3(0.3, 0.6, 0.1));
-c = lerp(c, gl * Tint * 1.6, TintA);
-Sub = c * VA * 0.85;
-return c * Gain;
-""", {"VC": (vc, ""), "VA": (vc, "A"), "P": (wp, ""), "Gain": (m.scl("Gain", 1.15), ""), "Tint": (m.vec("Tint", (1, 1, 1)), ""), "TintA": (m.scl("TintA", 0), "")}, 3, ("Sub",))
-        m.out(x, "", MP.MP_BASE_COLOR)
-        m.out(x, "Sub", MP.MP_SUBSURFACE_COLOR)
-        m.out(m.node("Constant", r=.72), "", MP.MP_ROUGHNESS)
-        m.out(m.node("Constant", r=.22), "", MP.MP_SPECULAR)
-        # Les normales suivent le volume du feuillage, pas la face visible
-        m.out(m.custom("return float3(0, 0, S);", {"S": (m.node("TwoSidedSign"), "")}, 3), "", MP.MP_NORMAL)
-        if name == "M_Buisson":                     # le buisson entier devient transparent des que l'equipe du joueur y entre
-            m.out(m.custom("""
-int k = (int)(Num + 0.5);
-float4 B[12] = { B0, B1, B2, B3, B4, B5, B6, B7, B8, B9, B10, B11 };
-float3 q = B[clamp(k / 3, 0, 11)].xyz;
-float v = k % 3 == 0 ? q.x : (k % 3 == 1 ? q.y : q.z);
-float o = 1 - 0.74 * v;
-return o > 0.985 ? 1 : step(InterleavedGradientNoise(Parameters.SvPosition.xy, View.StateFrameIndexMod8), o);
-""", {"Num": (m.scl("Numero", 0), ""), **{"B%d" % i: (m.node("CollectionParameter", collection=herbe_collection(), parameter_name="B%d" % i), "") for i in range(NB_BUISSONS // 3)}}, 1), "", MP.MP_OPACITY_MASK)
-        if sway:
-            gens = {"H%d" % i: (m.node("CollectionParameter", collection=herbe_collection(), parameter_name="H%d" % i), "") for i in range(NB_JOUEURS)}
-            m.out(m.custom("""
-float a = T * 1.6 + P.x * 0.010 + P.y * 0.008, g = 0.6 + 0.4 * sin(T * 0.5 + P.x * 0.0012);
-float3 w = float3(sin(a), cos(a * 0.8) * 0.8, 0) * VA * 7 * g;
-float4 H[10] = { H0, H1, H2, H3, H4, H5, H6, H7, H8, H9 };
-for (int i = 0; i < 10; ++i)                                  // l'herbe s'ecarte devant les champions que le joueur voit
-{
-  float2 d = P.xy - H[i].xy; float L = length(d), k = saturate(1 - L / 120) * H[i].w;
-  w += float3(d / max(L, 1) * k * 44, -k * k * 30) * VA + float3(sin(T * 13 + P.y * 0.06), cos(T * 11 + P.x * 0.06), 0) * k * VA * 5;
-}
-return w;
-""", {"P": (wp, ""), "T": (m.node("Time"), ""), "VA": (vc, "A"), **gens}, 3), "", MP.MP_WORLD_POSITION_OFFSET)
-        m.done()
-
-    # (les noms d'entrees ne doivent pas differer que par la casse : VN et Vn seraient confondus par Unreal)
-    # Sol : quatre matieres melangees selon leur relief, roche sur les pentes
-    m = Mat("M_Ground")
-    wp, vn = m.node("WorldPosition"), m.node("VertexNormalWS")
-    x0, x1, y0, y1 = W.L.MIN_X - 1200, W.L.MAX_X + 1200, W.L.MIN_Y - 800, W.L.MAX_Y + 800
-    uv0 = m.custom("return float2((P.x - (%.1f)) / %.1f, (P.y - (%.1f)) / %.1f);" % (x0, x1 - x0, y0, y1 - y0), {"P": (wp, "")}, 2)
-    uv = m.custom("return -P.xy / 1500.0;", {"P": (wp, "")}, 2)
-    ond = "float2 q = -P.xy + float2(sin(P.y / 173 + 1.7 * sin(P.x / 311)), sin(P.x / 197 + 1.3 * sin(P.y / 281))) * 15 + float2(sin(P.y / 61 + 2 * sin(P.x / 97)), sin(P.x / 67 + 2 * sin(P.y / 89))) * 4; "      # les joints ondulent : jamais deux fois la meme dalle
-    uvk = m.custom(ond + "return float2(q.x * 0.94 + q.y * 0.34, q.y * 0.94 - q.x * 0.34) / 1500.0;", {"P": (wp, "")}, 2)
-    uvq = m.custom(ond + "return float2(q.x * 0.766 - q.y * 0.643, q.y * 0.766 + q.x * 0.643) / 1500.0 + 0.37;", {"P": (wp, "")}, 2)
-    uvt = m.custom("return -P.xy / 2100.0;", {"P": (wp, "")}, 2)
-    uvr = m.custom("return float2(P.x + P.y * 0.7, -P.z * 1.15) / 900.0;", {"P": (wp, "")}, 2)
-    A = lambda n: load(ROOT + "/Art/T_" + n)
-    inp = {"P": (wp, ""), "VN": (vn, ""), "S": (tex_node(m, A("Sol"), None, uv0), "RGBA")}
-    for k, n, u in (("G", "Herbe", uv), ("D", "Terre", uvt), ("K", "Dalles", uvk), ("Voi", "Voie", uvk), ("Q", "VoieB", uvq), ("F", "Sousbois", uv), ("R", "Roche", uvr)):
-        inp[k] = (tex_node(m, A(n + "_C"), None, u, True), "RGBA")
-        inp[k + "n"] = (tex_node(m, A(n + "_N"), None, u, True), "RGB")
-    inp["MistCol"] = (vide(m, wp), "")
-    x = m.custom("""
-struct NZ {
-  float h(float2 p) { return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
-  float v(float2 p) { float2 i = floor(p), f = frac(p); f = f * f * (3 - 2 * f); return lerp(lerp(h(i), h(i + float2(1, 0)), f.x), lerp(h(i + float2(0, 1)), h(i + float2(1, 1)), f.x), f.y); }
-  float b(float2 p) { return v(p) * 0.5 + v(p * 2.1 + 7) * 0.27 + v(p * 4.3 + 3) * 0.15 + v(p * 8.9 + 1) * 0.08; }
-} nz;
-float big = smoothstep(0.30, 0.70, nz.b(P.xy / 980.0 + 60.0));
-float wd = S.r, wk = S.g, wf = S.b;
-// Le dallage tombe en ruine par nappes, davantage loin des bases et au bord des voies
-float loin = smoothstep(5600, 3800, abs(P.x));
-float base = smoothstep(4540.0, 4600.0, abs(P.x)) * smoothstep(120.0, 160.0, P.z);          // les bases gardent les grandes dalles calmes
-float socle = smoothstep(1100.0, 1040.0, length(float2(abs(P.x) - 4560.0, P.y))) * smoothstep(130.0, 160.0, P.z);      // avancee de la base devant le Nexus
-base = max(base, socle);
-float ant = smoothstep(1010.0, 640.0, length(P.xy - float2(0, -3400.0)) + (nz.b(P.xy / 210.0) - 0.5) * 260.0);      // grotte de l araignee
-float jg = max(smoothstep(26.0, 96.0, P.z + (nz.b(P.xy / 150.0) - 0.5) * 34.0) * smoothstep(4640.0, 4560.0, abs(P.x)) * (1 - socle), ant);      // jungle et grotte : sol de donjon, gris et sombre
-float ru = smoothstep(0.52, 0.54, nz.b(P.xy / 1250.0) + (1 - wk) * 0.14 + loin * 0.05 - 0.11 + (K.a - 0.5) * 0.02) * (1 - base);
-ru = max(ru, jg);
-// Bases : quelques pans de dallage ont cede eux aussi, surtout la ou la terre s'amasse
-ru = max(ru, smoothstep(0.575, 0.592, nz.b(P.xy / 920.0 + 33.0) + (1 - wk) * 0.15 + (K.a - 0.5) * 0.03) * base);
-K = lerp(lerp(Voi, K, base), Q, ru);
-// Clarte : le sol reste derriere les personnages. Les dalles gardent leur dessin, mais tout se tient autour d'une seule teinte
-float3 moy = lerp(lerp(float3(0.0500, 0.0545, 0.0715), float3(0.0460, 0.0500, 0.0650), base), lerp(float3(0.0440, 0.0475, 0.0620), float3(0.0315, 0.0340, 0.0440), jg), ru);      // les voies, plus claires et bleutees, se detachent de la jungle
-K.rgb = max(lerp(moy, K.rgb, lerp(0.40, 0.50, jg)), 0);
-D.rgb = lerp(moy * 1.00, D.rgb, 0.30);
-// Terre seche dans les joints et les trous : jamais un trait noir et net
-float grain = nz.b(P.xy / 17.0);
-K.rgb += float3(0.014, 0.012, 0.010) * smoothstep(0.065, 0.015, dot(K.rgb, float3(0.30, 0.55, 0.15))) * (0.35 + 1.30 * grain) * (1 - jg * 0.9);
-float2 vn2 = lerp(Voin.xy, Kn.xy, base);
-float2 qn = float2(Qn.x * 0.766 + Qn.y * 0.643, Qn.y * 0.766 - Qn.x * 0.643);
-// La boue remonte des joints puis recouvre des pans entiers
-float boue = smoothstep(0.62, 0.74, nz.b(P.xy / 760.0 + 19.0)) * loin;
-wd = max(wd - wk * 0.35 * (1 - base * 0.6), 0) + wk * boue * 1.05;
-float pre = smoothstep(0.47, 0.58, nz.b(P.xy / 860.0 + 77.0)) * (1 - wk);      // clairieres d herbe dans la jungle
-pre *= 1 - jg * 0.75;
-wd *= 1 - pre * 0.80;
-wf *= 1 - pre * 0.35;
-float wg = saturate(1.05 - max(max(wd, wk), wf) * 1.15 + (big - 0.42) * 0.35) * (1 - jg * 0.62) * (1 - smoothstep(1500.0, 1050.0, length(P.xy - float2(0, -3400.0))) * 0.85);
-float4 w = float4(wg, wd, wk * 1.15, wf);
-float4 h = float4(G.a * 0.55 + 0.12, D.a * 0.7, K.a * 1.0, F.a * 0.7) * 0.62;
-w = w + h * smoothstep(0.0, 0.12, w);
-float top = max(max(w.x, w.y), max(w.z, w.w)) - 0.07;                                      // melange franc, borde comme au pinceau
-w = max(w - top, 0);
-w /= dot(w, 1);
-float side = smoothstep(-5200, 5200, P.x);
-float3 camp = lerp(float3(0.96, 1.00, 0.99), float3(1.07, 0.95, 0.98), side);
-D.rgb = lerp(D.rgb, dot(D.rgb, float3(0.34, 0.50, 0.16)) * float3(1.12, 0.98, 0.88), 0.62 * (1 - jg));      // chemins : terre seche, sans mousse
-D.rgb *= lerp(1, 0.78 + 0.44 * grain, 1 - jg);
-float2 pk = floor(P.xy / 13.0);                                                              // petits cailloux pris dans la terre
-float ph = nz.h(pk);
-float2 pf = frac(P.xy / 13.0) - 0.5 - (float2(nz.h(pk + 17.0), nz.h(pk + 41.0)) - 0.5) * 0.55;
-D.rgb = lerp(D.rgb, float3(0.120, 0.108, 0.116) * (0.65 + ph * 0.5 + pf.y * 1.6), 0.6 * step(0.92, ph) * smoothstep(0.24, 0.17, length(pf * float2(1.0, 1.35))) * (1 - jg));
-G.rgb = lerp(dot(G.rgb, float3(0.32, 0.52, 0.16)) * float3(0.92, 1.03, 1.02), G.rgb, 0.45);      // herbe rase, presque grise : le vert vif reste aux soins
-float3 g = G.rgb * lerp(float3(0.78, 0.92, 1.04), float3(1.10, 1.05, 0.90), big);
-float3 c = g * w.x + D.rgb * lerp(0.92, 1.14, big) * w.y + K.rgb * lerp(1.02, 1.20, big) * lerp(float3(0.96, 0.99, 1.04), float3(1.04, 1.00, 0.96), smoothstep(0.35, 0.65, nz.b(P.xy / 1700.0 + 5.0))) * w.z + F.rgb * w.w;
-float2 n = -(Gn.xy * 0.5 * w.x + Dn.xy * 0.55 * w.y + Fn.xy * 0.7 * w.w);
-float2 kn = -vn2;
-n += lerp(float2(kn.x * 0.94 - kn.y * 0.34, kn.y * 0.94 + kn.x * 0.34), -qn, ru) * lerp(0.62, 0.74, jg) * w.z;
-// Salissures larges : trainees de terre, suie, pierre delavee ; elles ignorent le motif des dalles
-float ta = nz.b(P.xy / 460.0 + 11.0), tb = nz.b(P.xy / 130.0 + 71.0);
-float tache = smoothstep(0.47, 0.64, ta * 0.72 + tb * 0.28) * (1 - jg);
-c *= lerp(1, float3(0.70, 0.66, 0.63), tache * 0.46 * w.z);
-c *= lerp(1, float3(1.20, 1.17, 1.13), smoothstep(0.44, 0.32, ta * 0.6 + tb * 0.4) * w.z * (1 - jg) * 0.40);
-// Flaques dans les creux
-float eau = smoothstep(0.655, 0.673, nz.b(P.xy / 760.0 + 41.0) + (0.42 - lerp(D.a, K.a, saturate(w.z * 1.5))) * 0.10) * smoothstep(0.62, 0.46, lerp(D.a * 0.75, K.a, saturate(w.z * 1.5))) * saturate((wk + wd) * 1.4 - 0.4) * 0.40;
-n *= 1 - eau;
-c = lerp(c, c * float3(0.34, 0.40, 0.48), eau * 0.85);
-// Bases : panneaux sombres cercles de bronze, qui relient les tours, les inhibiteurs et le Nexus
-float2 q = float2(6780.0 - abs(P.x), P.y);
-float rc = length(q);
-float2 s1 = float2(1330.0, 0), s2 = float2(1220.0, 1130.0), s3 = float2(1300.0, 2020.0), s4 = float2(2220.0, 0);
-float2 qa = float2(q.x, abs(q.y));
-float di = min(min(length(qa - s1), min(length(qa - s2), length(qa - s3))) - 410.0, length(qa - s4) - 636.0);
-float da = min(abs(rc - 1330.0), min(abs(rc - 1663.0), abs(rc - 2402.0)));
-float db = di < 34.0 ? abs(di) : da;
-db = abs(db + (nz.b(P.xy / 75.0 + 3.0) - 0.5) * 13.0);                                        // incrustation usee : le trace tremble
-float reste = smoothstep(0.44, 0.50, nz.b(P.xy / 290.0 + 27.0) + (tb - 0.5) * 0.25);          // et manque par endroits
-float bz = smoothstep(4560.0, 4600.0, abs(P.x)) * smoothstep(158.0, 166.0, P.z) * smoothstep(202.0, 194.0, P.z) * step(1160.0, rc) * smoothstep(0.93, 0.98, VN.z) * saturate(w.z * 2 - 0.6);
-float pan = smoothstep(27.0, 25.0, db) * bz * lerp(0.30, 0.90, reste) * (1 - tache * 0.45);
-float met = smoothstep(24.0, 25.5, db) * smoothstep(34.0, 32.5, db) * bz * reste * (1 - tache * 0.75);
-float omb = smoothstep(42.0, 34.0, db) * bz * (1 - met) * (1 - pan);
-met = 0;                                                                                     // plus de cercles de bronze au sol : juste une bande de pierre plus sombre, a moitie effacee
-c = lerp(c, c * float3(0.62, 0.62, 0.68), pan * 0.55);
-c *= 1 - omb * 0.12;
-c = lerp(c, float3(0.40, 0.235, 0.105) * lerp(0.72, 1.25, nz.b(P.xy / 60.0)), met);
-n *= 1 - met * 0.85;
-float r = smoothstep(0.86, 0.62, VN.z + (R.a - 0.5) * 0.22);
-c = lerp(c, R.rgb, r);
-Nrm = normalize(lerp(VN + float3(n, 0), VN + float3(Rn.x * 0.7, -Rn.x * 0.4, -Rn.y) * 0.8, r));
-c *= lerp(0.50, 1.0, S.a);
-float gris = dot(c, float3(0.32, 0.52, 0.16));
-c = lerp(c, gris * float3(0.93, 0.97, 1.06), jg * lerp(0.74, 0.86, ant));                   // presque plus de couleur
-c = lerp(c, c * 0.62 + float3(0.0130, 0.0132, 0.0142) * (0.7 + 0.6 * nz.b(P.xy / 95.0)), jg) * lerp(1.0, 0.78, ant);      // la terre reste lisible, jamais noire
-c *= lerp(camp, 1.0, jg * 0.7);
-float deep = saturate((-P.z - 185.0) / 380.0);
-c *= 1 - deep;
-Mist = MistCol * deep * deep;
-Rgh = lerp(float3(0.90, 0, 0), float3(0.62, 0, 0), w.z * (1 - r) * (1 - tache * 0.8)) * (1 - eau * (1 - r) * 0.88);
-Rgh = lerp(Rgh, float3(0.36, 0.85, 0), met);
-return c * 0.68;
-""", inp, 3, ("Nrm", "Rgh", "Mist"))
-    m.out(x, "Mist", MP.MP_EMISSIVE_COLOR)
-    m.out(x, "", MP.MP_BASE_COLOR)
-    m.out(x, "Nrm", MP.MP_NORMAL)
-    q = m.node("ComponentMask", r=True, g=False, b=False, a=False)
-    MEL.connect_material_expressions(x, "Rgh", q, "")
-    m.out(q, "", MP.MP_ROUGHNESS)
-    q = m.node("ComponentMask", r=False, g=True, b=False, a=False)
-    MEL.connect_material_expressions(x, "Rgh", q, "")
-    m.out(q, "", MP.MP_METALLIC)
-    m.out(m.node("Constant", r=.30), "", MP.MP_SPECULAR)
-    m.m.set_editor_property("tangent_space_normal", False)
-    m.done()
+    step_plantes()
+    step_sol()
     # Flamme : coque transparente rongee par un bruit qui monte
     m = Mat("M_Flamme", blend_mode=unreal.BlendMode.BLEND_ADDITIVE, shading_model=SM.MSM_UNLIT, two_sided=False, used_with_instanced_static_meshes=True)
     fl = {"UV": (m.node("TextureCoordinate"), ""), "T": (m.node("Time"), ""), "N": (m.node("VertexNormalWS"), ""), "V": (m.node("CameraVectorWS"), ""), "R": (m.node("PerInstanceRandom"), "")}
@@ -504,15 +406,6 @@ return lerp(sombre, Team, 0.35) * (0.35 + 0.65 * lum) * 0.55;
     m = Mat("M_Void", shading_model=SM.MSM_UNLIT)
     m.out(vide(m, m.node("WorldPosition")), "", MP.MP_EMISSIVE_COLOR)
     m.done()
-    for name, parent, col, a in (("MI_Herbe_Nuit", "M_Plant", (.13, .44, .46), .70), ("MI_Herbe_Teal", "M_Plant", (.30, .80, .85), .55)):
-        mi = mat_instance(name, parent)
-        MEL.set_material_instance_vector_parameter_value(mi, "Tint", unreal.LinearColor(*col, 1))
-        MEL.set_material_instance_scalar_parameter_value(mi, "TintA", a)
-        EAL.save_loaded_asset(mi)
-    for i in range(NB_BUISSONS):
-        mi = mat_instance("MI_Buisson%d" % i, "M_Buisson")
-        MEL.set_material_instance_scalar_parameter_value(mi, "Numero", i)
-        EAL.save_loaded_asset(mi)
     log("matieres faites")
 
 
@@ -524,9 +417,11 @@ def step_post():
     m = Mat("M_Calme", material_domain=MD.MD_POST_PROCESS, blendable_location=BL.BL_SCENE_COLOR_BEFORE_DOF)
     inp = {k: (m.node("SceneTexture", scene_texture_id=v), "Color") for k, v in (("C", ST.PPI_POST_PROCESS_INPUT0), ("St", ST.PPI_CUSTOM_STENCIL), ("Cd", ST.PPI_CUSTOM_DEPTH), ("Sd", ST.PPI_SCENE_DEPTH))}
     inp.update({"Garde": (m.scl("Garde", .54), ""), "Pierre": (m.scl("Pierre", .55), ""), "Survol": (m.scl("Survol", 0), ""), "Soleil": (m.scl("Soleil", 0), "")})
+    inp["Nm"] = (m.node("SceneTexture", scene_texture_id=ST.PPI_WORLD_NORMAL), "Color")               # ouvre l'acces aux donnees de surface : les corps animes y portent une marque (Moba::Marque)
     m.out(m.custom("""
 float3 c = C.rgb;
 float u = St.r > 0.5 && Cd.r < Sd.r + 14.0 ? (St.r > 1.5 && St.r < 2.5 ? Pierre : 1.0) : 0.0;
+if (GetScreenSpaceData(GetDefaultSceneTextureUV(Parameters, 8), false).GBuffer.PerObjectGBufferData > 0.9) u = 1.0;
 float l = dot(c, float3(0.30, 0.55, 0.15));
 float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b));
 float s = (mx - mn) / max(mx, 0.0001);
@@ -632,7 +527,7 @@ else { float3 co = cross(float3(0, 0, 1), vers); off = co / max(length(co), 0.00
 float im = floor(D5.x + 0.001);
 Va = D4;
 Vb = float3((fmod(im, 4) + lerp(0.012, 0.988, UV.x)) / 4, (floor(im / 4) + lerp(0.012, 0.988, UV.y)) / 4, op);
-Vc = float3(saturate((D5.x - im) / 0.9), a, pose > 1.5 && pose < 2.5 ? 0 : saturate(taille / 25));
+Vc = float3(saturate((D5.x - im) / 0.9), a, pose > 1.5 && pose < 2.5 ? -taille : saturate(taille / 25));
 return op > 0.002 ? q + off * taille - WP : float3(0, 0, -6000) - WP;
 """, inp, 3, ("Va", "Vb", "Vc"))
     m.out(x, "", MP.MP_WORLD_POSITION_OFFSET)
@@ -647,7 +542,13 @@ return op > 0.002 ? q + off * taille - WP : float3(0, 0, -6000) - WP;
     df = m.node("DepthFade", opacity_default=1.0, fade_distance_default=45.0)
     o = m.custom("""
 float d = saturate((C.y - 0.45) / 0.55);
-float op = B.z * TX.r * smoothstep(d * 1.2 - 0.2, d * 1.2, TX.b) * lerp(1, DF, C.z);      // la forme se ronge en fin de vie
+float op = B.z * TX.r * smoothstep(d * 1.2 - 0.2, d * 1.2, TX.b) * lerp(1, DF, saturate(C.z));      // la forme se ronge en fin de vie
+float2 ce = floor(B.xy * 4), u8 = frac(B.xy * 4) * 2 - 1;
+if (C.z < 0 && ce.x < 0.5 && ce.y > 1.5 && ce.y < 2.5)                                         // onde au sol : un trait mince, toujours de la meme largeur, et une trainee a peine visible
+{
+  float Ra = -C.z * 0.915, e = (1 - length(u8) / 0.915) * Ra, px = max(-C.z * 2 * length(fwidth(B.xy * 4)) * 0.7, 0.01), w = max(2.6, px * 1.1);
+  op = B.z * (0.85 * smoothstep(0, px, e) * (1 - smoothstep(w, w + px, e)) + step(0, e) * pow(saturate(1 - e / (0.34 * Ra)), 2) * (0.05 + 0.16 * TX.b));
+}
 float3 lumiere = A * (0.60 + TX.g) + pow(TX.g, 3) * 0.45 * max(A.r, max(A.g, A.b)), matiere = A * lerp(0.55, 1.55, TX.g);
 Emi = lerp(matiere, lumiere, C.x) * op;
 return op * (1 - C.x);
@@ -720,6 +621,37 @@ def read_mesh(path, enc=False, tint=None):
     return dm, nt
 
 
+def repli(m):
+    """Modele de secours, celui que montrent les crans sans Nanite : un triangle pour vingt points d'ecran a la camera du jeu, jamais moins que ce que propose le moteur.
+    Le modele complet n'est pas touche. Renvoie (avant, apres) si quelque chose a change."""
+    s = m.get_editor_property("nanite_settings")
+    fin = m.get_name().startswith("SM_K_Sapin")              # aiguilles : sous la moitie des triangles, elles se cassent en eclats
+    if not s.get_editor_property("enabled") or not fin and m.get_name().startswith(("SM_Tree", "SM_K_Racines", "SM_K_Palmier", "SM_K_Pommier", "SM_K_ArbreGeant", "SM_Grass", "SM_Niche", "SM_Grotte")):
+        return None
+    b = m.get_bounding_box()
+    d, src, avant = b.max - b.min, m.get_static_mesh_description(0).get_triangle_count(), m.get_num_triangles(0)
+    n = src * .5 if fin else min(40000, (d.x * d.y * .83 + max(d.x, d.y) * d.z * .56) / 1.08 ** 2 / 20, src)
+    if n < avant * (1.2 if fin else 1.8):
+        return None
+    s.set_editor_property("fallback_target", unreal.NaniteFallbackTarget.PERCENT_TRIANGLES)
+    s.set_editor_property("fallback_percent_triangles", n / src)
+    m.set_editor_property("nanite_settings", s)
+    return avant, m.get_num_triangles(0)
+
+
+def step_replis():
+    """Releve les modeles de secours trop pauvres de ce qui est deja dans le jeu."""
+    n = 0
+    for p in sorted(EAL.list_assets(ROOT + "/Meshes", False)):
+        nom = p.split(".")[-1]
+        m = load(p) if nom.startswith("SM_") and wanted(nom) else None
+        r = repli(m) if isinstance(m, unreal.StaticMesh) else None
+        if r:
+            EAL.save_loaded_asset(m)
+            n += 1
+            log("secours %s : %d -> %d" % (nom, r[0], r[1]))
+    log("modeles de secours releves : %d" % n)
+
 def step_mesh():
     n = 0
     for f in sorted(os.listdir(ART)):
@@ -758,6 +690,8 @@ def step_mesh():
             mt = load(ROOT + "/Materials/M_Particule")
         elif short == "Crystal":
             mt = load(ROOT + "/Materials/M_Crystal")
+        elif short == "S_Toile":
+            mt = load(ROOT + "/Materials/M_Soie")
         elif vc:
             mt = load(ROOT + "/Materials/" + ("M_Plant" if name.startswith(SWAY) else "M_Leaf"))
         elif load(ROOT + "/Art/T_%s_C" % short):
@@ -765,6 +699,7 @@ def step_mesh():
         else:
             mt = load(ROOT + "/Materials/M_FxSolid")
         sm.set_material(0, mt)
+        repli(sm)
         EAL.save_loaded_asset(sm)
         n += 1
         log("%s : %d triangles, %s" % (name, nt, mt.get_name() if mt else "SANS MATIERE"))

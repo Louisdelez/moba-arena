@@ -55,16 +55,15 @@ void AMobaEpreuve::Vision()
 	for (AMobaUnit* U : G->Units) { if (IsValid(U) && !U->bDead && U->CamoT > 0 && U->StealthT <= 0) { for (const AMobaHero* H : G->Heroes) { if (H && !H->bDead && H->Team != U->Team && FVector::DistSquared2D(H->GetActorLocation(), U->GetActorLocation()) < 490.f * 490.f) { U->VuT = FMath::Max(U->VuT, 0.4f); break; } } } }
 	if (Moba::Serveur() || !V || !G->PlayerHero) { return; }
 	const FVector Ici = G->PlayerHero->GetActorLocation(); V->Recentre(Ici, *M); V->Efface(); TMap<AMobaUnit*, int32> Rang; for (AMobaUnit* U : G->Units) { if (IsValid(U) && !U->bDead) { Rang.Add(U, V->HerbeEn(U->GetActorLocation())); } }
-	const int32 Zi = ZoneVue(); auto Ailleurs = [&](const FVector& P) { return M->G->ZoneDe(FVector2D(P)) != Zi; };
+	const int32 Zi = ZoneVue(); auto Ailleurs = [this, Zi](const FVector& P) { return M->G->ZoneDe(FVector2D(P)) != Zi; };
 	for (const AMobaUnit* U : G->Units) { if (IsValid(U) && U->Team == EMobaTeam::Blue && (!U->bDead || U->IsHero()) && !Ailleurs(U->GetActorLocation())) { const int32* R = Rang.Find(const_cast<AMobaUnit*>(U)); V->Eclaire(0, U->GetActorLocation(), U->bDead ? 500.f : (U->IsHero() ? Regard(U) : (U->Kind == EMobaKind::Ward ? 900.f : 700.f)), R ? *R : -1); } }
 	for (const AMobaGameMode::FRegard& R : G->Regards) { if (R.Team == EMobaTeam::Blue) { V->Eclaire(0, R.At, R.R, V->HerbeEn(R.At)); } }
 	const bool bPaix = Comptoir(G->PlayerHero); if (bPaix) { V->Eclaire(0, FVector(Zone(Zi).C, 0), Zone(Zi).R + 200, -1); }
-	for (AMobaUnit* U : G->Units)
+	V->Puis([G, V, Ailleurs, bPaix] { for (AMobaUnit* U : G->Units)
 	{
-		if (!IsValid(U)) { continue; } const FVector P = U->GetActorLocation(); if (Ailleurs(P)) { U->bVisibleToEnemy = U->Team == EMobaTeam::Blue; U->SetVisibleForPlayer(false); continue; } if (U->Team == EMobaTeam::Blue || bPaix) { U->bVisibleToEnemy = true; U->SetVisibleForPlayer(true); continue; }
+		if (!IsValid(U)) { continue; } if (Moba::Miroir() && U->Team != EMobaTeam::Blue && !U->Suivi.bLa) { U->bVisibleToEnemy = false; U->SetVisibleForPlayer(false); continue; } const FVector P = U->GetActorLocation(); if (Ailleurs(P)) { U->bVisibleToEnemy = U->Team == EMobaTeam::Blue; U->SetVisibleForPlayer(false); continue; } if (U->Team == EMobaTeam::Blue || bPaix) { U->bVisibleToEnemy = true; U->SetVisibleForPlayer(true); continue; }
 		const bool bRev = U->RevealT > 0 || U->VuT > 0, bVu = !(U->IsStealthed() && !bRev) && (U->VuT > 0.31f || V->Voit(0, P, bRev)); if (bVu && !U->bDead) { V->Halo(P, U->Radius() + 90.f); } U->bVisibleToEnemy = bVu; U->SetVisibleForPlayer(bVu);
-	}
-	V->Termine();
+	} });
 }
 void AMobaEpreuve::Image(float Dt)
 {

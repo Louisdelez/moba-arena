@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "HAL/CriticalSection.h"
+#include <atomic>
 #include "MobaTerresDonnees.h"
 
 /** Terres traversees ; Grotte vaut pour tout ce qui est sous terre. */
@@ -144,7 +145,7 @@ struct FMobaPiece
 class FMobaMonde
 {
 public:
-	explicit FMobaMonde(int64 Graine, uint8 Genre = 0) : G(MakeShared<const FMobaGraine, ESPMode::ThreadSafe>(Graine, Genre)) {}
+	explicit FMobaMonde(int64 Graine, uint8 Genre = 0) : G(MakeShared<const FMobaGraine, ESPMode::ThreadSafe>(Genre >= 10 ? Graine + 31 * (Genre - 10) : Graine, Genre)) {}      // chaque champ de la Nuee a ses propres rochers
 	const TSharedRef<const FMobaGraine, ESPMode::ThreadSafe> G;
 	/** Heure du monde, en secondes depuis sa naissance. */
 	double Heure = 0;
@@ -162,6 +163,8 @@ public:
 
 	FMobaTroncon& Troncon(const FIntPoint& C); FMobaTroncon* Charge(const FIntPoint& C) const { const TUniquePtr<FMobaTroncon>* X = Troncons.Find(C); return X ? X->Get() : nullptr; }
 	void Recoit(TUniquePtr<FMobaTroncon>&& X);
+	/** Le troncon s'il est la ; sinon rien, et il se prepare hors du fil du jeu : redemander plus tard. Pour ce qui peut attendre (carte, vue). */
+	FMobaTroncon* Attend(const FIntPoint& C);
 	uint8 Flags(const FIntPoint& T); uint8 Tuile(const FIntPoint& T);
 	/** Touffe de hautes herbes sous un point ; -1 : aucune. */
 	int32 Touffe(const FVector& P); static int32 IdTouffe(const FIntPoint& C, int32 k) { return ((C.X & 0x3FFF) << 16) | ((C.Y & 0x3FFF) << 2) | k; } static constexpr int32 MaxTouffes = 4;
@@ -193,6 +196,7 @@ public:
 	void Oublie(double Maintenant);
 	double Maintenant = 0;
 private:
+	struct FNaissance { TUniquePtr<FMobaTroncon> T; std::atomic<bool> bFini{ false }; }; TMap<FIntPoint, TSharedPtr<FNaissance, ESPMode::ThreadSafe>> Naissances;
 	mutable FIntPoint DC = FIntPoint(INT32_MAX, 0); mutable FMobaTroncon* DT = nullptr;
 };
 namespace Moba { extern FMobaMonde* GMonde; inline FMobaMonde* Monde() { return GMonde; } }

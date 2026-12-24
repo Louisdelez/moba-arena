@@ -208,6 +208,8 @@ namespace Moba
 	inline EMobaTeam Enemy(EMobaTeam T) { return T == EMobaTeam::Blue ? EMobaTeam::Red : EMobaTeam::Blue; }
 
 	UStaticMesh* Mesh(const FString& Name);
+	/** Un corps anime garde ses couleurs (M_Calme) grace a une marque que le moteur ecrit avec l'image : il n'est pas dessine une fois de plus. */
+	void Marque(class USkinnedMeshComponent* C);
 	UMaterialInterface* Material(const FString& Name);
 	UTexture2D* Texture(const FString& Name);
 	UAnimSequence* Anim(const FString& RelPath);

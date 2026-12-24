@@ -229,19 +229,14 @@ return c;
         return m.done()
 
     uv = {"UV": lambda m: (m.node("TextureCoordinate"), "")}
-    fx("M_FxRing", BM.BLEND_TRANSLUCENT, """
-float r = length(UV * 2 - 1);
-float w = lerp(0.075, 0.016, Thin);
-float e = smoothstep(1 - w * 2, 1 - w, r) * (1 - smoothstep(1 - w * 0.5, 1, r));
-float f = Fill * step(r, 1 - w) * (0.35 + 0.65 * r * r);
-return saturate((e + f) * Opacity);
-""", {"Opacity": 1, "Fill": 0, "Thin": 0}, uv, emis="Col * 2.2 + 0.05")
+    import effets
+    effets.cercle()                           # cercles et tirs : voir effets.py
+    effets.tir()
     import visee
     visee.ligne()                             # bande de visee : voir visee.py
     nv = {"N": lambda m: (m.node("PixelNormalWS"), ""), "V": lambda m: (m.node("CameraVectorWS"), "")}
     fx("M_FxGlow", BM.BLEND_ADDITIVE, "return Opacity * pow(saturate(abs(dot(N, V))), 1.6);", {"Opacity": 1}, nv, False, "(Col * 3.0 + 0.12) * O")
     fx("M_FxBeam", BM.BLEND_ADDITIVE, "float h = saturate(1 - frac(UV.y * 0.999)); return Opacity * pow(saturate(abs(dot(N, V))), 1.3) * (0.25 + 0.75 * h);", {"Opacity": 1}, {**uv, **nv}, False, "(Col * 2.2 + 0.08) * O")
-    fx("M_FxSolid", BM.BLEND_OPAQUE, "float k = 0.55 + 0.45 * saturate(dot(N, V)); return (Col * 4.5 + 0.35) * k;", {}, nv)
 
     # --- Champions
     P = "/Game/Characters/Mannequins/Textures/"

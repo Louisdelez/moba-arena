@@ -32,6 +32,8 @@ namespace Moba
 
 /** Tant qu'il existe, aucun effet ni son ne part. */
 struct FMuet { static int32 N; FMuet() { ++N; } ~FMuet() { --N; } };
+/** L'inverse : ce qui se passe ici s'entend et se voit, meme au milieu d'un silence. */
+struct FMobaParle { int32 Av; FMobaParle() : Av(FMuet::N) { FMuet::N = 0; } ~FMobaParle() { FMuet::N = Av; } };
 /** Tant qu'il existe, textes, sons et mouvements de camera ne vont qu'a la personne qui tient ce champion. */
 struct FMobaPour { static AMobaHero* Qui; AMobaHero* Avant; explicit FMobaPour(AMobaHero* H) : Avant(Qui) { Qui = H; } ~FMobaPour() { Qui = Avant; } };
 
@@ -76,6 +78,8 @@ enum class EOrdre : uint8 { Va, AttaqueVers, Attaque, Stop, Tenir, Rappel, Sort,
 struct FMobaOrdre
 {
 	static TFunction<void(EOrdre, const TArray<uint8>&)> Envoie;
+	/** Chez le joueur : numero du dernier ordre donne. Le serveur le repete avec chaque image, et chacun sait ou en est l'autre. */
+	static uint16 No;
 	/** Vrai : l'ordre est parti, l'appelant s'arrete la. Faux hors ligne. */
 	static bool Part(EOrdre K, int32 A = 0, const FVector* P = nullptr, const AMobaUnit* U = nullptr, int32 B = 0);
 	/** Chez le serveur : execute l'ordre d'une personne. */
@@ -116,14 +120,16 @@ namespace MobaMiroir
 class FMobaRegie
 {
 public:
-	void Photo(AMobaGameMode* G);
+	/** Cadence : 1 pour trente photos par seconde, 2 pour soixante ; ce qui n'a pas besoin d'aller si vite garde son rythme. */
+	void Photo(AMobaGameMode* G, int32 Cadence = 1);
 	void Pour(AMobaGameMode* G, AMobaHero* H, TArray<FMobaEntite>& Out);
 	static bool Voit(const AMobaGameMode* G, const AMobaHero* H, const AMobaUnit* U);
 	static bool VoitLieu(const AMobaGameMode* G, const AMobaHero* H, const FVector& P);
 	void Vide() { Vues.Reset(); Avant.Reset(); }
 private:
-	struct FVue { uint32 Id = 0; TSharedPtr<TArray<uint8>> O; const AMobaUnit* U = nullptr; FVector P = FVector::ZeroVector; EMobaTeam Team = EMobaTeam::Neutral; uint8 Genre = 0; bool bTous = false, bCache = false; };
-	struct FAvant { TSharedPtr<TArray<uint8>> O; uint32 Tour = 0; };
+	struct FVue { uint32 Id = 0; TSharedPtr<TArray<uint8>> O, Lent; const AMobaUnit* U = nullptr; FVector P = FVector::ZeroVector; EMobaTeam Team = EMobaTeam::Neutral; uint8 Genre = 0; bool bTous = false, bCache = false; };
+	/** Lent : la meme chose, rafraichie cinq fois par seconde seulement, pour qui regarde ailleurs. */
+	struct FAvant { TSharedPtr<TArray<uint8>> O, Lent; uint32 Tour = 0; };
 	TArray<FVue> Vues; TMap<uint32, FAvant> Avant; uint32 Tour = 0; TArray<uint8> Amis;
 	TSharedPtr<TArray<uint8>> Range(uint32 Id, FMobaPli& A);
 };
@@ -145,5 +151,8 @@ private:
 	void Lis(AMobaGameMode* G, uint32 Id, FConnu& C, const FMobaEntite& E, double T, bool bMeme);
 	AMobaUnit* Unite(uint32 N) const;
 	TArray<TSharedPtr<FMobaImage>> Suite; TArray<FMobaEvt> Evts; TMap<uint32, FConnu> Connus; uint32 Tour = 0;
-	double Base = 1e18, Montre = 0; float Gigue = 12, RetardMs = 60; bool bVise = false;
+	/** Gigue : retard des images les plus lentes sur la plus rapide ; Ecart : le plus long temps entre deux images recues. Tous deux s'oublient peu a peu. */
+	double Base = 1e18, Montre = 0, Neuve = 0; float Gigue = 12, Ecart = 33, RetardMs = 50; bool bVise = false;
+	/** L'heure du serveur tient sur 32 bits et refait un tour tous les douze jours : on la deplie a partir de la derniere connue. */
+	uint32 T32 = 0; int64 T64 = 0; double EnMs(uint32 T) const { return (T64 + (int32)(T - T32)) / FMobaLien::Tics; }
 };

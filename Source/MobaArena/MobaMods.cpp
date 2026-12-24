@@ -1,4 +1,5 @@
 #include "MobaMods.h"
+#include "MobaLangue.h"
 #include "MobaEpreuvesDonnees.h"
 #include "MobaNueeDonnees.h"
 #include "MobaArena.h"
@@ -182,7 +183,11 @@ namespace
 		if (!L.A(K)) { return D; } const FString S = L.T(K), Q = Simple(S); TArray<FString> N; for (int32 i = 0; i < NbH0; ++i) { N.Add(Moba::Heroes()[i].Name); if (Simple(N.Last()) == Q) { return i; } }
 		const FString P = Proche(S, N); L.Dit(FString::Printf(TEXT("aucun champion du jeu ne s’appelle « %s »%s"), *S, *(P.IsEmpty() ? FString() : FString::Printf(TEXT(" ; peut-être « %s » ?"), *P)))); return D;
 	}
-	int32 Objet(const FString& S) { const FString Q = Simple(S); const TArray<FMobaItem>& L = Moba::Items(); for (int32 i = L.Num() - 1; i >= 0; --i) { if (Simple(L[i].Name) == Q) { return i; } } return -1; }
+	int32 Objet(const FString& S)
+	{
+		const TArray<FMobaItem>& L = Moba::Items(); auto Va = [&L](const FString& X) { const FString Q = Simple(X); for (int32 i = L.Num() - 1; i >= 0; --i) { if (Simple(L[i].Name) == Q) { return i; } } return (int32)INDEX_NONE; };
+		int32 I = Va(S); if (I < 0) { for (const FString& Fr : MobaLangue::Francais(S)) { if (I < 0) { I = Va(Fr); } } } return I;
+	}
 	int32 Objet(FLec& L, const FString& S)
 	{
 		const int32 i = Objet(S); if (i >= 0) { return i; } TArray<FString> N; for (const FMobaItem& I : Moba::Items()) { N.Add(I.Name); } const FString P = Proche(S, N);
@@ -360,7 +365,11 @@ int32 MobaMods::Cartes0() { return NbC0 ? NbC0 : Moba::Cartes().Num(); }
 const TArray<FMobaMonstreMod>& MobaMods::Monstres() { return LesMonstres; }
 const TArray<FMobaCampMod>& MobaMods::Camps() { return LesCamps; }
 const FMobaMonstreMod* MobaMods::Monstre(int32 T) { return LesMonstres.IsValidIndex(T - Monstre0) ? &LesMonstres[T - Monstre0] : nullptr; }
-int32 MobaMods::TypeMonstre(const FString& Nom) { const FString Q = Simple(Nom); for (int32 i = LesMonstres.Num() - 1; i >= 0; --i) { if (Simple(LesMonstres[i].Id) == Q || Simple(LesMonstres[i].Nom) == Q) { return Monstre0 + i; } } for (int32 i = 0; i < NomsMonstre().Num(); ++i) { if (Simple(NomsMonstre()[i]) == Q) { return i; } } return -1; }
+int32 MobaMods::TypeMonstre(const FString& Nom)
+{
+	auto Va = [](const FString& X) { const FString Q = Simple(X); for (int32 i = LesMonstres.Num() - 1; i >= 0; --i) { if (Simple(LesMonstres[i].Id) == Q || Simple(LesMonstres[i].Nom) == Q) { return Monstre0 + i; } } for (int32 i = 0; i < NomsMonstre().Num(); ++i) { if (Simple(NomsMonstre()[i]) == Q) { return i; } } return (int32)INDEX_NONE; };
+	int32 I = Va(Nom); if (I < 0) { for (const FString& Fr : MobaLangue::Francais(Nom)) { if (I < 0) { I = Va(Fr); } } } return I;
+}
 int32 MobaMods::Remplace(int32 T) { const int32* R = Remplacants.Find(T); return R ? *R : -1; }
 UTexture2D* MobaMods::Image(const FString& N) { if (!Images.Num() && !Alias.Num()) { return nullptr; } if (UTexture2D** T = Images.Find(N)) { return *T; } if (const FString* A = Alias.Find(N)) { return Moba::Texture(*A); } return nullptr; }
 UStaticMesh* MobaMods::Modele(const FString& N) { UStaticMesh** M = Modeles.Num() ? Modeles.Find(N) : nullptr; return M ? *M : nullptr; }
@@ -401,8 +410,8 @@ bool MobaMods::Cherche(const FString& Marque, FMobaMod& Out)
 
 const TArray<FMobaMod>& MobaMods::Trouves(bool bRelis)
 {
-	if (bVus && !bRelis) { return Vus; } bVus = true; Vus.Reset(); const FString D = Dossier(); TArray<FString> L; IFileManager::Get().FindFiles(L, *(D / TEXT("*")), false, true); L.Sort();
-	for (const FString& Id : L) { FMobaMod M; M.Id = Id; M.Dossier = D / Id; if (Id.StartsWith(TEXT(".")) || Id.StartsWith(TEXT("_")) || !LitTete(M)) { continue; } Pese(M); Vus.Add(MoveTemp(M)); } return Vus;
+	if (bVus && !bRelis) { return Vus; } bVus = true; Vus.Reset(); MobaLangue::Oublie(); const FString D = Dossier(); TArray<FString> L; IFileManager::Get().FindFiles(L, *(D / TEXT("*")), false, true); L.Sort();
+	for (const FString& Id : L) { FMobaMod M; M.Id = Id; M.Dossier = D / Id; if (Id.StartsWith(TEXT(".")) || Id.StartsWith(TEXT("_")) || !LitTete(M)) { continue; } if (!Pese(M)) { UE_LOG(LogMoba, Warning, TEXT("MODS : « %s » est laisse de cote : vide, trop gros (%d Mo au plus, 8 Mo par fichier) ou illisible"), *Id, (int32)(MaxMod >> 20)); continue; } Vus.Add(MoveTemp(M)); } return Vus;
 }
 namespace { TArray<FString> Choisis() { FString S; TArray<FString> L; if (FParse::Value(FCommandLine::Get(), TEXT("MobaMods="), S)) { if (S == TEXT("aucun")) { return L; } if (S == TEXT("tous")) { for (const FMobaMod& M : MobaMods::Trouves()) { L.Add(M.Id); } } else { S.ParseIntoArray(L, TEXT("+")); } } else if (!Moba::Essai() && GConfig->GetString(SectM, TEXT("Actifs"), S, GGameUserSettingsIni)) { S.ParseIntoArray(L, TEXT("|")); } return L; } }
 bool MobaMods::Actif(const FString& Id) { return Choisis().Contains(Id); }

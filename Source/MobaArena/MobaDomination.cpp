@@ -13,6 +13,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "NavAreas/NavArea_Null.h"
 
 namespace
 {
@@ -32,7 +33,7 @@ AMobaPoint::AMobaPoint()
 {
 	PrimaryActorTick.bCanEverTick = true;
 	UCapsuleComponent* C = CreateDefaultSubobject<UCapsuleComponent>(TEXT("Corps")); RootComponent = C;
-	C->InitCapsuleSize(130.f, 200.f); C->SetCollisionProfileName(TEXT("BlockAll")); C->SetCollisionResponseToAllChannels(ECR_Ignore); C->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block); C->SetCanEverAffectNavigation(true);
+	C->InitCapsuleSize(130.f, 200.f); C->SetCollisionProfileName(TEXT("BlockAll")); C->SetCollisionResponseToAllChannels(ECR_Ignore); C->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block); C->SetCanEverAffectNavigation(true); C->bDynamicObstacle = true; C->SetAreaClassOverride(UNavArea_Null::StaticClass());
 	Mesh = PieceD(this, TEXT("Mesh")); Runes = PieceD(this, TEXT("Runes"));
 	Glow = LampeD(this, 900, 9); Glow->SetRelativeLocation(FVector(0, 0, 420));
 }
@@ -119,7 +120,7 @@ void AMobaVitesse::BeginPlay() { Super::BeginPlay(); if (UStaticMesh* M = Moba::
 void AMobaVitesse::Tick(float Dt)
 {
 	Super::Tick(Dt); AMobaGameMode* G = AMobaGameMode::Get(this); if (!G || !G->IsPlaying() || Moba::Miroir()) { return; }
-	for (AMobaHero* H : G->Heroes) { if (H && !H->bDead && FVector::Dist2D(H->GetActorLocation(), GetActorLocation()) < 150 && H->BuffMST < 1.6f) { H->BuffMS = FMath::Max(H->BuffMS, 0.32f); H->BuffMST = 2.4f; Moba::Sound(this, TEXT("S_Dash"), GetActorLocation(), 0.3f); } }
+	for (AMobaHero* H : G->Heroes) { if (H && !H->bDead && FVector::Dist2D(H->GetActorLocation(), GetActorLocation()) < 150 && (H->BuffMST <= 0 || (H->BuffMST < 1.6f && H->BuffMS <= 0.32f))) { H->Accelere(0.32f, 2.4f); Moba::Sound(this, TEXT("S_Dash"), GetActorLocation(), 0.3f); } }
 }
 
 // ================================================================= Regle du jeu
@@ -153,7 +154,7 @@ void AMobaGameMode::VagueDomination()
 		{
 			if (P[k]->Camp == EMobaTeam::Neutral) { continue; }
 			TArray<EMobaMinionType> W = { EMobaMinionType::Melee, EMobaMinionType::Melee, EMobaMinionType::Caster, EMobaMinionType::Caster }; if (WaveNum % 4 == 0) { W.Insert(EMobaMinionType::Siege, 2); }
-			for (int32 i = 0; i < W.Num(); ++i) { Sorties.Add({ MatchTime + i * 0.8f, W[i], P[k]->Camp, L->LaneId, i, (P[k]->Camp == EMobaTeam::Blue) == (k == 1) }); }
+			for (int32 i = 0; i < W.Num(); ++i) { Sorties.Add({ MatchTime + i * 0.8f + (L->LaneId % 4) * 0.2f + ((k + WaveNum) & 1) * 0.1f, W[i], P[k]->Camp, L->LaneId, i, (P[k]->Camp == EMobaTeam::Blue) == (k == 1) }); }
 		}
 	}
 }

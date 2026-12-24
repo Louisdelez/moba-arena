@@ -1,5 +1,6 @@
-﻿// Reglages et boutique : les deux grandes fenetres de la partie, rangees comme dans League of Legends.
+// Reglages et boutique : les deux grandes fenetres de la partie, rangees comme dans League of Legends.
 #include "MobaHUD.h"
+#include "MobaLangue.h"
 #include "MobaArena.h"
 #include "MobaEnLigne.h"
 #include "MobaGameMode.h"
@@ -16,7 +17,8 @@ using namespace MobaUI;
 namespace
 {
 	const FMobaOption* Option(int32 Id) { return MobaOpt::Liste().FindByPredicate([Id](const FMobaOption& D) { return (int32)D.Id == Id; }); }
-	TArray<FString> Choix(const FMobaOption& D) { const FString C = D.Choix; if (C == TEXT("*")) { return MobaOpt::Resolutions(); } TArray<FString> L; C.ParseIntoArray(L, TEXT("|")); return L; }
+	/** Traduits tous ensemble : « Haut » seul est aussi une direction. */
+	TArray<FString> Choix(const FMobaOption& D) { FString C = D.Choix; if (C == TEXT("*")) { return MobaOpt::Resolutions(); } C = MobaLangue::Tr(C); TArray<FString> L; C.ParseIntoArray(L, TEXT("|")); return L; }
 	/** Sorts et objets qui ont un lancement rapide : quatre sorts, deux sorts d'invocateur, six objets, la balise. */
 	EOpt Rapide(int32 i) { return i < 6 ? (EOpt)((int32)EOpt::RapideQ + i) : (EOpt)((int32)EOpt::RapideO1 + i - 6); }
 	/** Rang d'une touche parmi celles qui lancent quelque chose, ou -1. */
@@ -58,7 +60,7 @@ void AMobaHUD::OuvreReglages(bool b)
 	if (bSettings == b) { return; }
 	bSettings = b; Attente = Traine = ListeO = -1; bAskLeave = bAskDefaut = false; Champ = 0;
 	if (b) { MobaOpt::Relit(); } else { MobaOpt::Sauve(); }
-	if (G && PC && G->Phase == EMobaPhase::Playing && PC->bMenu != b) { PC->SetGamePaused(b); }
+	if (G && PC && PC->bMenu != b && (!b || G->Phase == EMobaPhase::Playing)) { PC->SetGamePaused(b); }      // une partie finie pendant les reglages les laisse se fermer
 }
 void AMobaHUD::SaisieTouche(const FKey& K, uint8 M)
 {
@@ -119,7 +121,7 @@ void AMobaHUD::DrawSettings()
 		{
 			const float BW = 340; const bool bL = ListeO == Id, bO = Clic(BXo, BW, RH - 6, EAct::Liste, Id) || bL; const TArray<FString> L = Choix(D); if (bL) { ListeP = FVector4f(BXo, Q + RH - 5, BW, Al); }
 			Rect(BXo, Q + 3, BW, RH - 8, FLinearColor(0.0014f, 0.0024f, 0.0045f, 0.96f)); Cadre(BXo, Q + 3, BW, RH - 8, bO ? Hex(0xC8AA6E) : Hex(0x5A4A2A));
-			Tient(L.IsValidIndex((int32)V) ? L[(int32)V] : FString(), BXo + 14, Q + RH / 2 - 1, BW - 54, 16, bO ? Ivory : Clair); Glyph(TEXT("Chevron"), BXo + BW - 20, Q + RH / 2 - 1, 14, bO ? GoldHi : Mist, bL ? 180 : 0);
+			{ const MobaLangue::FBrut Tel; Tient(L.IsValidIndex((int32)V) ? L[(int32)V] : FString(), BXo + 14, Q + RH / 2 - 1, BW - 54, 16, bO ? Ivory : Clair); } Glyph(TEXT("Chevron"), BXo + BW - 20, Q + RH / 2 - 1, 14, bO ? GoldHi : Mist, bL ? 180 : 0);
 		}
 		Q += RH;
 	};
@@ -153,14 +155,14 @@ void AMobaHUD::DrawSettings()
 		DessineTouches(0); for (const FMobaOption& D : MobaOpt::Liste()) { if (D.Page == 0 && D.Id != EOpt::Methode && D.Nom[0]) { Dessine(D); } } Rang(36); Groupe.Empty();
 		for (int32 Gr = 1; Gr < MobaOpt::GroupesTouches().Num(); ++Gr) { if (Gr != 3 || MobaOpt::Clavier()) { DessineTouches(Gr); } }
 	}
-	else { for (const FMobaOption& D : MobaOpt::Liste()) { if (D.Page == RegPage) { Dessine(D); } } Rang(36); }
+	else { for (const FMobaOption& D : MobaOpt::Liste()) { if (D.Page == RegPage && (D.Id != EOpt::Latence || MobaOpt::Reflexe())) { Dessine(D); } } Rang(36); }
 	Long[RegPage] = Q - Debut + 22; Al = Own;
 
 	// Pied : valeurs d'usine, quitter, terminer
 	const float PY = Y + H - 64; Rect(X + 10, Y + H - 82, W - 20, 1, Trait);
 	Simple(bAskDefaut ? TEXT("Confirmer ?") : TEXT("Valeurs par défaut"), X + 24, PY, 224, 44, EAct::Defaut, 0, bAskDefaut);
-	if (bPartie) { Simple(bAskLeave ? TEXT("Quitter vraiment ?") : (G->Terres ? (!UMobaEnLigne::Get(this) || !UMobaEnLigne::Get(this)->EnLigne() ? TEXT("Sauver et quitter") : (UMobaEnLigne::Get(this)->Heberge() ? TEXT("Fermer le monde") : TEXT("Quitter le monde"))) : TEXT("Quitter la partie")), X + W - 500, PY, 236, 44, EAct::Leave, 0, bAskLeave); }
-	Simple(TEXT("Terminé"), X + W - 248, PY, 224, 44, EAct::CloseSettings, 1, true); if (bPartie) { AdresseAmis(X + W / 2 - 126, PY + 22); }
+	if (bPartie) { Simple(bAskLeave ? TEXT("Quitter vraiment ?") : (G->Terres ? (!UMobaEnLigne::Get(this) || !UMobaEnLigne::Get(this)->EnLigne() ? TEXT("Sauver et quitter") : (UMobaEnLigne::Get(this)->Heberge() ? TEXT("Fermer le monde") : TEXT("Quitter le monde"))) : TEXT("Quitter la partie")), X + W - 500, PY, 236, 44, EAct::Leave, 0, bAskLeave); if (const UMobaEnLigne* Le = UMobaEnLigne::Get(this); bAskLeave && Le && (Le->PartieDuCentral() || (Le->EnPartie() && Co() && Co()->Manche)) && G->Phase == EMobaPhase::Playing) { Tooltip(TEXT("Votre équipe jouera sans vous"), FString(), TEXT("Vous ne pourrez pas lancer une autre partie avant la fin de celle-ci. Rester absent baisse votre honneur et ralentit vos prochaines recherches."), X + W - 382, PY - 8); } }
+	Simple(TEXT("Terminé"), X + W - 248, PY, 224, 44, EAct::CloseSettings, 1, true); if (bPartie) { BoutonInvite(X + W / 2 - 126, PY, 210); }
 
 	// Curseur tenu par la souris
 	if (Traine >= 0)
@@ -179,7 +181,7 @@ void AMobaHUD::DrawSettings()
 		{
 			const float RY = LY + 3 + i * RH - D0; if (RY < LY - 1 || RY + RH > LY + LH + 6) { continue; }
 			const bool bO = Over(LX + 1, RY, LW - 20, RH), bS = i == MobaOpt::Num(D->Id); if (bO || bS) { Rect(LX + 1, RY, LW - 2, RH, Hex(0xC8923C, bO ? 0.24f : 0.12f)); }
-			Text(L[i], LX + 14, RY + RH / 2, 16, bS ? GoldHi : (bO ? Ivory : Clair), 0, Body, true); Click(LX, RY, LW - 18, RH, EAct::ListePick, i);
+			{ const MobaLangue::FBrut Tel; Text(L[i], LX + 14, RY + RH / 2, 16, bS ? GoldHi : (bO ? Ivory : Clair), 0, Body, true); } Click(LX, RY, LW - 18, RH, EAct::ListePick, i);
 		}
 	}
 	else if (Attente < 0 && Traine < 0 && !Bulle.IsEmpty()) { Tooltip(BulleT, FString(), Bulle, BX, BY); }
@@ -199,7 +201,11 @@ bool AMobaHUD::ClicReglages(EAct Act, int32 Arg, bool bRight)
 	case EAct::ListePick: if (ListeO >= 0) { const EOpt O = (EOpt)ListeO; MobaOpt::Met(O, Arg); MobaOpt::Applique(this, O); MobaOpt::Sauve(); ListeO = -1; Son(); } return true;
 	case EAct::Touche: Attente = Attente == Arg ? -1 : Arg; Son(); return true;
 	case EAct::Defaut: if (!bAskDefaut) { bAskDefaut = true; } else { bAskDefaut = false; MobaOpt::Usine(RegPage); MobaOpt::Sauve(); for (const FMobaOption& D : MobaOpt::Liste()) { if (D.Page == RegPage && D.Id != EOpt::Fenetre && D.Id != EOpt::Resolution) { MobaOpt::Applique(this, D.Id); } } } Son(); return true;
-	case EAct::Leave: if (!bAskLeave && G->Phase != EMobaPhase::Ended && !G->Terres) { bAskLeave = true; Son(); } else { bAskLeave = false; OuvreReglages(false); G->Restart(false); } return true;
+	case EAct::Leave:
+	{
+		if (UMobaEnLigne* Le = UMobaEnLigne::Get(this); Le && Le->PartieDuCentral()) { return ClicLigne(Act, Arg, bRight); } UMobaEnLigne* L = UMobaEnLigne::Get(this); const bool bL = L && L->EnLigne(); if (!bAskLeave && G->Phase != EMobaPhase::Ended && (bL || !G->Terres)) { bAskLeave = true; Son(); return true; }
+		bAskLeave = false; OuvreReglages(false); if (bL) { L->Quitte(); } else { G->Restart(false); } return true;
+	}
 
 	// Boutique
 	case EAct::SelectItem:
@@ -311,7 +317,7 @@ void AMobaHUD::DrawShop()
 		static float Long = 0; const float IX = X + 96, IW = LW - 96 - 30, Top = Y + 114, Bas = Y + HH - 96, Pas = 69, Q0 = Top + 8 - Defile(30, IX, Top, IW, Bas - Top, Long, 100); const int32 Cols = FMath::FloorToInt(IW / Pas); float Q = Q0; const FString Mot = Nu(Textes[3].TrimStartAndEnd());
 		for (int32 F : { 1, 0, 6, 2, 3, 4, 5 })
 		{
-			TArray<int32> L; for (int32 i = 0; i < Its.Num(); ++i) { if (Its[i].Rang == F && (F != 0 || Its[i].Cost > 0) && (bCherche || Convient(Its[i], ShopClasse)) && (Bits(Its[i]) & ShopFiltres) == ShopFiltres && (Mot.IsEmpty() || Nu(Its[i].Name).Contains(Mot) || Nu(Its[i].Desc).Contains(Mot) || Nu(Its[i].Texte).Contains(Mot))) { L.Add(i); } }
+			TArray<int32> L; for (int32 i = 0; i < Its.Num(); ++i) { if (Its[i].Rang == F && (F != 0 || Its[i].Cost > 0) && (bCherche || Convient(Its[i], ShopClasse)) && (Bits(Its[i]) & ShopFiltres) == ShopFiltres && (Mot.IsEmpty() || Nu(Its[i].Name).Contains(Mot) || Nu(Its[i].Desc).Contains(Mot) || Nu(Its[i].Texte).Contains(Mot) || (MobaLangue::Active() && (Nu(MobaLangue::Tr(Its[i].Name)).Contains(Mot) || Nu(MobaLangue::Tr(Its[i].Desc)).Contains(Mot) || Nu(MobaLangue::Tr(Its[i].Texte)).Contains(Mot))))) { L.Add(i); } }
 			if (!L.Num()) { continue; } L.Sort([&](int32 A1, int32 B1) { return Its[A1].Cost < Its[B1].Cost; });
 			Al = Own * Estompe(Q, 24, Top, Bas); Text(Familles[F], IX, Q + 12, 16, Gold, 0, Bold, true); Al = Own; Q += 32;
 			for (int32 i = 0; i < L.Num(); ++i) { const float TY = Q + (i / Cols) * 82; Objet(L[i], IX + 4 + (i % Cols) * Pas, TY, 50, Estompe(TY, 68, Top, Bas)); } Q += FMath::DivideAndRoundUp(L.Num(), Cols) * 82 + 10;

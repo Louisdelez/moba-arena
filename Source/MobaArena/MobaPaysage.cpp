@@ -1,4 +1,5 @@
 #include "MobaPaysage.h"
+#include "MobaReglages.h"
 #include "MobaArena.h"
 #include "MobaData.h"
 #include "MobaParticules.h"
@@ -31,11 +32,6 @@ namespace
 			static const TPair<const TCHAR*, const TCHAR*> Voisins[] = { { TEXT("SM_S_RocNoir"), TEXT("SM_RockA") }, { TEXT("SM_S_Stalagmite"), TEXT("SM_Gravats0") }, { TEXT("SM_S_G"), TEXT("SM_RockC") }, { TEXT("SM_S_Cailloux"), TEXT("SM_K_Galet1") }, { TEXT("SM_S_Branche"), TEXT("SM_K_Racines0") }, { TEXT("SM_S_Herbes"), TEXT("SM_Tuft1") }, { TEXT("SM_S_Buisson"), TEXT("SM_Broad") }, { TEXT("SM_S_Champi"), TEXT("SM_Mushroom") }, { TEXT("SM_S_BoisMort"), TEXT("SM_Stump") }, { TEXT("SM_S_Souche"), TEXT("SM_Stump") }, { TEXT("SM_S_Dune"), TEXT("SM_Talus0") }, { TEXT("SM_S_Ruine"), TEXT("SM_MurB0") }, { TEXT("SM_S_Entree"), TEXT("SM_K_Falaise1") } };
 			N.Reset(); for (const auto& V : Voisins) { if (Nom.StartsWith(V.Key)) { N = V.Value; break; } } UE_LOG(LogMoba, Warning, TEXT("PAYSAGE : %s manque, remplace par %s"), *Nom, *N);
 		}
-		else if (N.StartsWith(TEXT("SM_E_")) && !FPackageName::DoesPackageExist(TEXT("/Game/Moba/Meshes/") + N))
-		{
-			static const TPair<const TCHAR*, const TCHAR*> Voisins[] = { { TEXT("SM_E_Tribune"), TEXT("SM_Gradins") }, { TEXT("SM_E_RoseeO"), TEXT("SM_K_Remede") }, { TEXT("SM_E_RoseeF"), TEXT("SM_S_BuissonVide") }, { TEXT("SM_E_CardonO"), TEXT("SM_S_BuissonPlein") }, { TEXT("SM_E_CardonF"), TEXT("SM_S_BuissonVide") }, { TEXT("SM_E_PilierSol"), TEXT("SM_K_Colonne1") }, { TEXT("SM_E_Pilier"), TEXT("SM_K_Colonne0") }, { TEXT("SM_E_Passe"), TEXT("SM_K_Faille") }, { TEXT("SM_E_Metier"), TEXT("SM_S_Metier") }, { TEXT("SM_E_Porte"), TEXT("SM_Arche") }, { TEXT("SM_E_Echoppe"), TEXT("SM_K_Etal") }, { TEXT("SM_E_ForgeDons"), TEXT("SM_S_Four") }, { TEXT("SM_E_CoffreR"), TEXT("SM_K_CoffreR") }, { TEXT("SM_E_Bannerole"), TEXT("SM_K_Banniere0") }, { TEXT("SM_E_Vasque"), TEXT("SM_S_Brasero") }, { TEXT("SM_E_Menhir"), TEXT("SM_K_Stele") }, { TEXT("SM_E_Gerbe"), TEXT("SM_S_Ble3") }, { TEXT("SM_E_RideauT"), TEXT("SM_S_FilsPendus") }, { TEXT("SM_E_BlocGel"), TEXT("SM_K_Glacon0") }, { TEXT("SM_E_Bobine"), TEXT("SM_S_Tombe") }, { TEXT("SM_E_Colis"), TEXT("SM_K_Caisse0") }, { TEXT("SM_E_Faucheuse"), TEXT("SM_K_Charrette") }, { TEXT("SM_E_Canon"), TEXT("SM_K_Loco") }, { TEXT("SM_E_Fontaine"), TEXT("SM_K_Source") }, { TEXT("SM_E_Givrier"), TEXT("SM_K_PileGel") } };
-			N.Reset(); for (const auto& V : Voisins) { if (Nom.StartsWith(V.Key)) { N = V.Value; break; } } UE_LOG(LogMoba, Warning, TEXT("PAYSAGE : %s manque, remplace par %s"), *Nom, *N);
-		}
 		UStaticMesh* S = N.IsEmpty() ? nullptr : Moba::Mesh(N); Vus.Add(Nom, S); return S;
 	}
 	FTransform Asseoit(UStaticMesh* S, const FVector& P, const FRotator& R, float Large)
@@ -47,7 +43,7 @@ namespace
 	FString Voile(const FString& Nom)
 	{
 		static TMap<FString, FString> Vus; if (const FString* X = Vus.Find(Nom)) { return *X; } FString R;
-		for (const TCHAR* X : { TEXT("SM_Tree"), TEXT("SM_K_ArbreGeant"), TEXT("SM_K_Sapin"), TEXT("SM_K_Palmier"), TEXT("SM_K_Pommier"), TEXT("SM_K_Colonne"), TEXT("SM_K_Falaise"), TEXT("SM_S_Mur"), TEXT("SM_S_Porte"), TEXT("SM_S_Tour"), TEXT("SM_S_Ruine"), TEXT("SM_S_RocNoir"), TEXT("SM_S_EntreeGrotte"), TEXT("SM_S_SortieGrotte"), TEXT("SM_S_Statue"), TEXT("SM_S_AutelFils"), TEXT("SM_S_CampTente"), TEXT("SM_S_Puits"), TEXT("SM_S_Etai"), TEXT("SM_S_Stalagmite"), TEXT("SM_S_GrandCoffre"), TEXT("SM_S_Lampadaire"), TEXT("SM_S_Banniere"), TEXT("SM_E_Pilier"), TEXT("SM_E_Porte"), TEXT("SM_E_Tribune"), TEXT("SM_E_Menhir"), TEXT("SM_E_RideauT"), TEXT("SM_E_Bannerole"), TEXT("SM_E_Echoppe"), TEXT("SM_E_Metier"), TEXT("SM_E_ForgeDons"), TEXT("SM_E_Gerbe"), TEXT("SM_K_Muraille"), TEXT("SM_K_MurSable"), TEXT("SM_K_Haie"), TEXT("SM_K_Glacon"), TEXT("SM_K_PileGel"), TEXT("SM_K_Stele") })
+		for (const TCHAR* X : { TEXT("SM_Tree"), TEXT("SM_K_ArbreGeant"), TEXT("SM_K_Sapin"), TEXT("SM_K_Palmier"), TEXT("SM_K_Pommier"), TEXT("SM_K_Colonne"), TEXT("SM_K_Falaise"), TEXT("SM_S_Mur"), TEXT("SM_S_Porte"), TEXT("SM_S_Tour"), TEXT("SM_S_Ruine"), TEXT("SM_S_RocNoir"), TEXT("SM_S_EntreeGrotte"), TEXT("SM_S_SortieGrotte"), TEXT("SM_S_Statue"), TEXT("SM_S_AutelFils"), TEXT("SM_S_CampTente"), TEXT("SM_S_Puits"), TEXT("SM_S_Etai"), TEXT("SM_S_Stalagmite"), TEXT("SM_S_GrandCoffre"), TEXT("SM_S_Lampadaire"), TEXT("SM_S_Banniere"), TEXT("SM_E_Roc"), TEXT("SM_E_Pilier"), TEXT("SM_E_Porte"), TEXT("SM_E_Tribune"), TEXT("SM_E_Menhir"), TEXT("SM_E_RideauT"), TEXT("SM_E_Bannerole"), TEXT("SM_E_Echoppe"), TEXT("SM_E_Metier"), TEXT("SM_E_ForgeDons"), TEXT("SM_E_Gerbe"), TEXT("SM_E_Passe"), TEXT("SM_E_BlocGel"), TEXT("SM_E_Vasque"), TEXT("SM_E_Faucheuse"), TEXT("SM_E_Canon"), TEXT("SM_E_Fontaine"), TEXT("SM_E_Givrier"), TEXT("SM_K_Muraille"), TEXT("SM_K_MurSable"), TEXT("SM_K_Haie"), TEXT("SM_K_Glacon"), TEXT("SM_K_PileGel"), TEXT("SM_K_Stele") })
 		{
 			if (!Nom.StartsWith(X)) { continue; } const FString Q = TEXT("MI_") + Nom.Mid(3) + TEXT("_T"); if (FPackageName::DoesPackageExist(TEXT("/Game/Moba/Materials/") + Q)) { R = Q; } else if (Nom.StartsWith(TEXT("SM_K_Sapin")) || Nom.StartsWith(TEXT("SM_K_Palmier")) || Nom.StartsWith(TEXT("SM_K_Pommier"))) { R = TEXT("M_LeafT"); } break;
 		}
@@ -191,7 +187,7 @@ void AMobaPaysage::Suit(const FVector& Centre, float Dt)
 	// Demander ce qui manque, du plus pres au plus loin
 	bPret = true; for (int32 r = 0; r <= Anneau; ++r) { for (int32 y = -r; y <= r; ++y) { for (int32 x = -r; x <= r; ++x) { if (FMath::Max(FMath::Abs(x), FMath::Abs(y)) != r) { continue; } const FIntPoint Q = C + FIntPoint(x, y); const FVue* V = Vues.Find(Q); if (V && V->bSol) { continue; } if (r <= 1) { bPret = false; } if (!Travaux.Contains(Q) && Travaux.Num() < 10) { Lance(Q); } } } }
 	}
-	for (const FIntPoint& Q : TArray<FIntPoint>(M->SaleSol.Array())) { M->SaleSol.Remove(Q); if (Vues.Contains(Q)) { Lance(Q); } }
+	for (const FIntPoint& Q : TArray<FIntPoint>(M->SaleSol.Array())) { M->SaleSol.Remove(Q); if (Vues.Contains(Q) || Travaux.Contains(Q)) { Lance(Q); } }
 	// Un seul troncon pose par image, sauf au premier regard
 	int32 Reste = bPret ? 1 : 3; TArray<FIntPoint> Finis; for (const auto& X : Travaux) { if (X.Value->bFini) { Finis.Add(X.Key); } } Finis.Sort([&C](const FIntPoint& A, const FIntPoint& B) { return (A - C).SizeSquared() < (B - C).SizeSquared(); }); for (const FIntPoint& Q : Finis) { if (Reste-- <= 0) { break; } TSharedPtr<FTravail, ESPMode::ThreadSafe> T = Travaux.FindAndRemoveChecked(Q); Recoit(*T); M->SaleObjets.Remove(Q); }
 	for (const FIntPoint& Q : TArray<FIntPoint>(M->SaleObjets.Array())) { if (FVue* V = Vues.Find(Q); V && V->bSol && !Travaux.Contains(Q)) { Objets(*V); } M->SaleObjets.Remove(Q); }
@@ -236,7 +232,7 @@ void AMobaPaysage::Lumieres()
 
 void AMobaPaysage::Ciel(float J, bool bG, float Dt)
 {
-	bSousTerre = bG; CielT -= Dt; auto L = [](float A, float B, float X) { return FMobaGraine::Lisse(A, B, X); };
+	if (bSousTerre != bG) { bSousTerre = bG; CielT = 0; } CielT -= Dt; auto L = [](float A, float B, float X) { return FMobaGraine::Lisse(A, B, X); };
 	const float Lever = L(0.19f, 0.27f, J) * (1 - L(0.73f, 0.81f, J)); Nuit = bG ? 1.f : 1 - Lever; if (CielT > 0) { return; } CielT = 0.10f;
 	const float Haut = L(0.22f, 0.42f, J) * (1 - L(0.58f, 0.78f, J)), Dore = Lever * (1 - Haut);
 	if (Soleil)
@@ -245,6 +241,6 @@ void AMobaPaysage::Ciel(float J, bool bG, float Dt)
 		Soleil->SetWorldRotation(bLune ? FRotator(-52, -118, 0) : FRotator(FMath::Lerp(-30.f, -56.f, Haut), FMath::Lerp(-160.f, -76.f, Part), 0)); Soleil->SetIntensity(bG ? 0.f : Lune0 * F);
 		Soleil->SetLightColor(bLune ? FLinearColor(0.42f, 0.56f, 1.f) : FMath::Lerp(FLinearColor(1.f, 0.95f, 0.88f), FLinearColor(1.f, 0.52f, 0.24f), Dore));
 	}
-	if (Voute) { Voute->SetIntensity(Voute0 * (bG ? 0.72f : FMath::Lerp(0.42f, 1.05f, Lever))); Voute->SetLightColor(bG ? FLinearColor(0.72f, 0.74f, 1.f) : FMath::Lerp(FLinearColor(0.50f, 0.62f, 1.f), FLinearColor(1.f, 0.78f, 0.58f), Lever)); }
+	if (Voute) { Voute->SetIntensity(Voute0 * (bG ? 0.72f : FMath::Lerp(0.42f, 1.05f, Lever))); Voute->SetLightColor(bG ? FLinearColor(0.72f, 0.74f, 1.f) : FMath::Lerp(FLinearColor(0.50f, 0.62f, 1.f), FLinearColor(1.f, 0.78f, 0.58f), Lever)); Voute->SetLowerHemisphereColor(bG && MobaOpt::Num(EOpt::QDecor) < 4 ? FLinearColor::White * 0.35f : FLinearColor::Black); }		// grottes : sans Lumen, le metal ne reflete que du noir
 	if (Brume) { Brume->SetFogInscatteringColor(bG ? FLinearColor(0.0005f, 0.0008f, 0.0015f) : FMath::Lerp(FLinearColor(0.0015f, 0.0035f, 0.0090f), FMath::Lerp(FLinearColor(0.012f, 0.022f, 0.032f), FLinearColor(0.050f, 0.024f, 0.016f), Dore), Lever)); }
 }
