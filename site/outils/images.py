@@ -11,7 +11,6 @@ SORTIE = os.path.join(RACINE, 'site', 'images')
 # nom, source, cadrage (largeur, hauteur), qualite, hauteur de depart du cadrage quand la source est plus haute que voulu
 PLEINES = [
     ('fond-ouverture', 'Saved/Art/T_UI_Accueil.png', (1920, 1080), 78, 0),
-    ('fond-modes', 'docs/images/bois-vue-du-dessus.jpg', (1280, 720), 60, 0),
     ('carte-jouer', 'Saved/Art/T_UI_F1.png', (960, 540), 80, 0),
     ('carte-serveur', 'Saved/Art/T_UI_F76.png', (960, 540), 80, 0),
     ('carte-mods', 'Saved/Art/T_UI_F8.png', (960, 540), 80, 0),
@@ -23,6 +22,7 @@ PLEINES = [
     ('mode-terres', 'docs/images/terres.jpg', (720, 720), 82, 0),
     ('mode-lice', 'Saved/Art/T_UI_Carte6.png', (720, 720), 82, .16),
     ('mode-nuee', 'Saved/Art/T_UI_Carte7.png', (720, 720), 82, .12),
+] + [('fond-' + n, 'docs/images/%s-vue-du-dessus.jpg' % n, (1280, 720), 60, 0) for n in ('bois', 'val', 'pont', 'cratere', 'ile', 'terres', 'lice', 'nuee')
 ] + [('vignette-' + n, 'Saved/Art/T_UI_Carte%d.png' % i, (176, 176), 80, h) for i, (n, h) in enumerate([('bois', .16), ('val', .2), ('pont', .1), ('cratere', .1), ('ile', .16), ('terres', .16), ('lice', .16), ('nuee', .12)])]
 # Part laissee a gauche du cadrage quand la source est plus large que voulu (0,5 = au centre)
 DECALE = {'mode-cratere': .92, 'mode-bois': .32, 'mode-ile': .50, 'mode-terres': .30, 'mode-pont': .12}

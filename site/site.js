@@ -29,6 +29,20 @@
   for (const liste of document.querySelectorAll('[role=tablist]')) {
     const onglets = [...liste.children];
     const arc = liste.closest('section').querySelector('.arc');
+    // Derrière les modes, la carte de celui qui est choisi. Les images se chargent quand la section approche : le clic les trouve prêtes.
+    const terrain = liste.closest('section').querySelector('.terrain');
+    const images = [];
+    let devant = 0;
+    const carte = (i) => images[i] ||= Object.assign(new Image(), { alt: '', onerror: () => { images[i] = null; }, src: new URL(`images/fond-${onglets[i].id.slice(2)}.webp`, ici) });
+    const etale = async (i) => {
+      if (i === devant) return;
+      devant = i;
+      const image = carte(i);
+      try { await image.decode(); } catch { return; }
+      if (i !== devant) return;
+      terrain.append(image);
+      image.animate({ opacity: [0, 1] }, calme ? 0 : 500).onfinish = () => { while (image.previousSibling) image.previousSibling.remove(); };
+    };
     const choisit = (i, prend) => {
       onglets.forEach((o, j) => {
         o.setAttribute('aria-selected', i === j);
@@ -36,6 +50,7 @@
         document.getElementById(o.getAttribute('aria-controls')).classList.toggle('actif', i === j);
       });
       if (arc) arc.style.setProperty('--tour', i * 67 - 90 + 'deg');
+      if (terrain) etale(i);
       if (prend) onglets[i].focus({ preventScroll: true });
     };
     onglets.forEach((o, i) => {
@@ -51,6 +66,11 @@
     });
     choisit(0);
     liste.choisit = choisit;
+    if (terrain) new IntersectionObserver(([x], vue) => {
+      if (!x.isIntersecting) return;
+      vue.disconnect();
+      onglets.forEach((_, i) => carte(i));
+    }, { rootMargin: '400px' }).observe(terrain);
   }
 
   // ---------- Changer de langue, sans perdre l'endroit ni ce qui est choisi ----------
