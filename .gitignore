@@ -27,6 +27,9 @@
 /Content/Moba/Meshes/
 /Content/Moba/Textures/
 
+# --- Bande-annonce du site : trop lourde pour git, dans les Releases ; se refait avec site/outils/film.ps1 ---
+/site/videos/
+
 # --- Images de travail ---
 /Captures/
 /Art/affiches/avant/

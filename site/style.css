@@ -84,6 +84,16 @@ h1, h2 { font-family: var(--titre); font-weight: 700; font-style: italic; text-t
 @keyframes vient-gauche { from { transform: translateX(-90px); opacity: 0; } }
 @keyframes vient-droite { from { transform: translateX(90px); opacity: 0; } }
 
+/* ---------- La bande-annonce ---------- */
+.film { padding: clamp(48px, 6vh, 72px) max(var(--bord), calc(50vw - 600px)) clamp(72px, 11vh, 120px); text-align: center; }
+.ecran { position: relative; max-width: max(720px, calc((100svh - 300px) * 16 / 9)); margin: clamp(28px, 4vh, 44px) auto 0; box-shadow: 0 0 0 1px rgb(214 173 99 / .55), 0 30px 90px rgb(8 5 20 / .7); }
+.ecran video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #000; }
+.lire { position: absolute; inset: 0; display: grid; place-items: center; }
+.lire[hidden] { display: none; }
+.lire i { display: grid; place-items: center; width: clamp(68px, 8vw, 104px); aspect-ratio: 1; border-radius: 50%; background: var(--or); box-shadow: 0 0 0 7px rgb(15 13 24 / .5), 0 0 0 8px rgb(236 208 151 / .7); transition: background-color .3s, transform .45s var(--elan); }
+.lire i::before { content: ""; width: 34%; height: 40%; margin-left: 9%; background: #17132c; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.lire:hover i { background: var(--or-clair); transform: scale(1.08); }
+
 /* ---------- Champions et modes : le choix a gauche, le cercle a droite ---------- */
 .vitrine { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: clamp(32px, 5vw, 88px); padding: clamp(72px, 11vh, 120px) max(var(--bord), calc(50vw - 660px)); overflow: hidden; isolation: isolate; }
 .texte { display: flex; flex-direction: column; align-items: center; text-align: center; }

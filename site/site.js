@@ -25,6 +25,20 @@
     if (mot) b.append(Object.assign(document.createElement('small'), { textContent: mot }));
   }
 
+  // ---------- Bande-annonce : rien ne se charge avant le clic, l'image revient à la fin ----------
+  const film = document.querySelector('.film video');
+  if (film) {
+    const lire = document.querySelector('.lire');
+    const attend = (oui) => { film.controls = !oui; lire.hidden = !oui; };
+    lire.addEventListener('click', () => { attend(false); film.focus({ preventScroll: true }); film.play().catch(() => {}); });
+    film.addEventListener('ended', () => {
+      if (document.fullscreenElement) document.exitFullscreen();
+      film.load();
+      attend(true);
+    });
+    attend(true);
+  }
+
   // ---------- Onglets : un rôle, un mode ----------
   for (const liste of document.querySelectorAll('[role=tablist]')) {
     const onglets = [...liste.children];
