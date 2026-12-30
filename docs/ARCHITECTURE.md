@@ -31,7 +31,7 @@ Sauf mention contraire, les fichiers sont dans `Source/MobaArena`.
 | `MobaWorld` | voies, fontaines, autels, boutiques et décor posés sur la carte |
 | `MobaMarche` | la marche de toutes les unités : sur un sol lisse et dégagé, sans interroger la physique |
 | `MobaVision` | brouillard : ce que chaque équipe voit, et les murs qui cachent. Calculé à côté du jeu, sur un autre cœur |
-| `MobaBeteAnim` | animation des créatures |
+| `MobaHeroAnim`, `MobaBeteAnim` | animation des champions (le torse frappe pendant que les jambes courent) et des créatures |
 
 ### Champions, objets et runes
 
@@ -71,12 +71,13 @@ Sauf mention contraire, les fichiers sont dans `Source/MobaArena`.
 
 | Fichiers | Rôle |
 |---|---|
+| `MobaEpicube` | le compte confié par Epicube Hub au lancement : un jeton signé, et la preuve qu'il est bien à nous |
 | `MobaCentral` | le lien du jeu avec le service (JSON sur WebSocket) : compte, amis, groupe, recherche, sélection, bilan |
 | `MobaPartieCentrale` | côté serveur : tient une partie confiée par le service, puis rend ses résultats |
 | `MobaReseau` | passe aussi par le relais : chaque paquet porte alors le numéro d'un canal, et ce canal dit de quel compte il vient |
 | `MobaHUDCompte`, `MobaHUDSocial`, `MobaHUDJouer`, `MobaHUDProfil` | connexion, bandeau des amis, groupe et sélection, profil et classement |
 
-Dans `Central`, chaque fichier Go tient un sujet : `comptes`, `amis`, `groupes`, `files`, `choix`, `parties`, `serveurs`, `rangs`, `progres`, `relais`.
+Dans `Central`, chaque fichier Go tient un sujet : `comptes`, `amis`, `groupes`, `files`, `choix`, `parties`, `serveurs`, `rangs`, `progres`, `relais`, `epicube`. Les tables de la base sont dans `Central/sql`, un fichier numéroté par changement, appliqué une seule fois au démarrage.
 
 ### Interface et effets
 
@@ -121,6 +122,7 @@ Ne modifiez jamais ces fichiers à la main : le prochain passage du script les �
 
 - **Le service central ne connaît pas les règles du jeu.** Il fait se rencontrer les joueurs, puis reçoit un résultat. La machine qui héberge et les joueurs l'appellent tous : personne n'a de port à ouvrir.
 - **Le serveur a toujours raison.** En ligne, le client affiche ce que le serveur lui envoie, avec 20 à 50 ms de retard selon la connexion, pour lisser les mouvements. Une seule chose est jouée d'avance : la marche de son propre champion, corrigée en douceur si le serveur répond autre chose. Héberger depuis le jeu lance un serveur à côté : il n'y a qu'un seul chemin à tester.
+- **Le dernier coup annoncé est tenu.** `AMobaHero::CoupPrevu` (`MobaObjets.cpp`) refait le calcul d'une attaque sans la porter : il commande le trait sur la barre des sbires et l'épée dorée. Tout nouvel effet qui s'ajoute à chaque attaque doit y être écrit aussi.
 - **Chaque joueur se voit en bleu.** Les camps sont échangés à la lecture, chez le client.
 - **Une unité décide, puis marche, dans la même image.** Un ordre donné se voit donc à l'image suivante. L'ordre des calculs d'une image est décrit dans [Performance](PERFORMANCE.md).
 - **Hors de Nanite, un décor posé en miroir se dessine à l'envers** quand il partage son groupe avec des exemplaires normaux : `AMobaScenery::Separe` met ces exemplaires à part au lancement de la carte.

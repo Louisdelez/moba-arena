@@ -32,8 +32,10 @@ Toujours passer par les lanceurs : ils limitent le nombre de Blender ouverts en 
 | `terrain.py`, `ground.py`, `dallage.py`, `tiles.py` | relief et sols |
 | `cadres.py`, `client.py`, `hud.py`, `ui.py`, `police.py` | interface et police du jeu |
 | `tableaux.py`, `affiches/` | illustrations des champions |
+| `curseurs_combat.py` | les curseurs de combat : l'épée et ses variantes |
+| `bande-annonce/` | la bande-annonce : découpage, prises de vue dans le jeu, montage |
 
-Depuis le 29 décembre 2026, les icônes, les cadres et les illustrations du jeu viennent d'une autre chaîne (voir [Crédits](CREDITS.md)). Relancer les scripts des lignes « icônes », « interface » et « illustrations » remettrait les anciennes images dans `Saved\Art`.
+Depuis le 29 décembre 2026, les icônes, les cadres et les illustrations du jeu viennent d'une autre chaîne (voir [Crédits](CREDITS.md)). Relancer les scripts des lignes « icônes », « interface » et « illustrations » remettrait les anciennes images dans `Saved\Art`, et `ui.py curseurs` les anciens curseurs.
 
 ## Fabriquer un champion
 

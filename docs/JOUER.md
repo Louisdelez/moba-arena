@@ -1,12 +1,14 @@
 # Jouer
 
+![L'accueil du jeu](images/accueil.jpg)
+
 ## Installer le jeu
 
 1. Installez [Epicube Hub](https://github.com/Louisdelez/epicube-hub/releases/latest/download/epicube-hub-windows-x86_64-setup.exe), le launcher, et connectez-vous.
 2. Dans la **Boutique**, ouvrez Moba Arena, puis cliquez sur **Installer**. Si la connexion coupe, le téléchargement reprend où il en était.
 3. Cliquez sur **Jouer**.
 
-Pour une mise à jour, le launcher ne télécharge que ce qui a changé.
+Il faut Windows 64 bits, une carte graphique compatible DirectX 12 (Shader Model 6) et environ 13 Go de place. Pour une mise à jour, le launcher ne télécharge que ce qui a changé. En ligne, tout le monde doit avoir la même version : une ancienne est refusée avec un message clair.
 
 ## Les huit modes
 
@@ -16,14 +18,25 @@ Pour une mise à jour, le launcher ne télécharge que ce qui a changé.
 | **Le Val d'Orsombre** | 5 contre 5 | Trois voies, deux jungles, une rivière. La Vouivre au sud, le Silure au nord. Détruire le Nexus adverse. |
 | **Le Pont de Givrenuit** | de 1 contre 1 à 5 contre 5 | Une seule voie. En duel, chacun choisit son champion ; à plusieurs, ils sont tirés au sort. |
 | **Le Cratère de Verival** | Domination, 5 contre 5 | Cinq tours autour d'une étoile tombée. En tenir plus que l'adversaire vide son Nexus. |
-| **L'Île Recousue** | Battle royale, 50 combattants | Fouiller la campagne et les maisons, combattre, être le dernier debout pendant que la toile se referme. Une seule vie : quand on tombe, la partie est finie et on revient au lobby. |
+| **L'Île Recousue** | Battle royale, 50 combattants | Fouiller la campagne, entrer dans ses 38 bâtiments, combattre, être le dernier debout pendant que la toile se referme. Une seule vie : quand on tombe, la partie est finie et on revient au lobby. |
 | **Les Terres Décousues** | Survie, seul ou à plusieurs | Un monde né d'une graine : récolter, bâtir, cultiver, élever, descendre dans les grottes, battre les boss. |
 | **La Lice des Huit Fils** | Arène, 8 duos | Des manches à deux contre deux, et un marché entre chaque combat. |
 | **La Nuée** | 1 à 4 joueurs | Tenir quinze minutes contre des centaines de monstres, puis affronter celui qui les mène. |
 
 Les places vides sont prises par l'ordinateur, sur trois niveaux : débutants, intermédiaires, experts.
 
+![La Vouivre, dans la rivière du Val d'Orsombre](images/val-vouivre.jpg)
+
 ![Le choix de la carte](images/cartes.jpg)
+
+### Les cartes vues du ciel
+
+| | |
+|---|---|
+| ![Le Bois-sans-Aube vu du ciel](images/bois-vue-du-dessus.jpg) Le Bois-sans-Aube | ![Le Val d'Orsombre vu du ciel](images/val-vue-du-dessus.jpg) Le Val d'Orsombre |
+| ![Le Pont de Givrenuit vu du ciel](images/pont-vue-du-dessus.jpg) Le Pont de Givrenuit | ![Le Cratère de Verival vu du ciel](images/cratere-vue-du-dessus.jpg) Le Cratère de Verival |
+| ![Une région de l'Île Recousue vue du ciel](images/ile-vue-du-dessus.jpg) L'Île Recousue, une de ses régions | ![Un coin des Terres Décousues vu du ciel](images/terres-vue-du-dessus.jpg) Les Terres Décousues, un coin du monde |
+| ![Une arène de la Lice vue du ciel](images/lice-vue-du-dessus.jpg) La Lice des Huit Fils, une de ses arènes | ![Un terrain de la Nuée vu du ciel](images/nuee-vue-du-dessus.jpg) La Nuée, un de ses terrains |
 
 ## Le compte
 
@@ -36,6 +49,8 @@ Il faut un compte pour jouer. C'est un compte Epicube, le même dans le jeu, dan
 ## Trouver une partie
 
 **Jouer**, choisir une carte et un type de partie, puis **Lancer la recherche**. Dès que tout le monde a accepté, la sélection des champions commence.
+
+![Le choix du champion](images/choix-du-champion.jpg)
 
 | Type | Sélection |
 |---|---|
@@ -62,7 +77,7 @@ Il faut un compte pour jouer. C'est un compte Epicube, le même dans le jeu, dan
 
 La même page accepte aussi l'adresse IP ou le nom de domaine d'un serveur, par exemple `jeu.exemple.fr:7780`.
 
-**Quitter une partie** ne permet pas d'en lancer une autre : le jeu propose de la reprendre tant qu'elle dure. Quitter une sélection ou une partie fait attendre avant la suivante, et coûte des LP en classé.
+**Quitter une partie** ne permet pas d'en lancer une autre : le jeu propose de la reprendre tant qu'elle dure. Quitter une sélection ou une partie fait attendre avant la suivante, et coûte des LP en classé. Une partie contre l'ordinateur seul, elle, s'arrête quand on la quitte, et l'on peut rejouer aussitôt.
 
 ## Les rangs
 
@@ -96,6 +111,20 @@ Les touches suivent la **position** sur le clavier : le premier sort est sur A e
 | Zoom | molette | molette |
 | Menu | Échap | Échap |
 
+## Attaquer et achever un sbire
+
+Un sbire ne donne son or qu'à la personne qui lui porte le dernier coup. Le jeu aide à le réussir :
+
+- **le curseur devient une épée** sur un ennemi, et une épée grise sur un bâtiment encore protégé ;
+- **un trait sur la barre de vie** du sbire marque ce que votre prochaine attaque enlève ;
+- **la barre s'éclaircit et l'épée devient dorée** quand cette attaque le tue.
+
+Le calcul compte les objets, les runes et le passif du champion, jamais la chance : un coup critique n'est pas promis. Pour s'en passer : réglages, page **Interface**, ligne **Aide au dernier coup**.
+
+## Le son
+
+Chaque champion a sa voix et ses bruits de sorts, chaque carte sa musique. Les réglages, page **Son**, donnent un volume et une coupure à part pour la musique, les voix des champions, les annonces, les sorts et combats, et l'interface.
+
 ## La langue
 
 Le jeu parle français et anglais. Il démarre dans la langue de Windows ; pour en changer : réglages, page **Jeu**, ligne **Langue**. En ligne, chaque personne voit le jeu dans sa langue.
@@ -103,10 +132,12 @@ Le jeu parle français et anglais. Il démarre dans la langue de Windows ; pour 
 ## Ce que contient le jeu
 
 - **90 champions**, chacun avec un passif, quatre sorts, une histoire et une origine : [la liste complète](CHAMPIONS.md).
-- **214 objets**, dont les composants, les bottes et les objets majeurs.
+- **214 objets**, dont les composants, les bottes et les objets majeurs, dans une boutique qui conseille selon le champion.
 - **Des voies de runes** à combiner et **20 sorts d'invocateur**.
 - **Un client complet dans le jeu** : accueil, salon, sélection des champions, collection, magasin, profil, réglages.
 - **Des mods**, à activer depuis la page Mods : [comment en faire](MODS.md).
+
+![La boutique](images/boutique.jpg)
 
 ## Jouer à plusieurs
 

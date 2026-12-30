@@ -2,7 +2,7 @@
 
 Chacun vient d'un endroit différent du monde, avec son métier, son époque et son humour. Les histoires complètes se lisent dans le jeu, page du champion, onglet Histoire.
 
-![Quelques champions](images/champions.jpg)
+![Les 90 champions, dans l'ordre de cette page](images/champions.jpg)
 
 ## Combattants (17)
 

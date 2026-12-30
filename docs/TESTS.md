@@ -48,10 +48,17 @@ Le jeu sait se lancer seul, jouer, prendre des captures et se fermer. Les résul
 | `-MobaAutoPlay` | l'ordinateur joue à votre place |
 | `-MobaShots=20+30` | captures à ces secondes |
 | `-MobaSpeed=N`, `-MobaEnd=N` | vitesse du jeu, et seconde de fin |
+| `-MobaEquipe=0+1+2+3+4+5` | les champions de la partie, votre équipe d'abord |
+| `-MobaChoix=jeu/lice` ou `jeu/nuee` | lance la Lice ou la Nuée, sur le niveau `Terres` |
+| `-MobaUI=mode+salon+voir14` | un écran par capture : `accueil`, `mode`, `collection`, `voirN`, `pickN`, `runes`, `shop`, `score`… (liste dans `AMobaHUD::Auto`) ; `tipX_Y` garde l'écran et place la souris à ce point, en pixels |
+| `-MobaFocus=x/y`, `-MobaCam=a/b/c` | où regarde la caméra ; son inclinaison, sa distance et sa hauteur, sans interface |
+| `-MobaMatchClock` | compte les secondes des captures depuis le début de la partie |
 | `-MobaVitrine` | tous les sorts, côte à côte |
 | `-MobaBetes=…`, `-MobaPets=…`, `-MobaSbires` | défilé des créatures, des invocations, des sbires |
 | `-MobaPose=n/x/y+…` | pose ces champions là, immobiles |
 | `-MobaBalises=n/x/y+…` | ces champions posent une balise de guet là, à 12 secondes de partie |
+| `-MobaCoups` | écrit dans le journal chaque dernier coup prévu, puis le dégât réel |
+| `-MobaPointe=sbire`, `tour`, `protege`, `allie` ou `rien` | pose la souris là, pour contrôler le curseur |
 | `-MobaCamp=0` à `3` | combat contre un camp de la jungle |
 | `-MobaEssaiTerres` | une partie de survie jouée pas à pas, qui dit ce qui marche |
 | `-MobaVisite="…"` | visite guidée du mode survie, pour les captures |

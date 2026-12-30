@@ -109,7 +109,7 @@ Fermez le jeu et Unreal avant de lancer la fabrication. Une fois fini, vérifiez
 .\Scripts\publie.ps1 -Version 0.3.0 -Ouvre                   # rend la version publique
 ```
 
-Le jeu et le serveur sont coupés en morceaux d'environ 1 Mo (`Scripts\decoupe`), réunis dans des paquets que GitHub accepte. Epicube Hub voit la nouvelle version tout seul et ne télécharge que les morceaux absents du disque ; `moba-arena-serveur.exe` fait de même pour le serveur. Une version se sert des paquets des précédentes : **ne supprimez jamais une ancienne version de GitHub**. Les nouveautés s'écrivent dans `Scripts\distribution\notes\<version>.md`.
+Le jeu et le serveur sont coupés en morceaux d'environ 1 Mo (`Scripts\decoupe`), réunis dans des paquets que GitHub accepte. Epicube Hub voit la nouvelle version tout seul et ne télécharge que les morceaux absents du disque ; `moba-arena-serveur.exe` fait de même pour le serveur. Une version se sert des paquets des précédentes : **ne supprimez jamais une ancienne version de GitHub**. Les nouveautés s'écrivent dans `Scripts\distribution\notes\<version>.md`, en texte simple : Epicube Hub les montre telles quelles. Quand le réseau du jeu change, le numéro `FMobaPrise::Version` monte : les deux versions ne peuvent plus jouer ensemble, et le serveur se publie en même temps que le jeu.
 
 ## Ce qui n'est pas dans le dépôt
 

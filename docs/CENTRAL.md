@@ -145,6 +145,8 @@ Sur un seul PC, ajoutez `local` : `central local suspend pseudo 7`.
 
 Ce fichier contient le mot de passe de la base : il ne se partage pas.
 
+Les 500 000 essences données à chaque nouveau compte ne sont pas un réglage : c'est la valeur par défaut de la table `profils`, posée par `Central/sql/003_essence.sql`. Pour la changer, ajoutez un fichier numéroté à la suite.
+
 ## Comptes et sécurité
 
 - Les mots de passe ne sont jamais gardés, seulement leur empreinte (Argon2id). Le code de secours, montré une seule fois, est gardé de la même façon.
