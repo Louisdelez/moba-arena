@@ -15,7 +15,7 @@ Ce guide explique comment ouvrir et compiler le projet à partir du dépôt. Pou
 | Go | 1.27 | compiler le [service central](CENTRAL.md) : comptes, amis, recherche de parties |
 | PostgreSQL | 14 ou plus récent | la base du service ; il suffit que son dossier existe, le service s'occupe du reste |
 | Carte graphique | compatible DirectX 12, Shader Model 6 | jouer |
-| Place libre | environ 15 Go à télécharger, puis 17 Go une fois décompressés | les graphismes et les sons |
+| Place libre | environ 16 Go à télécharger, puis 17 Go une fois décompressés | les graphismes et les sons |
 
 Repère de performance : sur une RTX 3060 et un Core i5-12400F, en 1920 × 1080 et qualité Haute (celle par défaut), la carte 5 contre 5 tourne à environ 250 images par seconde et utilise un peu moins de 5 Go de mémoire vidéo. Les autres modes sont dans [Performance](PERFORMANCE.md).
 
