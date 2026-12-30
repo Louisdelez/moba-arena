@@ -141,7 +141,9 @@ public:
 	float FeetZ() const;
 	/** Derniere position sure, pour ramener une unite sortie de la carte. */
 	FVector LastGood = FVector::ZeroVector;
-	float NavCheckT = 0.f;
+	float NavCheckT = 0.f, PerduT = 0.f;
+	/** Posee expres hors du sol praticable (en vol, accrochee a quelqu'un) : le filet de securite n'y touche pas. */
+	virtual bool SansFilet() const { return false; }
 	bool bHasGood = false;
 	FVector Ground() const { return FVector(GetActorLocation().X, GetActorLocation().Y, FeetZ()); }
 	virtual float HeadHeight() const { return 200.f; }
@@ -169,6 +171,9 @@ public:
 	bool Montre() const { return bShown; }
 	bool Arme() const { return WindupT > 0; }
 	bool PretAFrapper() const { return AttackCD <= 0; }
+	float ResteElan() const { return WindupT; }
+	/** En ligne : chez le joueur, l'attaque etait deja partie quand l'ordre a ete donne. Le serveur, un rien en retard, la donne aussi. */
+	bool bElanDit = false;
 	/** Position tenue tant que la touche est enfoncee : les ordres attendent. */
 	bool bTenu = false;
 
@@ -186,7 +191,7 @@ public:
 	virtual void TickPantin(float Dt);
 
 protected:
-	friend class AMobaTerres; friend class AMobaEpreuve; friend class AMobaArene; friend class AMobaNuee;
+	friend class AMobaHero; friend class AMobaTerres; friend class AMobaEpreuve; friend class AMobaArene; friend class AMobaNuee;
 	virtual void Durees(TArray<float*, TInlineAllocator<32>>& L);
 	// --- Runes : sans effet hors des champions ---
 	/** Vrai si un voile arrete ce sort. */
@@ -232,6 +237,8 @@ protected:
 	void FireAttack();
 	/** Attaque annulee avant le coup : la recharge est rendue. */
 	void AnnuleElan() { if (WindupT > 0) { WindupT = 0; AttackCD = 0; } }
+	/** Ordre de marcher ou de s'arreter pendant l'elan : comme AnnuleElan, sauf dans les derniers instants, ou le coup part quand meme. */
+	void LacheElan(); static constexpr float ElanSur = 0.035f; bool ElanSurs() const { return WindupT > 0 && WindupT <= ElanSur; }
 	void Separate(float Dt); float SerreT = 0;
 	void ApplyModel(const FString& MeshName, float Scale);
 

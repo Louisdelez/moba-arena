@@ -33,6 +33,37 @@ def load(p):
 
 
 # ----------------------------------------------------------------- Textures
+def finesse(n):
+    """Plus grand cote utile de l'image T_<objet>_<C|N|M> : table faite par finesse.py d'apres la taille de l'objet a l'ecran."""
+    if not FINESSE:
+        p = os.path.join(W.HERE, "finesse.json")
+        FINESSE.update(json.load(open(p)) if os.path.exists(p) else {"": 0})
+    q = FINESSE.get(n[2:-2])
+    return (q[n.endswith("_M")] if q else 0) or 4096
+
+
+FINESSE = {}
+
+
+def step_finesse():
+    """Applique la table aux images deja importees."""
+    if not FINESSE:
+        finesse("T__C")
+    L = [q + k for q in sorted(FINESSE) if q for k in ("_C", "_N", "_M") if wanted("T_" + q + k + ".")]
+    fait = 0
+    for i, q in enumerate(L):
+        a, t = load(ROOT + "/Art/T_" + q), finesse("T_" + q)
+        if a and a.get_editor_property("max_texture_size") != t:
+            a.set_editor_property("max_texture_size", t)
+            EAL.save_loaded_asset(a)
+            fait += 1
+        a = None
+        if not i % 12:
+            unreal.SystemLibrary.collect_garbage()
+        if not i % 120:
+            log("finesse : %d / %d" % (i, len(L)))
+    log("images ramenees a leur taille utile : %d" % fait)
+
 def step_tex():
     C = unreal.TextureCompressionSettings
     tasks = []
@@ -71,6 +102,7 @@ def step_tex():
             else:
                 a.set_editor_property("srgb", True)
                 a.set_editor_property("compression_settings", C.TC_BC7)
+            a.set_editor_property("max_texture_size", finesse(n))      # au-dela, la carte graphique paie pour rien
             if n.startswith("T_H") and n[3:4].isdigit():
                 allege.groupe(a)
             if n in ETENDUES:
@@ -78,6 +110,9 @@ def step_tex():
                     a.set_editor_property(ax, unreal.TextureAddress.TA_CLAMP)
             EAL.save_loaded_asset(a)
         log("textures : %d / %d" % (min(k + 12, len(tasks)), len(tasks)))
+        lot = a = t = None
+        tasks[k:k + 12] = [None] * len(tasks[k:k + 12])
+        unreal.SystemLibrary.collect_garbage()
 
 
 # ----------------------------------------------------------------- Matieres
@@ -621,10 +656,23 @@ def read_mesh(path, enc=False, tint=None):
     return dm, nt
 
 
+# Part des triangles gardee par le modele de secours, la ou le reglage du moteur abime la forme (feuilles, troncs, fils)
+SECOURS = dict(K_Racines0=.151, K_Racines1=.132, TreeDead=.039, TreeR1=.153, TreeT1=.081, TreeT2=.05, TreeT3=.064,
+               TreeA=.2, TreeB=.235, TreeC=.225, TreeG=.18, K_Palmier0=1, K_Palmier1=1, K_ArbreGeant0=1, K_ArbreGeant1=1, K_Nenuphar0=.8, K_Nenuphar1=.75, K_Roseau0=.82, K_Roseau1=.85, Grass0=.79, Grass1=.79, Grass2=.78,
+               Haute0=.94, Haute1=.94, Haute2=.94, Broad=.93, FlowerA=.9, FlowerB=.9, Tuft0=.88, Tuft1=.88, Tuft2=.88, S_Ble1=.84, S_Ble2=.84, S_Courge2=.92, S_Courge3=1, S_Pousse=.8, S_Pousse2=.6, WebArch=.31,
+               Chariot=.2, K_Grue=.18, K_Charrette=.2, K_Aiguille=.8, K_Tour=.08, K_MurailleBout=.07, Bataille=.13, Gravats0=.11, Gravats1=.11, Gravats2=.11, Grille=.4)
+
 def repli(m):
     """Modele de secours, celui que montrent les crans sans Nanite : un triangle pour vingt points d'ecran a la camera du jeu, jamais moins que ce que propose le moteur.
     Le modele complet n'est pas touche. Renvoie (avant, apres) si quelque chose a change."""
     s = m.get_editor_property("nanite_settings")
+    part = SECOURS.get(m.get_name()[3:])
+    if part and s.get_editor_property("enabled"):
+        avant = m.get_num_triangles(0)
+        s.set_editor_property("fallback_target", unreal.NaniteFallbackTarget.PERCENT_TRIANGLES)
+        s.set_editor_property("fallback_percent_triangles", part)
+        m.set_editor_property("nanite_settings", s)
+        return avant, m.get_num_triangles(0)
     fin = m.get_name().startswith("SM_K_Sapin")              # aiguilles : sous la moitie des triangles, elles se cassent en eclats
     if not s.get_editor_property("enabled") or not fin and m.get_name().startswith(("SM_Tree", "SM_K_Racines", "SM_K_Palmier", "SM_K_Pommier", "SM_K_ArbreGeant", "SM_Grass", "SM_Niche", "SM_Grotte")):
         return None
@@ -703,6 +751,9 @@ def step_mesh():
         EAL.save_loaded_asset(sm)
         n += 1
         log("%s : %d triangles, %s" % (name, nt, mt.get_name() if mt else "SANS MATIERE"))
+        dm = sm = r = None
+        if not n % 4:
+            unreal.SystemLibrary.collect_garbage()
     # Lueurs contenues : les facettes et les couleurs restent lisibles
     for q, g, b in (("ChampA", .9, .50), ("ChampB", .9, .50), ("ChampC", .9, .50), ("Eggs", .55, .42), ("Cocoon", 1.0, .40), ("Terreau0", 0, .62), ("Terreau1", 0, .62), ("Terreau2", 0, .62), ("NexusBase", .55, 1.0), ("InhibBase", .55, 1.0), ("Talus0", 0, .85), ("Talus1", 0, .85), ("Talus2", 0, .85), ("K_Marche0", 0, .47), ("K_Marche1", 0, .47), ("K_Marche2", 0, .47), ("K_Marche3", 0, .47), ("NicheGolem", 0, 1.9), ("NicheWolf", 0, 1.9), ("NicheWisp", 0, 1.9)):
         if load(ROOT + "/Art/T_%s_C" % q):
@@ -738,6 +789,17 @@ def squelettes():
     return D
 
 
+def lit_poids(f):
+    """Poids calcules avec le modele (D:\\Programmes\\IA-3D) : os, puis pour chaque sommet jusqu'a huit os et leur part."""
+    with open(f, "rb") as h:
+        no, nv, k = struct.unpack("<III", h.read(12))
+        noms = [h.read(struct.unpack("<I", h.read(4))[0]).decode() for _ in range(no)]
+        I, P = array.array("i"), array.array("f")
+        I.frombytes(h.read(nv * k * 4))
+        P.frombytes(h.read(nv * k * 4))
+    return noms, nv, k, I, P
+
+
 def step_hero():
     """Pose chaque champion sculpte sur le squelette du mannequin : poids copies du corps le plus proche, ou fixes par l'etiquette du sommet."""
     import time
@@ -748,7 +810,7 @@ def step_hero():
     corps = squelettes()
     for i, name in [(k, "SK_H%d" % k) for k in range(90)] + [(66, "SK_H66B")]:      # Magda a deux corps : marteau et canon, une seule matiere
         f = os.path.join(ART, name + ".mesh")
-        if not wanted(name) or not os.path.exists(f):
+        if not wanted(name + ".") or not os.path.exists(f):
             continue
         t0 = time.time()
         body = "SKM_Manny_Simple" if i in (0, 3, 4, 8, 9, 10, 12, 15, 16, 19, 21, 24, 25, 26, 27, 29) or corps.get(i) == "Manny" else "SKM_Quinn_Simple"
@@ -778,7 +840,21 @@ def step_hero():
                     bad.add(b)
             return bone[b]
         n = 0
-        for v in range(nv):
+        prets = os.path.join(ART, name + ".poids")
+        if os.path.exists(prets):                                # corps refait : chaque sommet arrive avec ses poids
+            noms, nq, k, I, Q = lit_poids(prets)
+            assert nq == nv, (name, nq, nv)
+            ix = [index(b) for b in noms]
+            for v in range(nv):
+                L = []
+                for j in range(v * k, v * k + k):
+                    if Q[j] > 0 and ix[I[j]] >= 0:
+                        e = unreal.GeometryScriptBoneWeight()
+                        e.bone_index, e.weight = ix[I[j]], Q[j]
+                        L.append(e)
+                GB.set_vertex_bone_weights(dm, v, L)
+                n += 1
+        for v in range(0 if n else nv):
             tag = int(round(C[v * 4]))
             x, y, z = P[v * 3], P[v * 3 + 1], P[v * 3 + 2]
             key = tag if S.TAGS[tag] not in ("skirt", "cape", "hair", "poncho") else (tag, int(x), int(z))
@@ -801,7 +877,7 @@ def step_hero():
             EAL.delete_asset(path)
         o = unreal.GeometryScriptCreateNewSkeletalMeshAssetOptions()
         o.enable_recompute_normals, o.enable_recompute_tangents, o.use_mesh_bone_proportions = False, True, True
-        mi = instance("H%d" % i, "M_Champion")
+        mi = instance(name[3:] if load(ROOT + "/Art/T_%s_C" % name[3:]) else "H%d" % i, "M_Champion")
         r = GN.create_new_skeletal_mesh_asset_from_mesh(dm, sk.get_editor_property("skeleton"), path, o)
         new = [q for q in (r if isinstance(r, tuple) else (r,)) if isinstance(q, unreal.SkeletalMesh)]
         if not new:
@@ -815,6 +891,8 @@ def step_hero():
         new.set_editor_property("physics_asset", sk.get_editor_property("physics_asset"))
         EAL.save_loaded_asset(new)
         log("%s : %d sommets, %d poids imposes, os absents %s, %.0f s" % (name, nv, n, sorted(bad), time.time() - t0))
+        dm = new = r = None
+        unreal.SystemLibrary.collect_garbage()
 
 
 def step_level():

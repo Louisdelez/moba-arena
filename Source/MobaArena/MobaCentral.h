@@ -173,6 +173,8 @@ public:
 	static FString Adresse(); static FString Hote(const FString& Url); static FString OuRelais(const FMobaJ& M, const FString& Url = FString());
 	/** On vient de sortir d'un serveur donne par le service. bFinie : la partie etait terminee pour nous ; bCoupee : le reseau, pas la personne. */
 	void Quittee(const FMobaVa& V, bool bFinie, bool bCoupee);
+	/** On part pour de bon. Contre l'ordinateur seul, la partie s'arrete la ; s'il y a quelqu'un d'autre, elle nous attend. */
+	void Part(const FMobaEnCours& E);
 
 private:
 	void Message(const FMobaJ& M); void Bienvenue(const FMobaJ& M); void Profil(const FMobaJ& P); void Va(const FMobaJ& M); void Ouvre(const FMobaEnvoi& E, const TCHAR* SiMail = TEXT("")); void Vide(); void LitPrefs(const FMobaJ& P); void EcritPrefs(); void LanceLocal(); void Repond(int64 N, const FMobaJ& M, const FString& Non); void Essai(float Dt);

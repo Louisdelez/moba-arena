@@ -77,6 +77,8 @@ public:
 	bool Relie() const { return EnLigne() && Prise->Etat == 2 && bSalon; }
 	bool EnPartie() const { return bPartie; }
 	bool Heberge() const { return Enfant.IsValid(); }
+	/** Quelqu'un d'autre joue cette partie : il n'y a pas que l'ordinateur. */
+	bool Accompagne() const { for (int32 i = 0; i < Salon.S.Num(); ++i) { if (i != Salon.MaPlace && Salon.S[i].Num >= 0) { return true; } } return false; }
 	void Rejoint(const FString& Ou);
 	/** bPrivee : seuls les amis de qui l'ouvre la voient et y entrent ; sinon tout le monde, par la liste ou par la recherche. */
 	void Heberge(const FString& Nom, int32 Carte, bool bPrivee, int32 Port);

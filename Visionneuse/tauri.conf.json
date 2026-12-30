@@ -1,0 +1,8 @@
+{
+  "productName": "Visionneuse",
+  "version": "1.0.0",
+  "identifier": "arena.moba.visionneuse",
+  "build": { "frontendDist": "ui" },
+  "app": { "withGlobalTauri": true, "windows": [], "security": { "csp": null } },
+  "bundle": { "icon": ["icons/icon.ico"] }
+}

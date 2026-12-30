@@ -22,7 +22,7 @@ enum class EOpt : uint8
 	// Jeu
 	AttaqueAuto, PorteeTours, BorneSort, AttaqueCurseur, CibleBascule, ApercuSorts, AchatPieces, ApprendSort,
 	RapideO1, RapideO2, RapideO3, RapideO4, RapideO5, RapideO6, RapideO7,
-	Rendu, Langue, Latence,
+	Rendu, Langue, Latence, VolMusique, VolVoix, MuetMusique, MuetVoix,
 	Nb
 };
 
@@ -74,8 +74,6 @@ namespace MobaOpt
 	float Delai();
 	/** Jusqu'ou vont les ombres : ce que voit la camera a cette distance du sol (0 : comme regle dans la carte). */
 	void Cadre(float Distance);
-	/** Volume d'un son selon sa famille. */
-	float Volume(const FString& Son);
 
 	bool Clavier();                                       // deplacement au clavier (ZQSD) plutot qu'a la souris
 	const FMobaCombo& Combo(ETouche T);

@@ -20,7 +20,7 @@ struct FMobaButin { int32 Type = ETrouv::Or, Rar = 0, N = 1; };
 
 /**
  * Battle royale : cinquante champions, chacun pour soi, sur l'Ile Recousue.
- * Arrivee en vol, coffres, marchands, montures, toile qui se referme, un seul retour, et la conduite des quarante-neuf autres.
+ * Arrivee en vol, coffres, marchands, montures, toile qui se referme, une seule vie, et la conduite des quarante-neuf autres.
  * Les chiffres viennent de Art/ETUDE_BATTLE_ROYALE.md, les lieux de Content/Moba/Donnees/ile.txt.
  */
 UCLASS()
@@ -37,7 +37,7 @@ public:
 
 	struct FRegion { FString Cle, Nom; FVector P = FVector::ZeroVector; float R = 0; FLinearColor C = FLinearColor::White; TArray<int32> Liens; };
 	/** Sorte : 0 ordinaire, 1 riche, 2 tombe du ciel. */
-	struct FCoffre { FVector P = FVector::ZeroVector; int32 Sorte = 0, Region = -1, Inst = -1; float Cap = 0, PourT = 0; bool bLa = false; int32 Pour = -1; };
+	struct FCoffre { FVector P = FVector::ZeroVector; int32 Sorte = 0, Region = -1, Inst = -1; float Cap = 0, PourT = 0; bool bLa = false, bDedans = false; int32 Pour = -1; };
 	struct FSol { FMobaButin B; FVector P = FVector::ZeroVector; float T = 0; };
 	struct FLieu { FVector P = FVector::ZeroVector; int32 Region = -1; float CD = 0; };
 	struct FColis { FVector P = FVector::ZeroVector; float T = 30; int32 Coffre = -1; };
@@ -52,7 +52,7 @@ public:
 		float Plafond = 0;
 		int32 Ouvre = -1; float OuvreT = 0;
 		int32 Porteur = 0; FVector Siege = FVector::ZeroVector, Vers = FVector::ZeroVector, Vit = FVector::ZeroVector, De = FVector::ZeroVector; bool bVers = false; float ChuteT = 0;
-		bool bRevenu = false, bFini = false; float RetourT = 0; FVector Tombe = FVector::ZeroVector;
+		bool bFini = false; float RetourT = 0; FVector Tombe = FVector::ZeroVector;
 		int32 Place = 0; float Degats = 0; int32 Coffres = 0; double TouchePar = -100; int32 VersEtal = -1;
 		// Ordinateur. Humeur : 0 fouilleur, 1 chasseur, 2 prudent, 3 opportuniste, 4 embusque. Force : 0 a 2.
 		int32 Humeur = 0, Force = 1, But = 0, ButI = -1; FVector ButP = FVector::ZeroVector; float ButT = 0, SautT = 0, VuT = 0, FixeT = 0, DetourT = 0, FuiteT = 0; int32 Fixe = 0;
@@ -106,7 +106,7 @@ public:
 	void Blesse(AMobaUnit* V, AMobaUnit* Src, float Total);
 	/** Clic droit du joueur ; vrai si le mode s'en est occupe. */
 	bool Clic(AMobaHero* H, const FVector& P, bool bPremier);
-	void Saute(AMobaHero* H);
+	void Saute(AMobaHero* H); /** Essais : pose la ce champion, meme s'il etait encore dans le ciel. */ void Depose(AMobaHero* H, const FVector& P);
 	void EnSelle(AMobaHero* H); void Descend(AMobaHero* H, bool bChoc);
 	static void Selle(AMobaHero* H, bool bMonte, TMap<TObjectPtr<AMobaHero>, TObjectPtr<class USkeletalMeshComponent>>& Montures, class UAnimSequence* Assis);
 	/** Une reflexion d'un champion de l'ordinateur. */
@@ -114,6 +114,8 @@ public:
 	float Lenteur(const AMobaHero* H) const;
 	/** Tests : la partie continue apres la mort du joueur. */
 	bool bJusquAuBout = false;
+	/** Tests : -MobaMort=N, le joueur tombe apres N secondes. */
+	float MeurtA = 0;
 	float Ardeur = 1;
 
 	// --- En ligne ---
@@ -136,7 +138,6 @@ private:
 	void Ramasse(float Dt);
 	void Prend(FCombattant& C, const FMobaButin& B, bool bAvis = true);
 	void Rend(FCombattant& C, float Dt);
-	void Revient(FCombattant& C);
 	void Jette(const FMobaButin& B, const FVector& P, int32 k);
 	void Pose(int32 i, int32 Sorte); void Enleve(int32 i);
 	void NouvelleVague(); void Largue();

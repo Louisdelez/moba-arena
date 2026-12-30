@@ -12,6 +12,7 @@
 #include "MobaFx.h"
 #include "MobaParticules.h"
 #include "MobaGameMode.h"
+#include "MobaSon.h"
 #include "MobaWorld.h"
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimSequence.h"
@@ -199,12 +200,12 @@ void AMobaHero::GainXP(float Amount)
 	}
 }
 
-void AMobaHero::GainGold(float Amount, bool bShow)
+void AMobaHero::GainGold(float Amount, bool bShow, AMobaUnit* Sur)
 {
 	Gold += Amount; OrGagne += FMath::Max(0.f, Amount);
 	if (FMobaPour Pr(this); bShow && bPlayer && MobaOpt::Oui(EOpt::TxOr))
 	{
-		if (AMobaGameMode* G = GM()) { G->AddFloatingText(this, FString::Printf(TEXT("+%d or"), FMath::RoundToInt(Amount)), FLinearColor(1, 0.82f, 0.2f), 1.1f); }
+		if (AMobaGameMode* G = GM()) { G->AddFloatingText(Sur && !Sur->IsHidden() ? Sur : this, FString::Printf(TEXT("+%d or"), FMath::RoundToInt(Amount)), FLinearColor(1, 0.82f, 0.2f), 1.1f, true); }
 		Moba::Sound2D(this, TEXT("S_Gold"), 0.35f);
 	}
 }
@@ -394,7 +395,7 @@ void AMobaHero::LanceSort(int32 S, const FVector& Where, AMobaUnit* Vise)
 {
 	// La lame ensorcelee s'arme avant : un sort qui touche tout de suite s'en sert deja.
 	float& Lame = EffT[(int32)EEff::LameSort]; const float Avant = Lame; if (Ef(EEff::LameSort) && EffCD[(int32)EEff::LameSort] <= 0) { Lame = 10; }
-	const TWeakObjectPtr<AMobaUnit> V(Vise); bRendu = false; Execute(S, Where, Vise); if (bRendu) { Lame = Avant; return; } if (bDead) { return; }
+	const FString Bruit = MobaSon::NomSort(this, S); const TWeakObjectPtr<AMobaUnit> V(Vise); bRendu = false; { const FMobaSonSort Tait(this); Execute(S, Where, Vise); } if (bRendu) { Lame = Avant; return; } MobaSon::Sort(this, S, Bruit); if (bDead) { return; }
 	ObjetsSort(S); if (!PassifAvant()) { PassifSort(S); } Mods.Joue(this, EQuand::Sort, V.Get(), S);
 }
 
@@ -507,7 +508,7 @@ bool AMobaHero::SautEclair(const FVector& Where, float Portee)
 	HaltMove();
 	SetActorLocation(P + FVector(0, 0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 4));
 	AMobaFx::Burst(this, GetActorLocation(), 110, FLinearColor(1, 0.9f, 0.4f));
-	Moba::Sound(this, TEXT("S_Dash"), GetActorLocation(), 0.8f);
+	Moba::Sound(this, TEXT("J_eclair"), GetActorLocation(), 0.8f);
 	if (Order == EMobaOrder::Move) { OrderStop(); }
 	return true;
 }
@@ -555,11 +556,11 @@ void AMobaHero::StartRecall()
 {
 	if (FMobaOrdre::Part(EOrdre::Rappel)) { if (Order != EMobaOrder::Idle && !InFountain() && CanAct()) { Order = EMobaOrder::Idle; OrderTarget = nullptr; HaltMove(); } return; }
 	// Battle royale : la meme touche appelle la monture
-	if (AMobaGameMode* G = GM(); G && G->Survie) { if (bMonte) { G->Survie->Descend(this, false); return; } if (bDead || Vol > 0 || RecallT > 0 || !CanMove()) { return; } OrderStop(); RecallT = 1.5f; ApprocheS = -1; Moba::Sound(this, TEXT("S_Recall"), GetActorLocation(), 0.35f, 1.5f); return; }
+	if (AMobaGameMode* G = GM(); G && G->Survie) { if (bMonte) { G->Survie->Descend(this, false); return; } if (bDead || Vol > 0 || RecallT > 0 || !CanMove()) { return; } OrderStop(); RecallT = 1.5f; ApprocheS = -1; return; }
 	if (bDead || RecallT > 0 || !CanAct() || InFountain() || Moba::Carte().Regle == EMobaRegle::Melee || Moba::Carte().bEpreuve()) { return; } if (AMobaGameMode* Gt = GM(); Gt && Gt->Terres) { Gt->Terres->Descend(this, false); }
 	OrderStop();
 	RecallT = DureeRappel(); PassageT = 0; ApprocheS = -1;
-	Moba::Sound(this, TEXT("S_Recall"), GetActorLocation(), 0.6f);
+	
 }
 
 float AMobaHero::TakeHit(AMobaUnit* Source, const FMobaHit& Hit)
@@ -576,7 +577,7 @@ void AMobaHero::Die(AMobaUnit* Killer)
 	PassifMort(); if (Ef(EEff::Gloire)) { EffN[(int32)EEff::Gloire] = FMath::FloorToFloat(EffN[(int32)EEff::Gloire] * 0.5f); }
 	EffT[(int32)EEff::Elixir] = 0; for (float& P : PhaseT) { P = 0; } if (Forme) { ChangeForme(0); }
 	RespawnT = Moba::Carte().Regle == EMobaRegle::Domination ? 7.f + Level * 1.1f : (Moba::Carte().Regle == EMobaRegle::Melee ? 6.f + Level * 1.5f : 6.f + Level * 2.0f); RespawnT = FMath::Max(1.f, RespawnT * Moba::Carte().KRetour);
-	Super::Die(Killer);
+	Super::Die(Killer); MobaSon::Cri(this, TEXT("mort"), 0.75f);
 	Crest = EMobaBuff::None; CrestT = 0; bBossBuff = false; BossBuffT = 0;
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore);
 	TeamRing->SetVisibility(false);
@@ -601,7 +602,7 @@ void AMobaHero::Respawn()
 	GetMesh()->SetAnimationMode(EAnimationMode::AnimationBlueprint);
 	bRetreating = false;
 	AMobaFx::Column(this, P, 90, 500, Moba::TeamColor(Team), 0.9f); Mods.Joue(this, EQuand::Apparait, nullptr);
-	if (FMobaPour Pr(this); bPlayer) { Moba::Sound2D(this, TEXT("S_Buff"), 0.6f); if (AMobaGameMode* G = GM(); G && !Moba::Serveur() && MobaOpt::Oui(EOpt::CamRevie)) { G->FocusPlayerCamera(); } }
+	if (FMobaPour Pr(this); bPlayer) { Moba::Sound2D(this, TEXT("J_retour"), 0.6f); if (AMobaGameMode* G = GM(); G && !Moba::Serveur() && MobaOpt::Oui(EOpt::CamRevie)) { G->FocusPlayerCamera(); } }
 }
 
 /** Hauteur du corps : projete en l'air, ou assis sur sa monture. */
@@ -667,7 +668,7 @@ void AMobaHero::Tick(float Dt)
 	if (bDisplay) { ACharacter::Tick(Dt); return; } MesurePas(); if (Moba::Serveur()) { OrdreAge += Dt; }
 	Super::Tick(Dt);
 	const AMobaGameMode* G = GM();
-	if (!G || !G->IsPlaying()) { return; }
+	if (!G || !G->IsPlaying()) { return; } if (!Moba::Miroir()) { Sauts(TEXT("maitre"), Dt); }
 	if (Moba::Miroir()) { Assiette(); if (!bDead) { Apparence(Dt); CorpsForme(); } return; }
 
 	for (float& C : Cooldown) { C = FMath::Max(0.f, C - Dt); }
@@ -707,7 +708,7 @@ void AMobaHero::Tick(float Dt)
 				RecallT = 0; if (bRoyale) { G->Survie->EnSelle(this); return; }
 				AMobaFx::Column(this, GetActorLocation(), 80, 500, FLinearColor(0.3f, 0.6f, 1), 0.7f);
 				FVector P = Home; Moba::ProjectToNav(this, Home, P);
-				SetActorLocation(P + FVector(0, 0, 100));
+				SetActorLocation(P + FVector(0, 0, 100)); Moba::Sound(this, TEXT("J_rappel_fin"), P, 0.6f);
 				if (FMobaPour Pr(this); bPlayer) { if (AMobaGameMode* Gm = GM()) { Gm->FocusPlayerCamera(); } }
 			}
 		}

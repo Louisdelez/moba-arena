@@ -2,7 +2,9 @@
 #include "MobaHUD.h"
 #include "MobaArena.h"
 #include "MobaCartes.h"
+#include "MobaCentral.h"
 #include "MobaClient.h"
+#include "MobaEnLigne.h"
 #include "MobaGameMode.h"
 #include "MobaHero.h"
 #include "MobaPlayerController.h"
@@ -143,7 +145,7 @@ void AMobaHUD::Butin()
 	}
 	if (V->Avis.Num()) { PileG = Y + 24; } Al = 1;
 	if (!H->bDead && H->Vol == 0 && V->Dehors(Ici)) { Tex(TEXT("T_UI_Vignette"), 0, 0, SW, SH, Hex(0x7A3CF0, 0.42f + 0.10f * FMath::Sin(T * 4))); Text(TEXT("Dans la toile"), SW / 2, SH * 0.24f, 22, Hex(0xD9C4FF), 1, Deco, true); }
-	if (H->bDead) { if (C->bFini) { Text(FString::Printf(TEXT("%s sur %d"), *Rang(C->Place), V->Tous.Num()), SW / 2, SH * 0.42f, 44, Ivory, 1, Deco, true); } else if (C->RetourT > 0) { Text(FString::Printf(TEXT("Retour dans %d"), FMath::CeilToInt(C->RetourT)), SW / 2, SH * 0.42f, 34, Ivory, 1, Deco, true); } }
+	if (H->bDead && C->bFini) { Text(FString::Printf(TEXT("%s sur %d"), *Rang(C->Place), V->Tous.Num()), SW / 2, SH * 0.42f, 44, Ivory, 1, Deco, true); }
 }
 /** Les quatre pieces d'equipement, a la place des objets. */
 void AMobaHUD::Equipement(float IX, float IY, int32& Survol)
@@ -213,6 +215,16 @@ void AMobaHUD::ClassementIle(float Y)
 		const AMobaSurvie::FCombattant& C = V->Tous[O[k]]; const AMobaHero* H = C.H.Get(); const float CX = X + 15 + (k % Nc + 0.5f) * Pas, CY = Y + 118 + (k / Nc) * 72; Round(H->HeroIdx, CX, CY, 21, FLinearColor(0, 0, 0, 0), C.Place > 1 && H != Me, H == Me);
 		Text(C.Place > 0 ? Rang(C.Place) : FString(TEXT("debout")), CX, CY + 32, 13, H == Me ? GoldHi : (C.Place == 1 ? Hex(0xFFB24A) : Mist), 1, Bold, true); if (H->Kills > 0) { Tex(TEXT("T_UI_Disc"), CX + 9, CY - 24, 17, 17, FLinearColor(0.002f, 0.003f, 0.005f, 0.95f)); Text(FString::FromInt(H->Kills), CX + 17.5f, CY - 15.5f, 12, Hex(0xF0705E), 1, Bold, true); }
 	}
+}
+/** Une seule vie : la partie finie, on rentre. Un serveur prive ramene a son salon, un groupe reste ensemble. */
+bool AMobaHUD::EnGroupe() const { const UMobaCentral* C = Co(); return C && C->Groupe.Id && C->Groupe.M.Num() > 1; }
+void AMobaHUD::BoutonLobby(float X, float Y, float W, float H)
+{
+	const UMobaEnLigne* L = UMobaEnLigne::Get(this); const bool bCentral = L && L->PartieDuCentral(), bSalon = L && L->EnPartie() && !bCentral; Button(bSalon ? TEXT("Retour au salon") : TEXT("Retour au lobby"), X, Y, W, H, bSalon || (bCentral && EnGroupe()) ? EAct::Replay : EAct::Leave, 0, true);
+}
+void AMobaHUD::BoutonsIle(float CX, float Y)
+{
+	const UMobaEnLigne* L = UMobaEnLigne::Get(this); const bool bCentral = L && L->PartieDuCentral(), bEnsemble = (L && L->EnPartie() && !bCentral) || (bCentral && EnGroupe()); BoutonLobby(CX - 310, Y, 300, 76); if (bEnsemble) { Button(TEXT("Accueil"), CX + 10, Y, 300, 76, EAct::Leave); } else { Button(TEXT("Rejouer"), CX + 10, Y, 300, 76, EAct::Replay); } Al = 1;
 }
 /** Titre de fin : la place obtenue. */
 void AMobaHUD::TitreIle(float CX, float CY, float Z)

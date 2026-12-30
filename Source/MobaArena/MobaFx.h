@@ -62,7 +62,7 @@ public:
 	FMobaHit Hit; float Speed = 1000, Tourne = 0; bool bHerosSeul = false;
 	uint32 NumR = 0; FMobaSuivi Suivi; FName NomModele; EMobaTeam Camp() const { return Team; } void Plie(FMobaPli& A);
 	/** Attaque de base : trait plus petit, mat, sans eclair. */
-	bool bAuto = false;
+	bool bAuto = false; AMobaUnit* Lanceur() const { return Source.Get(); }
 
 private:
 	void SetupMesh(FName MeshName, const FLinearColor& Color, float Scale);
@@ -90,7 +90,7 @@ public:
 	AMobaArea();
 	virtual void Tick(float Dt) override;
 	void Init(AMobaUnit* Src, const FMobaAbility& Ab, const FMobaHit& Hit);
-	uint32 NumR = 0; EMobaTeam Camp() const { return Team; } void Plie(FMobaPli& A);
+	uint32 NumR = 0; AMobaUnit* Lanceur() const { return Source.Get(); } EMobaTeam Camp() const { return Team; } void Plie(FMobaPli& A);
 private:
 	void Explode();
 	TWeakObjectPtr<AMobaUnit> Source;

@@ -241,7 +241,7 @@ bool AMobaHUD::ClicNuee(EAct Act, int32 Arg)
 	case EAct::NuTerre: M.TerreN = FMath::Clamp(Arg, 0, 3); break;
 	case EAct::NuNombre: M.NueeN = FMath::Clamp(Arg, 1, 4); break;
 	case EAct::NuAtelier: bAtelier = Arg != 0; Eases.Remove(Key(2460)); break;
-	case EAct::NuAchat: { if (!T.Atelier.IsValidIndex(Arg) || Arg >= 20) { return true; } const int32 P = FMobaProfil::PrixRang(T.Atelier[Arg].Prix, M.Atelier[Arg]); if (M.Atelier[Arg] >= T.Atelier[Arg].Rangs || M.OrNuee < P) { return true; } M.OrNuee -= P; ++M.Atelier[Arg]; M.Sauve(); Son(TEXT("S_Gold"), 0.6f); return true; }
+	case EAct::NuAchat: { if (!T.Atelier.IsValidIndex(Arg) || Arg >= 20) { return true; } const int32 P = FMobaProfil::PrixRang(T.Atelier[Arg].Prix, M.Atelier[Arg]); if (M.Atelier[Arg] >= T.Atelier[Arg].Rangs || M.OrNuee < P) { return true; } M.OrNuee -= P; ++M.Atelier[Arg]; M.Sauve(); Son(TEXT("U_achat"), 0.6f); return true; }
 	case EAct::NuRend: for (int32 i = 0; i < FMath::Min(20, T.Atelier.Num()); ++i) { for (int32 k = 0; k < M.Atelier[i]; ++k) { M.OrNuee += FMobaProfil::PrixRang(T.Atelier[i].Prix, k); } M.Atelier[i] = 0; } break;
 	default: return false;
 	}

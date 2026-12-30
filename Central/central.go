@@ -612,6 +612,8 @@ func (c *Central) repond(ctx context.Context, j *Joueur, e *Entrant) (M, error) 
 		return nil, c.choisit(j, e)
 	case "revient":
 		return c.revient(j)
+	case "quitte_partie":
+		return c.quittePartie(j, e.Partie), nil
 	case "vu_fin":
 		c.temoigne(j, e.Partie, e.Gagne)
 		return nil, nil

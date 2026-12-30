@@ -167,6 +167,10 @@ def niveau(nom):
             acteur(unreal.MobaShop, q, "Boutique_" + q["eq"], dict(team=eq[q["eq"]]), "Batiments")
         elif t == "batiment":
             acteur(unreal.MobaStructure, q, "%s_%s_%d_%d" % (q["type"], q["eq"], q["voie"], q["rang"]), dict(structure_kind={"turret": K.TURRET, "inhib": K.INHIBITOR, "nexus": K.NEXUS}[q["type"]], lane=q["voie"], tier=q["rang"], structure_team=eq[q["eq"]]), "Batiments")
+        elif t == "bati":                                    # on y entre : murs solides, toit qui s'efface (MobaBati.cpp)
+            a = acteur(unreal.MobaBati, q, "Bati_" + q["nom"], dict(nom=q["nom"]), "Batiments")
+            for k in ("Bas", "Haut", "Dedans"):
+                a.get_editor_property(k.lower()).set_static_mesh(M("SM_B_%s_%s" % (q["nom"], k)))
         elif t == "soin":
             acteur(unreal.MobaRelic, q, "Soin", dict(soin=q["soin"], premier=q["premier"], retour=q["retour"], forme=q["forme"]))
         elif t == "point":

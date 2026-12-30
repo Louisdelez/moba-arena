@@ -152,7 +152,7 @@ void AMobaProjectile::Impact(AMobaUnit* U)
 	}
 	U->TakeHit(S, Hit);
 	MobaFlux::Impact(this, Style, U->GetActorLocation() + FVector(0, 0, 20), Dir, Color, 1.1f);
-	if (!bHoming) { Moba::Sound(this, TEXT("S_Impact"), GetActorLocation(), 0.5f); }
+	if (!bHoming || !bAuto) { Moba::Sound(this, TEXT("S_Impact"), GetActorLocation(), 0.5f); }
 }
 
 void AMobaProjectile::Tick(float Dt)

@@ -2,7 +2,7 @@
 
 Le serveur est le jeu lancé sans image : il ne demande pas de carte graphique, seulement un Windows 64 bits. Tous les modes peuvent se jouer en ligne.
 
-> **Avertissement.** Le jeu est en version 0.1.0 et son serveur n'a pas été durci contre des personnes malveillantes. Un serveur est public : tout le monde peut y entrer. Installez-le de préférence sur une machine qui ne contient rien d'important. Pour jouer seulement avec ses amis, on ouvre une partie privée depuis le jeu : voir [Jouer](JOUER.md#ouvrir-sa-partie).
+> **Avertissement.** Le jeu est en version 0.2.0 et son serveur n'a pas été durci contre des personnes malveillantes. Un serveur est public : tout le monde peut y entrer. Installez-le de préférence sur une machine qui ne contient rien d'important. Pour jouer seulement avec ses amis, on ouvre une partie privée depuis le jeu : voir [Jouer](JOUER.md#ouvrir-sa-partie).
 
 ## Démarrer
 

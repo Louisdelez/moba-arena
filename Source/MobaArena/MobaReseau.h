@@ -85,7 +85,7 @@ class FMobaPrise
 {
 public:
 	static constexpr uint32 Signe = 0x4152424D;     // « MBRA »
-	static constexpr uint16 Version = 5;
+	static constexpr uint16 Version = 7;
 	static constexpr int32 PortDefaut = 7780;
 	/** Ce que le relais met devant ses propres paquets : « MBRR ». */
 	static constexpr uint32 SigneRelais = 0x5252424D;

@@ -89,6 +89,7 @@ void UMobaMarche::TickComponent(float Dt, ELevelTick Type, FActorComponentTickFu
 {
 	Chemin(Dt); if (Leger(Dt)) { return; } ++FMobaSol::Ici().Fait[1]; Super::TickComponent(Dt, Type, F);
 }
+void UMobaMarche::TickCharacterPose(float Dt) { Super::TickCharacterPose(Dt); RootMotionParams.Clear(); }
 bool UMobaMarche::Leger(float Dt)
 {
 	if (MovementMode != MOVE_Walking || !CharacterOwner || !UpdatedComponent || Dt < MIN_TICK_TIME || Dt > MaxSimulationTimeStep || bHasRequestedVelocity || !CharacterOwner->GetController() || !PendingLaunchVelocity.IsZero() || !CVarMarche.GetValueOnGameThread()) { return false; }

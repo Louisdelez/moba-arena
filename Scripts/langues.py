@@ -13,7 +13,7 @@ LIT = re.compile(r'TEXT\("((?:[^"\\]|\\.)*)"\)')
 COLLES = re.compile(r'TEXT\("(?:[^"\\]|\\.)*"\)(?:\s*TEXT\("(?:[^"\\]|\\.)*"\))*')
 TROU = re.compile(r'%(?:%|[-+0#]*\d*(?:\.\d+)?(?:ls|lld|llu|[sdifguxXc]))')
 # Fichiers d'outils : rien de ce qu'ils ecrivent ne se voit en jeu
-HORS = {'MobaLangue.cpp', 'MobaTerresEssai.cpp', 'MobaMondeCommandlet.cpp', 'MobaBetesOutil.cpp', 'MobaStudio.cpp', 'MobaTerresVisite.cpp', 'MobaPaysage.cpp', 'MobaBeteAnim.cpp', 'MobaParticules.cpp', 'MobaBanc.cpp', 'MobaMarche.cpp', 'MobaPrevu.cpp'}
+HORS = {'MobaLangue.cpp', 'MobaTerresEssai.cpp', 'MobaMondeCommandlet.cpp', 'MobaBetesOutil.cpp', 'MobaStudio.cpp', 'MobaTerresVisite.cpp', 'MobaPaysage.cpp', 'MobaBeteAnim.cpp', 'MobaParticules.cpp', 'MobaBanc.cpp', 'MobaMarche.cpp', 'MobaPrevu.cpp', 'MobaSon.cpp'}
 # Appels dont les textes ne sont jamais montres
 MUETS = ('UE_LOG', 'FParse::Value', 'FParse::Param', 'LoadObject', 'LoadClass', 'Moba::Sound', 'Moba::Sound2D', 'Moba::Mesh', 'Tex', 'TexTenue', 'Glyph', 'Slice', 'Trois', 'Signe', 'Image', 'Couvre', 'Son', 'GConfig->', 'IConsoleManager', 'SetScalarParameterValue',
          'SetVectorParameterValue', 'SetTextureParameterValue', 'CreateDefaultSubobject', 'Decor', 'Pose', 'AppendFont', 'Exec', 'checkf', 'ensureMsgf', 'TryGetStringField', 'TryGetNumberField', 'TryGetBoolField', 'TryGetArrayField', 'TryGetObjectField', 'HasField')

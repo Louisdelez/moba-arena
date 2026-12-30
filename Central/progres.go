@@ -331,5 +331,5 @@ const (
 	nbChromas  = 7
 	prixTenue  = 290
 	prixIcone  = 120
-	essenceDeb = 600
+	essenceDeb = 500000 // comme dans sql/003_essence.sql
 )

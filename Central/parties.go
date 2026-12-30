@@ -99,6 +99,9 @@ func (p *Partie) personnes() (n int) {
 
 func (p *Partie) complete() bool { return p.personnes() == len(p.Sieges) }
 
+// seule : une personne, et l'ordinateur partout ailleurs, avec elle comme en face.
+func (p *Partie) seule() bool { return p.personnes() == 1 }
+
 // ------------------------------------------------------------------ Naissance
 func (c *Central) nouvellePartie_(a *Appel) {
 	now, d := time.Now(), a.F.Def
@@ -497,6 +500,27 @@ func (c *Central) interrompt_(p *Partie, motif string) {
 	if h != 0 && jouait && p.personnes() > 1 && p.Vide.IsZero() {
 		c.puni_(h, func(x *Profil, _ time.Time) { x.Hebergees++; x.Interrompues++ })
 	}
+}
+
+// quittePartie : cette personne s'en va pour de bon. Contre l'ordinateur seul, la partie s'arrete la : elle ne manque a personne.
+// S'il y a quelqu'un d'autre, elle continue, et l'on y revient. Rend « finie » quand plus rien n'attend cette personne.
+func (c *Central) quittePartie(j *Joueur, id int64) M {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	p := c.dansPartie[j.ID]
+	if p == nil || p.ID != id {
+		return M{"finie": true}
+	}
+	if !p.seule() || p.Etat != enLance && p.Etat != enJeu {
+		return M{"finie": false}
+	}
+	if h := c.joueurs[p.Hote]; h != nil && p.S == nil { // son serveur n'est pas encore la : il n'a plus a venir
+		h.L.Dit(M{"t": "heberge_plus", "partie": p.ID})
+	}
+	c.defait_(p, "annulee")
+	c.rend_(p)
+	c.notifie_(j)
+	return M{"finie": true}
 }
 
 // rend libere les groupes : leur recherche est finie.

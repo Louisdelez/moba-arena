@@ -6,6 +6,7 @@
 #include "MobaHero.h"
 #include "MobaMiroir.h"
 #include "MobaParticules.h"
+#include "MobaSon.h"
 #include "MobaTerres.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -80,7 +81,7 @@ float AMobaSauvage::TakeHit(AMobaUnit* Source, const FMobaHit& Hit)
 }
 void AMobaSauvage::Die(AMobaUnit* Killer)
 {
-	const bool bScinde = !bDead && Genre == ESauv::Suintant && bFend && Killer; const FVector P = GetActorLocation(); AMobaCreature::Die(Killer);
+	const bool bScinde = !bDead && Genre == ESauv::Suintant && bFend && Killer; const FVector P = GetActorLocation(); const bool bAvant = bDead; AMobaCreature::Die(Killer); if (!bAvant) { MobaSon::Bete(this, 'm', EstBoss() ? 1.f : 0.4f); }
 	if (bScinde) { if (AMobaTerres* T = Te()) { for (int32 k = 0; k < 2; ++k) { FVector Q = P + FVector(k ? 60 : -60, 30, 0); T->M->Proche(Q, 300, false, Q); if (AMobaSauvage* U = T->Lache(ESauv::Suintant, Q, Level, Lieu)) { U->Nait(ESauv::Suintant, Q, Level, false, 0.62f); U->bFend = false; U->EngagedTarget = Killer; } } } }
 }
 
@@ -260,10 +261,10 @@ bool AMobaTerres::Nourrit(FMobaHabitant& B, AMobaSauvage* U, int32 Slot)
 {
 	AMobaHero* H = B.H.Get(); FMobaBete* X = Betes.FindByPredicate([U](const FMobaBete& Y) { return Y.Id == U->BeteId; }); if (!X || !H || Slot < 0 || Slot >= FMobaHabitant::NbSac || B.Sac[Slot].Vide()) { return false; } const int32 O = B.Sac[Slot].O; const FMobaTerreObjet& Ob = GTerreObjets[O]; const FVector P = U->GetActorLocation(); if (FVector::Dist2D(P, H->GetActorLocation()) > 420) { Dit(H, TEXT("Approchez-vous")); return false; }
 	auto Rend = [&](int32 Quoi, int32 N) { FMobaPile Q; Q.O = (int16)Quoi; Q.N = (int16)N; Jette(H->Ground() + H->GetActorForwardVector() * 110, { Q }); Dit(H, TEXT("Le sac est plein")); };
-	if (Ob.Outil == 4) { if (U->Genre != ESauv::Lainier || X->Age < 1) { Dit(H, TEXT("Il n’y a rien à tondre")); return false; } if (X->Produit > 0) { Dit(H, TEXT("Sa laine n’a pas repoussé")); return false; } if (const int32 Tr = Donne(B, laine_, FMath::RandRange(2, 4)); Tr > 0) { Rend(laine_, Tr); } X->Produit = 420; H->PlayAttackAnim(0.5f); H->GainXP(4); Moba::Sound(this, TEXT("S_Hit"), P, 0.25f, 1.7f); return true; }
-	if (Ob.Outil == 5) { if (U->Genre != ESauv::Cornebrousse || X->Age < 1) { Dit(H, TEXT("Il n’y a rien à traire")); return false; } if (X->Produit > 0) { Dit(H, TEXT("Elle n’a plus de lait pour l’instant")); return false; } if (const int32 Tr = Donne(B, lait_, 1); Tr > 0) { Rend(lait_, Tr); } X->Produit = 240; H->GainXP(4); Moba::Sound(this, TEXT("S_Buff"), P, 0.2f, 1.8f); return true; }
+	if (Ob.Outil == 4) { if (U->Genre != ESauv::Lainier || X->Age < 1) { Dit(H, TEXT("Il n’y a rien à tondre")); return false; } if (X->Produit > 0) { Dit(H, TEXT("Sa laine n’a pas repoussé")); return false; } if (const int32 Tr = Donne(B, laine_, FMath::RandRange(2, 4)); Tr > 0) { Rend(laine_, Tr); } X->Produit = 420; H->PlayAttackAnim(0.5f); H->GainXP(4); Moba::Sound(this, TEXT("Te_tond"), P, 0.5f); return true; }
+	if (Ob.Outil == 5) { if (U->Genre != ESauv::Cornebrousse || X->Age < 1) { Dit(H, TEXT("Il n’y a rien à traire")); return false; } if (X->Produit > 0) { Dit(H, TEXT("Elle n’a plus de lait pour l’instant")); return false; } if (const int32 Tr = Donne(B, lait_, 1); Tr > 0) { Rend(lait_, Tr); } X->Produit = 240; H->GainXP(4); Moba::Sound(this, TEXT("Te_trait"), P, 0.5f); return true; }
 	if (O != GTerreBetes[U->Genre].Mange) { Dit(H, GTerreBetes[U->Genre].Mange < 0 ? FString(TEXT("Il se sauve toujours")) : FString::Printf(TEXT("%s veut : %s"), GTerreBetes[U->Genre].Nom, *FString(GTerreObjets[GTerreBetes[U->Genre].Mange].Nom).ToLower())); return false; }
-	Retire(B, O, 1); U->SuitT = 30; U->Suivi2 = H; U->Heal(U->Stats.HP * 0.4f, false); Moba::Sound(this, TEXT("S_Buff"), P, 0.25f, 1.6f); MobaFlux::Impact(this, 2, P + FVector(0, 0, 70), FVector(0, 0, 1), FLinearColor(0.9f, 0.35f, 0.45f), 0.35f);
+	Retire(B, O, 1); U->SuitT = 30; U->Suivi2 = H; U->Heal(U->Stats.HP * 0.4f, false); Moba::Sound(this, X->bAmie ? TEXT("Te_nourrit") : TEXT("Te_apprivoise"), P, 0.5f); MobaFlux::Impact(this, 2, P + FVector(0, 0, 70), FVector(0, 0, 1), FLinearColor(0.9f, 0.35f, 0.45f), 0.35f);
 	if (!X->bAmie) { X->Amour += 1; if (X->Amour >= 3 || X->Age < 1) { X->bAmie = U->bAmie = true; X->Amour = 0; X->Nom = B.Nom; H->GainXP(15); Dit(H, FString::Printf(TEXT("%s vous suit maintenant"), GTerreBetes[U->Genre].Nom)); } }
 	else if (X->Age < 1) { X->Age = FMath::Min(1.f, X->Age + 0.12f); } else if (X->Repos <= 0) { X->Amour = 60; } ++M->Marques.FindOrAdd(FMobaMonde::De(FMobaMonde::Case(P))).Version; return true;
 }

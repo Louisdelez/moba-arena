@@ -98,7 +98,10 @@ private:
 	void UpdateIndicators(const FVector& P);
 	void UpdateCamera(float Dt, bool bEcrit);
 	void UpdateMenuCamera(float Dt);
-	void Survole(AMobaUnit* U);
+	/** Unite sous la souris, et a defaut celle que l'attaque prendrait : un seul lisere a la fois. */
+	void Survole(AMobaUnit* U, AMobaUnit* Vise = nullptr); TWeakObjectPtr<AMobaUnit> Cerne;
+	AMobaUnit* CibleAttaque(const FVector& P) const;
+	EMouseCursor::Type Curseur(bool bAgir) const;
 	AMobaUnit* PresDuCurseur(const FVector& P, float Marge) const;
 
 	UPROPERTY() TObjectPtr<AMobaIndicator> Indicator;

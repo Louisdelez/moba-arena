@@ -47,6 +47,15 @@ class Decor:
             s.Z, s.D, s.Ba, s.Ri = [np.frombuffer(h.read(s.nx * s.ny * 4), "<f4").reshape(s.ny, s.nx) for _ in range(4)]
         s.lots, s.props, s.lampes, s.acteurs, s.absents = {}, [], [], [], set()
         s.feux, s.poteaux, s.uniques, s.batis = [], [], [], []
+        if getattr(P, "EMPRISES", None):                     # on entre dans ces batiments, mais rien ne se pose dedans ni devant leurs portes
+            X, Y = np.meshgrid(s.x0 + np.arange(s.nx, dtype=np.float32) * s.st, s.y0 + np.arange(s.ny, dtype=np.float32) * s.st)
+            for p in P.EMPRISES:
+                i0, i1 = [int(np.clip((v - s.x0) / s.st, 0, s.nx)) for v in (min(q[0] for q in p) - 650, max(q[0] for q in p) + 650)]
+                j0, j1 = [int(np.clip((v - s.y0) / s.st, 0, s.ny)) for v in (min(q[1] for q in p) - 650, max(q[1] for q in p) + 650)]
+                k = np.s_[j0:j1, i0:i1]
+                D = s.D.copy() if not s.D.flags.writeable else s.D
+                D[k] = np.maximum(D[k], -T.poly(p, X[k], Y[k]))
+                s.D = D
 
     # ------------------------------------------------------------ lecture du terrain
     def lit(s, A, x, y):
@@ -370,6 +379,16 @@ class Decor:
                 M |= dedans(p)
         for p in P.RAMPARTS:
             M |= dedans(p)
+        for nom, x, y, cap, _ in getattr(P, "BATIS", []):    # murs des batiments ou l'on entre : une case d'epaisseur, les portes restent libres
+            for bx, by, ex, ey, an, _, genre in P.OUVERTS[nom]["boites"]:
+                if genre != "m":
+                    continue
+                a, b = math.radians(cap), math.radians(cap + an)
+                u, v = x + bx * math.cos(a) - by * math.sin(a), y + bx * math.sin(a) + by * math.cos(a)
+                r = math.hypot(ex, ey) + 60
+                k = np.s_[max(0, int((v - r - P.MIN_Y) / 50)):int((v + r - P.MIN_Y) / 50) + 1, max(0, int((u - r - P.MIN_X) / 50)):int((u + r - P.MIN_X) / 50) + 1]
+                p, q = (X[k] - u) * math.cos(b) + (Y[k] - v) * math.sin(b), -(X[k] - u) * math.sin(b) + (Y[k] - v) * math.cos(b)
+                M[k] |= np.hypot(np.clip(np.abs(p) - ex, 0, None), np.clip(np.abs(q) - ey, 0, None)) < max(1, 26 * (abs(math.cos(b)) + abs(math.sin(b))) - min(ex, ey))      # assez epais pour ne laisser aucun jour
         f = os.path.join(RACINE, "Content", "Moba", "Donnees", "murs%s.bin" % P.NOM)
         M.astype(np.uint8).tofile(f)
         T.log("murs : %d x %d, %d cases pleines" % (W, H, M.sum()))
@@ -877,12 +896,30 @@ def ile(s):
 
     # --- Donnees du mode : lues par le jeu (Source/MobaArena/MobaSurvie.cpp)
     L = ["region|%s|%s|%d|%d|%d|%.2f|%.2f|%.2f" % (q[0], q[1], q[2], q[3], q[4], *P.COUL[q[0]]) for q in P.REGIONS]
-    L += ["caisse|%d|%d|%d|%d|%s" % (x, y, s.h(x, y), riche, cle) for x, y, riche, cle in P.CAISSES]
+    L += ["caisse|%d|%d|%d|%d|%s|%d" % (x, y, s.h(x, y) + (2 if q else 0), riche, cle or "-", 1 if q else 0) for x, y, riche, cle, *q in P.CAISSES]
     L += ["marchand|%d|%d|%d|%s" % (x, y, s.h(x, y), cle) for x, y, cle in P.MARCHANDS]
     L += ["source|%d|%d|%d" % (x, y, s.h(x, y)) for x, y in P.FONTAINES]
     L += ["ressort|%d|%d|%d" % (x, y, s.h(x, y)) for x, y in P.PLAQUES]
     L += ["lien|%s|%s" % q for q in P.LIENS]
     open(os.path.join(RACINE, "Content", "Moba", "Donnees", "ile.txt"), "w", encoding="utf-8", newline="\n").write("\n".join(L) + "\n")
+
+    # --- Batiments ou l'on entre : leurs plans pour le jeu (Source/MobaArena/MobaBati.cpp), puis leur place
+    L = []
+    for nom, q in sorted(P.OUVERTS.items()):
+        L.append("bati|%s|%.0f|%.0f|%.0f|%.0f|%.0f" % (nom, q["coupe"], q["murs"], q["haut"], *q["emprise"]))
+        L.append("contour|" + "|".join("%.0f|%.0f" % tuple(p) for p in q["contour"]))
+        L += ["piece|%.0f|%.0f|%.0f|%.0f" % tuple(p[1:5]) for p in q["pieces"]]
+        L += ["porte|%.0f|%.0f" % tuple(p[:2]) for p in sorted((p for p in q["portes"] if p[4]), key=lambda p: (abs(p[3]), abs(p[1])))]      # la grande porte d'abord
+        L += ["butin|%.0f|%.0f" % tuple(p[:2]) for p in q["butin"]]
+        L += ["bloc|%.1f|%.1f|%.1f|%.1f|%.1f|%.0f|%s" % tuple(p[:7]) for p in q["boites"] if p[6] != "d"]
+    open(os.path.join(RACINE, "Content", "Moba", "Donnees", "batis.txt"), "w", encoding="utf-8", newline="\n").write("\n".join(L) + "\n")
+    LANTERNE = dict(noctaine=(255, 196, 120), hautegarde=(150, 190, 255), hoshira=(255, 120, 80), cindrefer=(255, 140, 60), verival=(255, 170, 96), marches=(255, 200, 120))
+    for nom, x, y, cap, cle in P.BATIS:
+        s.acteur("bati", nom=nom, x=round(x, 1), y=round(y, 1), z=round(s.h(x, y), 2), yaw=round(cap, 2))
+        a = math.radians(cap)
+        u, v, sort = min(((q[0], q[1], q[3]) for q in P.OUVERTS[nom]["portes"] if q[4]), key=lambda q: (abs(q[2]), abs(q[1])))
+        u, v = u + 130 * math.cos(math.radians(sort)), v + 130 * math.sin(math.radians(sort)) + (95 if nom != "Theatre" else 0)
+        s.lampe(x + u * math.cos(a) - v * math.sin(a), y + u * math.sin(a) + v * math.cos(a), s.h(x, y) + 240, LANTERNE[cle], 26 if nom in ("Theatre", "Donjon") else 12, 1300 if nom in ("Theatre", "Donjon") else 680, nom)
 
     def deco(m, x, y, cap=0.0, k=1.0, sc=None, dz=-8, unique=False, mat=None):
         """Piece posee sur le sol ; celles qu'on ne voit qu'une fois deviennent des objets a part."""
@@ -933,6 +970,8 @@ def ile(s):
         elif genre == "temple":
             deco(("SM_K_TempleNoye", "SM_Arche"), x, y, 90, 1.0, unique=True)
             s.lampe(x, y + 420, s.h(x, y) + 200, (90, 220, 220), 16, 900, "Temple")
+        elif genre == "cristal":
+            deco("SM_K_Cristal2", x, y, 0, 2.0)
         elif genre == "pierre":
             deco(("SM_K_PierreLevee", "SM_K_Colonne0"), x, y, an, 1.0)
         elif genre == "noeud":
@@ -1109,7 +1148,7 @@ def ile(s):
             break
         x, y = r.uniform(P.MIN_X, P.MAX_X), r.uniform(P.MIN_Y, P.MAX_Y)
         d = s.d(x, y)
-        if not -66 < d < -16 or s.riv(x, y) < 120:
+        if not -66 < d < -16 or s.riv(x, y) < 120 or P.seuil(x, y, 130):
             continue
         q, u = P.region(x, y)
         if u > 1.05 or any(abs(x - a) < 520 and math.hypot(x - a, y - b) < 520 for a, b in pris) or any(abs(x - a) < 260 and math.hypot(x - a, y - b) < 260 for a, b in occupe):
@@ -1120,7 +1159,8 @@ def ile(s):
         n += 1
         pris.append((x, y))
         gx, gy = s.grad(x, y)
-        s.put(m, x + gx * 20, y + gy * 20, s.h(x, y) - 5, r.uniform(.85, 1.05), math.degrees(math.atan2(-gy, -gx)) + r.uniform(-14, 14), 1, "MI_K_Banniere0_Bleu" if m == "SM_K_Banniere0" else None)
+        q = 20 if all(abs(x - p[0][0]) > 3400 or poly_sdf(p, x, y) > 90 for p in P.EMPRISES) else -30      # contre une maison, l'objet reste dehors
+        s.put(m, x + gx * q, y + gy * q, s.h(x, y) - 5, r.uniform(.85, 1.05), math.degrees(math.atan2(-gy, -gx)) + r.uniform(-14, 14), 1, "MI_K_Banniere0_Bleu" if m == "SM_K_Banniere0" else None)
         if m in ("SM_K_Reverbere", "SM_K_Lanternes", "SM_K_PileGel"):
             s.feux.append((x - gx * 50, y - gy * 50, s.h(x, y) + 260, "", m != "SM_K_PileGel"))
     T.log("objets des regions :", n)

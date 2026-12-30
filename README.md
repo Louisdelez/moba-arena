@@ -8,7 +8,7 @@ Il y a mille ans, la nuit est tombée sur une forêt et ne s'est jamais relevée
 
 **[Le site](https://moba-arena.epicube.ch)** · **[Télécharger le jeu](https://github.com/Louisdelez/epicube-hub/releases/latest/download/epicube-hub-windows-x86_64-setup.exe)** (par Epicube Hub, le launcher) · **[Télécharger le serveur](https://github.com/Louisdelez/moba-arena/releases/latest/download/moba-arena-serveur.exe)**
 
-> **État du projet : version 0.1.0, en développement.** Le dépôt contient le code, les scripts, les données et les cartes. Les modèles et les textures (11 Go) se téléchargent à part, dans les [Releases](https://github.com/Louisdelez/moba-arena/releases), et les mannequins d'Epic Games se copient depuis Unreal : [l'installation](docs/INSTALLATION.md) explique tout.
+> **État du projet : version 0.2.0, en développement.** Le dépôt contient le code, les scripts, les données et les cartes. Les modèles, les textures et les sons (17 Go) se téléchargent à part, dans les [Releases](https://github.com/Louisdelez/moba-arena/releases), et les mannequins d'Epic Games se copient depuis Unreal : [l'installation](docs/INSTALLATION.md) explique tout.
 
 ## Les modes
 
@@ -60,6 +60,7 @@ Il faut Windows 64 bits, Unreal Engine 5.9 et Visual Studio avec les outils C++ 
 | [Mods](docs/MODS.md) | créer et partager un mod |
 | [Architecture](docs/ARCHITECTURE.md) | comprendre le code |
 | [Atelier](docs/ATELIER.md) | fabriquer les graphismes |
+| [Les sons](docs/SONS.md) | bruitages, musiques et voix : la liste, la fabrication, le branchement |
 | [Performance](docs/PERFORMANCE.md) | images par seconde, délai, serveur : les mesures et les choix |
 | [Tests](docs/TESTS.md) | essais automatiques |
 | [Crédits](docs/CREDITS.md) | licences et éléments de tiers |

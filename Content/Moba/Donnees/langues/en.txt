@@ -1279,8 +1279,10 @@ Coupe franche	Clean Cut
 Coupe les arbres.	Cuts trees.
 Couper	Mute
 Couper l'interface	Mute the interface
+Couper la musique	Mute music
 Couper les annonces	Mute announcements
 Couper les sorts et les combats	Mute abilities and fights
+Couper les voix des champions	Mute champion voices
 Couper tout le son	Mute all sound
 Couperet de Grom	Cleaver of Grom
 Coups de foudre	Thunderbolts
@@ -2152,7 +2154,6 @@ La Lice des Huit Fils	The Eight-Thread Lists
 La Moisson noire	The Black Harvest
 La Nuée	The Swarm
 La Vouivre	The Wyvern
-La barre d'un sbire blanchit quand votre prochaine attaque le tue.	A minion's bar turns white when your next attack will kill it.
 La boutique est à la fontaine	The shop is at the fountain
 La boutique ouvre au marché	The shop opens at the market
 La carte se dessine	The map is being drawn
@@ -2640,6 +2641,7 @@ Mur cousu d’étoile	Star-sewn wall
 Mur de bois	Wooden wall
 Mur de pierre	Stone wall
 Muraille du delta	Wall of the Delta
+Musique	Music
 Mycélium	Mycelium
 Mâchoires	Jaws
 Mèche courte	Short Fuse
@@ -3285,6 +3287,7 @@ Retirer un quart des PV d'un champion en 2,5 secondes vous accélère de 45 % pe
 Retirer vraiment ?	Really remove?
 Retour	Backspace
 Retour arrière	Turn Back
+Retour au lobby	Back to lobby
 Retour au salon	Back to the lobby
 Retour dans %d	Back in %1
 Retrouver mon compte	Recover my account
@@ -4016,6 +4019,7 @@ Un tir tendu, très loin : blesse, ralentit et montre le premier ennemi touché.
 Un tourbillon se forme sur place. Relancer, ou attendre trois secondes : il file droit et soulève. Plus on attend, plus il va loin et fort.	A whirlwind forms on the spot. Recast, or wait three seconds: it shoots straight ahead and knocks up. The longer the wait, the farther and harder it goes.
 Un trait de magie qui traverse la foule.	A bolt of magic that goes through the crowd.
 Un trait géant traverse toute la carte et étourdit le premier champion touché.	A giant bolt crosses the whole map and stuns the first champion hit.
+Un trait marque la vie que votre attaque enlève. Barre claire et épée dorée : elle tue.	A line marks how much health your attack takes. Bright bar and golden sword: it kills.
 Un trait précis qui déclenche ses effets d'attaque. S'il touche, tous ses sorts gagnent 1,5 seconde.	A precise bolt that triggers on-hit effects. If it hits, all his abilities gain 1.5 seconds.
 Un trait qui ralentit, plus fort sur les blessés.	A bolt that slows, stronger on the wounded.
 Un très long mur de sable surgit et l'emporte avec lui. Il barre la route à l'autre camp pendant six secondes.	A very long wall of sand rises and carries her along. It bars the way to the other side for six seconds.
@@ -4228,7 +4232,9 @@ Voile des anciens	Veil of the Ancients
 Voile du sort	Veil of Fate
 Voile d’épines	Veil of Thorns
 Voir le profil	View profile
+Voir les résultats	See the results
 Voir les serveurs	See the servers
+Voix des champions	Champion voices
 Vol de minuit	Midnight Flight
 Vol de vie	Life steal
 Vol de vie +0,45 % par légende (15 au maximum). À la quinzième : +85 PV.	Life steal +0.45% per legend (15 at most). At the fifteenth: +85 HP.
@@ -4399,7 +4405,6 @@ Vous ramène à votre lit après quelques secondes sans bouger.	Takes you back t
 Vous recevez deux broderies de lin tirées au sort.	You receive two linen embroideries drawn at random.
 Vous recevez une broderie de soie et une de lin tirées au sort, et trois relances.	You receive one silk embroidery and one linen one drawn at random, and three rerolls.
 Vous relevez votre équipier deux fois plus vite, et il revient avec 75 % de ses PV. +200 PV.	You revive your partner twice as fast, and they come back with 75% of their HP. +200 HP.
-Vous revenez dans 8 secondes : c’est la seule fois	You come back in 8 seconds: this happens only once
 Vous reviendrez ici	You will come back here
 Vous subissez 12 % de dégâts en moins. +20 armure et résistance magique.	You take 12% less damage. +20 armor and magic resist.
 Vous traversez les unités.	You pass through units.

@@ -1,0 +1,807 @@
+# Bande-annonce du Bois-sans-Aube : tous les plans filmes dans le jeu.
+# Champions : 0 Kaldor, 1 Sylve, 5 Elwen (bleus) ; 3 Gorn, 2 Ignara, 4 Vesper (rouges). Hauteurs comptees depuis le sol vise au debut du plan.
+# ciel <azimut de la lune> ; la voie du bas (y 2000 a 2900) est la plus degagee : camera au sud, regard vers le nord (azimut -90).
+
+# ---------------------------------------------------------------- Acte 1 : la nuit
+# VITESSE REELLE : une image = 1/60 s de jeu (tourne.py --mesure le verifie). Les effets poses a la main tombent sur les vrais impacts :
+# !<degats> <ordre> : joue une fois, au premier coup qui enleve au moins autant de vie. tempo : ralenti voulu, jamais au-dessus de 1.
+
+plan a01_survol
+duree 7
+prep 1.5
+ciel -56
+brume 1.6
+cam 0 -4300 4300 1150  -1200 1200 560  42
+cam 9 -1900 3800 420  200 900 620  42
+
+plan a02_voie
+duree 5.4
+prep 1.5
+ciel 16
+brume 2
+cam 0 -2500 -2120 75  0 -1000 190  36
+cam 7 -1450 -1560 95  0 -1000 190  36
+
+plan a03_source
+duree 6
+prep 3
+ciel -91
+stop 5
+cam 0 60 1080 110  0 720 190  42
+cam 6 -120 1040 130  0 720 175  42
+
+plan a04_gardien
+duree 6
+prep 1.5
+ciel 163
+cam 0 -2560 2760 60  -3040 2910 120  34
+cam 6 -2430 2640 70  -3040 2910 440  34
+
+plan a05_autel
+duree 4.4
+prep 1.5
+ciel 166
+stop 4
+cam 0 -1750 560 110  -2420 420 200  34
+cam 6 -1860 130 150  -2420 420 210  34
+
+plan a06_yeux
+duree 7
+prep 2
+ciel -97
+boss
+lune -50 -118 0.05
+expo -0.6
+cam 0 0 -2420 120  0 -3400 210  34
+cam 7 0 -2720 135  0 -3400 210  32
+
+# ---------------------------------------------------------------- Acte 2 : les champions
+plan k01_charge
+duree 3.2
+prep 1.0
+ciel -169
+heros 0 -2350 -2020 32
+va 0 -300 -1030
+sbires 0 0 -2600 -2200 32 MMMMMMCCC
+suit 0
+lisse 0.12
+stop 5
+net 0
+main 0.3
+lumh cle 0 260 160 210 1 0.75 0.5 26 900
+cam 0 560 60 60  0 0 165  38
+cam 4 460 250 75  0 0 165  38
+
+plan k02_jugement
+duree 3.6
+prep 1.0
+ciel -152
+sbires 1 1 260 2470 180 MMMMMM
+lents 0
+heros 0 -500 2500 0
+lum cle 200 2960 380 1 0.85 0.7 55 1500
+@0.35 sort 0 3 230 2470
+sol 0 2470
+!300 gerbe 250 2450 30 1 0.42 0.1 120 90
+!300 flash 230 2470 160 1 0.5 0.2 260 1800 0.35
+!300 secousse 1.5
+!300 tempo 0.5
+cam 0 660 2850 55  -250 2490 190  42
+cam 0.7 650 2850 55  -60 2480 230  42
+cam 1.4 600 2850 55  200 2470 160  42
+cam 4 540 2840 70  200 2470 140  40
+
+plan k03_tournoie
+duree 3.6
+prep 1.0
+ciel -130
+sbires 1 1 300 2470 180 MMMMMM
+lents 0
+heros 0 130 2470 0
+lum cle 260 2960 380 1 0.85 0.7 45 1500
+stop 6
+net 0
+@0.2 attaque 0 sbire1
+@1.3 sort 0 0 260 2470
+sol 0 2470
+!100 gerbe 230 2470 110 1 0.6 0.25 45 30
+!100 flash 230 2520 140 1 0.55 0.2 120 1200 0.3
+!250 gerbe 260 2470 110 1 0.6 0.25 60 40
+!250 flash 230 2520 140 1 0.55 0.2 140 1200 0.3
+cam 0 520 2850 90  180 2470 150  42
+cam 3 380 2890 90  180 2470 150  42
+
+plan s01_vise
+duree 3
+prep 1.0
+ciel 163
+heros 1 -1400 2520 0
+sbires 1 1 -960 2500 180 MMM
+lents 0
+durs
+suit 1
+lisse 0.3
+stop 3.5
+net 1
+@0.0 attaque 1 sbire1
+@0.0 sort 1 1 -960 2500
+lumh cle 1 220 230 200 0.6 0.95 1 18 900
+cam 0 330 250 110  40 0 150  32
+cam 4 250 330 100  40 0 150  32
+
+plan s02_fleche
+duree 4.2
+prep 1.0
+ciel -76
+heros 1 -1500 2560 0
+heros 3 -520 2535 180
+sbires 1 1 -300 2520 180 MMMMMMCCC
+lents 0
+lum cle -300 2900 380 1 0.85 0.7 50 1500
+lumh dos 1 -200 160 230 0.6 1 0.8 16 800
+@0.4 sort 1 3 h3
+sol -1000 2500
+!100 gerbeh 3 -60 20 120 1 0.75 0.25 110 70
+!100 flashh 3 -80 60 160 1 0.75 0.3 340 1800 0.35
+!100 secousse 1.2
+!100 tempo 0.5
+cam 0 -1800 2700 160  -600 2520 130  46
+cam 4 -1780 2712 150  -600 2520 130  44
+
+plan s03_pluie
+duree 2.8
+prep 0.4
+ciel 163
+heros 1 -560 2520 0
+sbires 1 1 120 2470 180 MMMMMMCCC
+lents 0
+lum cle 200 2960 380 0.8 1 0.95 50 1500
+@0.1 sort 1 2 60 2470
+sol 0 2470
+!200 flash 60 2470 200 0.4 1 0.7 160 1500 0.4
+!200 gerbe 20 2440 60 0.35 1 0.65 60 30
+@1.05 gerbe 150 2500 60 0.35 1 0.65 60 30
+@1.25 gerbe 40 2480 60 0.35 1 0.65 60 30
+@1.5 gerbe 180 2440 60 0.35 1 0.65 60 30
+cam 0 480 2870 90  90 2470 100  42
+cam 3 400 2880 90  90 2470 100  42
+
+plan i01_braise
+duree 4.5
+prep 1.0
+ciel -53
+heros 2 1300 2540 180
+sbires 0 1 850 2500 0 MMMM
+lents 0
+durs
+suit 2
+lisse 0.3
+stop 3.5
+net 2
+@0.25 sort 2 0 850 2500
+@1.5 attaque 2 sbire0
+@2.4 sort 2 1 850 2500
+lumh cle 2 -200 240 180 1 0.55 0.3 16 900
+@0.7 flash 1200 2540 170 1 0.4 0.1 60 900 0.25
+cam 0 -350 250 115  -30 0 165  36
+cam 4 -270 340 105  -30 0 165  36
+
+plan i02_meteore
+duree 4.6
+prep 1.0
+ciel -45
+heros 2 700 2560 180
+sbires 0 1 60 2470 0 MMMMMMCCC
+lents 0
+lum cle 0 2960 380 1 0.85 0.7 45 1500
+@0.9 sort 2 3 20 2470
+sol 0 2470
+!300 gerbe 20 2450 40 1 0.35 0.08 190 140
+!300 flash 20 2470 220 1 0.4 0.12 420 2400 0.6
+!300 onde 3 20 2470 1 0.4 0.1 420
+!300 secousse 2.2
+!300 tempo 0.5
+@2.6 gerbe -140 2470 40 1 0.4 0.1 120 80
+@3.0 gerbe 200 2460 40 1 0.4 0.1 120 80
+cam 0 -520 2890 75  130 2470 170  56
+cam 1.3 -490 2890 75  150 2470 180  56
+cam 4.4 -430 2895 80  150 2470 170  55
+
+plan i03_nova
+duree 2.6
+prep 0.6
+ciel -72
+heros 2 300 2480 180
+sbires 0 1 150 2470 0 MMMMMM
+lents 0
+lum cle 200 2960 380 1 0.8 0.6 45 1500
+stop 6
+net 2
+@0.35 sort 2 2 300 2480
+sol 0 2470
+!150 onde 3 300 2480 1 0.4 0.1 320
+!150 gerbe 230 2480 60 1 0.4 0.1 110 90
+!150 flash 300 2500 120 1 0.4 0.1 220 1500 0.35
+cam 0 -20 2870 90  240 2470 150  42
+cam 3 120 2890 90  240 2470 150  42
+
+plan g01_marche
+duree 3
+prep 1.2
+ciel -91
+heros 3 1700 2560 180
+va 3 300 2500
+sbires 1 1 1950 2540 180 MMMMMM
+suit 3
+lisse 0.15
+stop 5
+net 3
+main 0.35
+lumh cle 3 -260 220 230 0.85 0.92 1 30 1000
+cam 0 -520 120 40  0 0 170  36
+cam 4 -400 280 50  0 0 170  36
+
+plan g02_grappin
+duree 4
+prep 0.6
+ciel 134
+heros 3 560 -1060 180
+heros 1 -330 -1010 0
+lum cle 200 -1380 320 0.8 0.9 1 30 1200
+@0.3 sort 3 0 h1
+@1.9 sort 3 2 h1
+sol 0 -1000
+!150 secousse 0.6
+@2.12 secousse 1
+@2.12 flashh 1 40 60 120 1 0.8 0.4 32 1200 0.3
+@2.12 gerbeh 1 0 20 110 1 0.75 0.35 90 50
+cam 0 860 -800 150  180 -1040 140  52
+cam 3.5 900 -830 130  330 -1050 130  48
+
+plan g03_seisme
+duree 3.8
+prep 0.6
+ciel -108
+heros 3 300 2470 180
+sbires 0 1 -230 2470 0 MMMMMM
+lents 0
+lum cle -200 2960 380 0.9 0.95 1 50 1500
+@0.4 sort 3 3 -40 2470
+sol 0 2470
+!300 gerbeh 3 -60 -20 20 1 0.72 0.3 140 90
+!300 flashh 3 -60 -50 120 1 0.75 0.35 200 1800 0.4
+!300 secousse 2
+!300 tempo 0.5
+cam 0 -520 2880 60  120 2470 170  46
+cam 1.2 -500 2880 60  -20 2470 170  46
+cam 4 -360 2895 75  -30 2470 165  44
+
+plan v01_ombre
+duree 3.2
+prep 0.6
+ciel -42
+heros 4 1330 640 180
+suit 4
+lisse 0.1
+stop 5
+net 4
+@0.0 va 4 560 640
+@0.5 sort 4 1 600 640
+@1.75 sort 4 0 100 640
+lumh cle 4 -200 230 190 0.8 0.6 1 20 900
+cam 0 -380 200 95  0 0 150  36
+cam 4 -300 280 110  0 0 150  36
+
+plan v02_pas
+duree 3.2
+prep 1.0
+ciel -106
+heros 4 760 2520 180
+heros 1 -120 2480 0
+lum cle 150 2960 350 0.85 0.75 1 45 1500
+@0.2 sort 4 2 240 2500
+@1.1 sort 4 3 h1
+sol 0 2470
+!250 flash -60 2430 150 0.8 0.3 1 80 1200 0.35
+!250 gerbe -90 2470 120 0.75 0.3 1 70 50
+!250 secousse 1
+!250 tempo 0.6
+cam 0 650 2880 100  740 2500 150  44
+cam 0.6 330 2885 100  260 2490 150  44
+cam 1.15 200 2885 100  90 2490 150  44
+cam 1.5 80 2885 100  -40 2480 150  44
+cam 3 40 2880 100  -60 2480 150  42
+
+plan v03_dagues
+duree 2.6
+prep 1.0
+ciel -70
+heros 4 500 2500 180
+sbires 0 1 60 2470 0 MMMCCC
+lents 0
+lum cle 200 2960 350 0.85 0.75 1 45 1500
+stop 6
+net 4
+@0.3 sort 4 0 60 2470
+@1.6 attaque 4 sbire0
+sol 0 2470
+cam 0 130 2850 100  400 2490 150  42
+cam 3 230 2880 100  340 2490 140  42
+
+plan e01_lune
+duree 3
+prep 1.0
+ciel 163
+heros 5 -1300 2540 0
+heros 4 -640 2500 180
+suit 5
+lisse 0.3
+stop 3.5
+net 5
+@0.2 sort 5 0 h4
+@1.6 sort 5 2 h4
+@2.8 attaque 5 h4
+lumh cle 5 230 240 190 0.75 0.88 1 11 900
+cam 0 330 250 115  40 0 150  32
+cam 4 240 330 105  40 0 150  32
+
+plan e02_clair
+duree 3.6
+prep 1.0
+ciel 135
+heros 0 -260 2350 0
+heros 1 -320 2650 0
+heros 5 -90 2510 0
+lum cle 250 2900 330 0.8 0.9 1 32 1500
+@0.7 sort 5 3 h5
+sol 0 2470
+@0.95 flash -60 2560 260 0.55 0.75 1 110 1500 0.6
+@0.95 onde 6 -90 2510 0.5 0.75 1 330
+cam 0 460 2700 60  -150 2500 165  40
+cam 4.5 330 2720 80  -150 2500 160  40
+
+# ---------------------------------------------------------------- Acte 3 : la bataille
+plan b01_vagues
+duree 5
+prep 1.0
+ciel -97
+sbires 0 1 -800 2510 0 MMMMMMCCCSCCC
+sbires 1 1 800 2510 180 MMMMMMCCCSCCC
+lum cle 0 3050 600 1 0.92 0.85 70 2200
+sol 0 2470
+@1.6 gerbe 0 2490 80 1 0.7 0.35 40 24
+@2.4 gerbe 40 2510 80 1 0.7 0.35 40 24
+@3.3 gerbe -40 2480 80 1 0.7 0.35 40 24
+@4.2 gerbe 30 2500 80 1 0.7 0.35 40 24
+cam 0 0 3180 640  0 2440 0  50
+cam 5 0 2980 240  0 2440 80  50
+
+plan b02_choc
+duree 4.6
+prep 1.4
+ciel -92
+sbires 0 1 -720 2490 0 MMMMMMCCC
+sbires 1 1 720 2490 180 MMMMMMCCC
+durs 9000
+lum cle 0 2980 330 1 0.9 0.8 60 1600
+@0.9 gerbe 0 2480 90 1 0.7 0.35 40 24
+@1.75 gerbe 40 2500 90 1 0.7 0.35 40 24
+@2.8 gerbe -40 2470 90 1 0.7 0.35 40 24
+sol 0 2470
+main 0.4
+cam 0 -300 2860 60  0 2480 130  42
+cam 4 220 2870 65  0 2480 130  42
+
+plan b03_belier
+duree 4
+prep 0.8
+ciel -35
+sbires 1 1 820 2490 180 MMMSMMM
+sbires 0 1 -120 2490 0 MMM
+durs 9000
+lum cle 500 2960 330 1 0.85 0.75 50 1500
+stop 6
+sol 0 2470
+cam 0 60 2800 50  700 2490 130  42
+cam 4 -160 2820 55  380 2490 120  42
+
+plan b04_golems
+duree 3.8
+prep 1.4
+ciel -81
+camp 1 -1
+fixe
+heros 0 -2560 -430 -110
+lum cle -2620 -330 300 0.9 0.95 1 35 1300
+@0.0 enrage 0
+@0.2 attaque 0 camp
+@1.6 sort 0 0 camp
+main 0.25
+sol -2700 -780
+!100 gerbe -2700 -650 150 0.5 1 0.6 45 28
+!200 flash -2620 -560 140 1 0.55 0.2 130 1000 0.3
+!200 gerbe -2700 -650 140 0.5 1 0.6 60 40
+cam 0 -2900 -170 80  -2680 -760 170  46
+cam 4.5 -2780 -140 90  -2660 -720 160  46
+
+plan b05_loups
+duree 3.8
+prep 1.6
+ciel 110
+camp 0 1
+fixe
+heros 0 3215 1330 95
+lum cle 3500 1150 260 0.85 0.8 1 26 1200
+@0.0 enrage 0
+@0.0 attaque 0 camp
+@1.3 sort 0 0 camp
+main 0.4
+sol 3300 1500
+!100 gerbe 3225 1500 90 1 0.6 0.25 40 26
+!200 gerbe 3225 1510 90 1 0.55 0.2 70 46
+!200 flash 3260 1440 130 1 0.5 0.2 110 900 0.3
+@2.88 gerbe 3225 1500 90 1 0.6 0.25 40 26
+cam 0 3570 1010 70  3260 1560 115  46
+cam 4 3480 1060 60  3250 1560 110  46
+
+plan b06_autel
+duree 6
+prep 1.2
+ciel 169
+autel -1 0.72
+heros 0 -2330 300 0
+heros 5 -2340 560 0
+lum cle -1900 480 330 1 0.9 0.8 24 1100
+stop 6
+cam 0 -1790 430 105  -2420 420 200  40
+cam 6 -1900 330 115  -2420 420 200  40
+
+plan b07_tour_tire
+duree 2.6
+prep 0.4
+ciel -21
+sbires 0 1 2420 2800 0 MMMMMMCCC
+sol 3040 2910
+cam 0 2200 3060 50  2960 2900 330  44
+cam 4 2300 3090 50  2960 2900 310  44
+
+plan b08_tour_tombe
+duree 3.8
+prep 1.2
+ciel -23
+sbires 0 1 2560 2800 0 MMMMMMXCCC
+heros 0 2700 2720 10
+@0.0 attaque 0 tour1
+@0.98 gerbe 3040 2910 260 1 0.35 0.2 210 120
+@1.0 meurt tour1 3040 2910
+@1.0 flash 3000 2950 260 1 0.4 0.25 900 2400 0.4
+@1.0 secousse 2
+@1.05 tempo 0.5
+@1.25 gerbe 3040 2910 120 1 0.45 0.25 150 60
+sol 3040 2910
+cam 0 2330 3130 60  3040 2910 330  46
+cam 5 2210 3130 70  3040 2910 240  46
+
+# ---------------------------------------------------------------- La Tisseuse
+plan t01_entree
+duree 5.8
+prep 0.6
+ciel -97
+boss
+heros 0 -110 -2440 -90
+heros 1 120 -2390 -90
+heros 5 235 -2310 -90
+vitesse 0 -0.9 7
+vitesse 1 -0.9 7
+vitesse 5 -0.9 7
+@0.0 va 0 -170 -2960
+@0.0 va 1 150 -2920
+@0.0 va 5 300 -2850
+lune -50 -118 0.45
+expo 0
+stop 6
+sol 0 -2500
+cam 0 0 -2060 200  0 -3300 210  38
+cam 6 0 -2230 160  0 -3300 250  38
+
+plan t02_reveil
+duree 4.8
+prep 1.5
+ciel -110
+boss
+heros 0 0 -2760 -90
+lune -50 -118 0.5
+@0.6 enrage 0
+@1.0 secousse 1.4
+lum oeil 0 -2880 60 0.6 0.7 1 12 1100
+sol 0 -3000
+cam 0 190 -2690 45  0 -3400 220  48
+cam 5 150 -2600 45  0 -3350 290  48
+
+plan t03_combat
+duree 6
+prep 1.8
+ciel -98
+boss
+fixe 0 -3260 84
+heros 0 -70 -2860 -90
+heros 1 330 -2790 -118
+heros 5 -350 -2780 -62
+tient 0
+tient 1
+tient 5
+pv boss 60000
+lum cle 0 -2400 420 0.85 0.9 1 40 1600
+@0.0 enrage 0
+@0.0 attaque 0 boss
+@0.0 attaque 1 boss
+@0.4 attaque 5 boss
+@1.6 sort 0 0 boss
+@2.6 sort 1 0 boss
+@3.6 sort 5 0 boss
+@4.7 sort 0 0 boss
+main 0.35
+sol 0 -3000
+@0.42 gerbe -70 -2990 130 1 0.6 0.25 50 34
+@1.82 flash -70 -2930 140 1 0.5 0.2 130 1000 0.3
+@1.82 gerbe -70 -3000 140 1 0.5 0.2 80 50
+@2.95 gerbe 60 -3030 170 0.4 1 0.7 70 44
+@4.02 gerbe -60 -3020 190 0.55 0.75 1 80 50
+@4.02 flash -60 -2930 190 0.55 0.75 1 90 1000 0.3
+@4.92 gerbe -70 -3000 130 1 0.45 0.12 90 60
+@4.92 flash -60 -2930 160 1 0.5 0.2 150 1300 0.35
+cam 0 520 -2390 120  20 -3180 170  47
+cam 6 -480 -2370 150  -10 -3180 170  47
+
+plan t04_pattes
+duree 3.8
+prep 2.2
+ciel -51
+boss
+fixe 0 -3260 96
+heros 0 40 -2870 -95
+tient 0
+pv boss 60000
+lum cle -200 -2600 300 0.8 0.85 1 26 1300
+@0.0 enrage 0
+@0.0 attaque 0 boss
+@1.4 sort 0 0 boss
+main 0.4
+sol 0 -3000
+!80 gerbe 20 -3010 140 1 0.6 0.25 50 34
+!200 flash 40 -2960 130 1 0.5 0.2 160 1100 0.3
+!200 gerbe 20 -3010 140 1 0.5 0.2 80 50
+cam 0 -400 -2650 60  10 -3120 170  54
+cam 4 -440 -2740 80  10 -3120 170  54
+
+plan t05_mort
+duree 5.2
+prep 1.8
+ciel -120
+boss
+heros 0 -60 -2560 -90
+heros 1 -420 -2500 -65
+lum cle 100 -2450 420 0.9 0.92 1 40 1500
+@0.1 sort 1 3 boss
+@0.35 sort 0 3 0 -3130
+sol 0 -3000
+@0.93 gerbe 0 -3180 120 1 0.45 0.12 170 120
+@0.93 flash 0 -3080 260 1 0.5 0.18 320 2000 0.4
+@0.93 meurt boss 0 -3400
+@0.93 secousse 2
+@0.95 tempo 0.6
+cam 0 440 -2380 70  0 -3150 230  48
+cam 5 280 -2330 80  0 -3200 190  48
+
+# ---------------------------------------------------------------- Le combat a six, sur la voie du bas
+plan c01_face
+duree 3.8
+prep 1.0
+ciel -80
+heros 0 -1240 2480 0
+heros 1 -1450 2640 0
+heros 5 -1460 2330 0
+heros 3 1240 2470 180
+heros 2 1440 2630 180
+heros 4 1430 2330 180
+lum cle 300 2900 380 1 0.85 0.75 50 1500
+lum dos -500 2900 330 0.8 0.9 1 30 1200
+@0.0 va 0 -260 2480
+@0.0 va 1 -470 2640
+@0.0 va 5 -480 2330
+@0.0 va 3 300 2470
+@0.0 va 2 500 2630
+@0.0 va 4 480 2330
+sol 0 2470
+cam 0 -1330 2790 190  300 2450 130  44
+cam 5 -900 2790 150  300 2450 130  44
+
+plan c02_melee
+duree 4.6
+prep 0.6
+ciel -155
+heros 0 -150 2480 0
+heros 3 170 2470 180
+heros 1 -640 2300 0
+heros 2 660 2300 180
+suit 0
+lisse 0.25
+lumh cle 0 80 420 330 1 0.9 0.8 34 1300
+@0.0 attaque 0 h3
+@0.0 attaque 3 h0
+@0.2 attaque 1 h3
+@0.3 attaque 2 h0
+@1.4 sort 0 0 h3
+@3.2 sort 3 1 h0
+main 0.45
+stop 8
+@0.48 gerbeh 0 30 40 150 1 0.75 0.35 50 36
+@0.48 flashh 0 30 90 160 1 0.7 0.35 70 1000 0.25
+@1.62 gerbeh 3 -40 40 140 1 0.55 0.2 70 44
+@1.62 flashh 3 -60 90 160 1 0.55 0.2 100 1100 0.3
+@2.63 gerbeh 0 30 40 150 1 0.75 0.35 50 36
+@2.63 flashh 0 30 90 160 1 0.7 0.35 70 1000 0.25
+cam 0 -80 480 95  70 0 150  44
+cam 4 180 470 90  70 0 150  44
+
+plan c03_melee_bas
+duree 3.8
+prep 0.6
+ciel -157
+heros 5 -160 2470 0
+heros 4 150 2480 180
+suit 5
+lisse 0.25
+lumh cle 5 60 420 330 0.85 0.85 1 34 1300
+@0.0 attaque 4 h5
+@0.0 attaque 5 h4
+@0.7 sort 5 0 h4
+main 0.45
+stop 8
+@0.42 gerbeh 4 0 40 150 0.55 0.75 1 50 34
+@0.93 gerbeh 4 0 40 150 0.55 0.75 1 70 44
+@0.93 flashh 4 0 90 160 0.55 0.75 1 80 1100 0.3
+@1.58 gerbeh 5 0 40 150 0.75 0.35 1 60 44
+@1.58 flashh 5 0 90 160 0.75 0.35 1 60 1100 0.3
+@2.58 gerbeh 5 0 40 150 0.75 0.35 1 60 44
+cam 0 200 470 95  60 0 150  44
+cam 4 -80 480 90  60 0 150  44
+
+plan c04_ultimes
+duree 5.2
+prep 1.0
+ciel -154
+heros 0 -640 2500 0
+heros 1 -900 2280 0
+heros 5 -760 2330 0
+heros 3 120 2470 180
+heros 2 620 2260 180
+heros 4 520 2380 180
+lum cle 0 3000 460 1 0.92 0.85 65 1900
+@0.2 sort 3 3 h0
+@0.5 sort 0 3 60 2470
+@1.2 sort 1 3 h3
+@1.6 sort 2 3 0 2470
+main 0.3
+sol 0 2470
+@1.05 gerbe 60 2450 30 1 0.42 0.1 120 80
+@1.05 flash 60 2470 160 1 0.5 0.2 240 1700 0.35
+@1.05 secousse 1.4
+@2.82 gerbe 0 2450 40 1 0.35 0.08 180 130
+@2.82 flash 0 2470 220 1 0.4 0.12 420 2400 0.45
+@2.82 onde 3 0 2470 1 0.4 0.1 420
+@2.82 secousse 2.2
+@2.84 tempo 0.5
+cam 0 -260 3010 230  0 2440 130  54
+cam 7 200 3010 220  0 2440 130  52
+
+# ---------------------------------------------------------------- Acte 4 : le coeur ennemi
+plan n01_assaut
+duree 4.6
+prep 1.2
+ciel 79
+heros 0 5010 2500 -90
+heros 1 5150 2660 -90
+heros 5 4880 2680 -90
+sbires 0 1 5010 2820 -90 MMMMMMXCCC
+@0.0 va 0 5010 900
+@0.0 va 1 5150 1060
+@0.0 va 5 4880 1080
+suit 0
+lisse 0.15
+stop 7
+net 0
+main 0.45
+lumh cle 0 -160 -280 230 1 0.8 0.65 28 1000
+cam 0 70 -560 60  0 0 145  42
+cam 5 -140 -470 70  0 0 145  42
+
+plan n02_inhibiteur
+duree 3.6
+prep 1.2
+ciel 11
+heros 0 5330 1290 -50
+sbires 0 1 5200 1480 -45 MMMXCCC
+lum cle 5000 1250 300 1 0.85 0.75 34 1300
+@0.0 attaque 0 inhib1
+@0.98 gerbe 5560 1130 170 1 0.25 0.15 170 120
+@1.0 meurt inhib1 5560 1130
+@1.0 flash 5500 1130 260 1 0.3 0.2 320 2000 0.4
+@1.0 secousse 1.8
+@1.05 tempo 0.5
+sol 5560 1130
+cam 0 5000 1000 90  5500 1160 200  46
+cam 4 4900 960 100  5500 1160 190  46
+
+plan n03_nexus
+duree 4.8
+prep 1.2
+ciel -45
+heros 0 4330 170 -40
+heros 1 4180 520 -50
+heros 5 4100 280 -20
+sbires 0 1 4480 460 -80 MMMCCC
+@0.0 attaque 0 nexus1
+@0.0 attaque 1 nexus1
+@0.0 attaque 5 nexus1
+@1.2 sort 0 0 nexus1
+@1.3 flash 4360 150 140 1 0.5 0.2 130 1100 0.3
+@2.4 sort 5 0 nexus1
+@3.0 sort 1 0 nexus1
+sol 4560 0
+main 0.3
+cam 0 3900 640 80  4540 40 300  46
+cam 5 3800 520 90  4540 40 320  46
+
+plan n04_victoire
+duree 7.6
+prep 1.0
+ciel -42
+heros 0 3800 300 -20
+heros 1 3930 620 -45
+heros 5 3760 80 -5
+lumh cle 0 -120 220 260 1 0.8 0.6 22 1000
+@1.50 sort 0 3 4470 30
+@3.05 gerbe 4560 0 330 1 0.3 0.12 300 220
+@3.05 gerbe 4560 0 120 1 0.55 0.25 240 140
+@3.05 meurt nexus1 4560 0
+@3.05 flash 4480 60 330 1 0.45 0.25 2000 4200 0.6
+@3.05 secousse 3
+@3.40 gerbe 4500 60 420 1 0.4 0.15 220 110
+@3.95 gerbe 4640 -80 200 1 0.35 0.12 170 110
+@3.95 flash 4560 60 260 1 0.4 0.2 500 3000 0.4
+@4.65 gerbe 4420 90 260 1 0.5 0.2 150 110
+@4.65 flash 4420 160 260 1 0.4 0.2 400 3000 0.4
+@4.65 secousse 1.2
+@5.55 gerbe 4560 0 160 1 0.35 0.12 190 140
+@5.55 flash 4560 60 200 1 0.4 0.2 450 3000 0.4
+@1.55 tempo 0.35
+@3.10 tempo 0.5
+sol 4560 0
+cam 0 3500 700 180  4300 100 230  50
+cam 1.9 3480 700 180  4300 100 280  50
+cam 4 3560 660 175  4380 80 285  46
+cam 10 3300 800 220  4500 20 290  48
+
+plan c05_tirs
+duree 4
+prep 1.0
+ciel -90
+heros 1 -420 2560 0
+heros 2 360 2420 180
+heros 0 60 2300 0
+lum cle 0 2990 420 1 0.9 0.82 50 1700
+@0.0 attaque 1 h2
+@0.2 attaque 2 h1
+@0.9 sort 2 0 h1
+@1.35 gerbe -380 2540 120 1 0.4 0.1 60 40
+@1.35 flash -360 2600 160 1 0.45 0.12 70 1000 0.3
+@1.7 sort 1 0 h2
+@2.1 gerbe 340 2420 150 0.4 1 0.7 60 40
+@2.1 flash 330 2480 170 0.4 1 0.7 80 1000 0.3
+main 0.35
+stop 7
+sol 0 2470
+cam 0 -760 2800 150  200 2430 140  44
+cam 4 -700 2860 140  200 2430 140  44
+

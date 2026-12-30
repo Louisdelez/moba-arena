@@ -7,7 +7,7 @@ Le jeu sait se lancer seul, jouer, prendre des captures et se fermer. Les résul
 | Script | Ce qu'il vérifie |
 |---|---|
 | `Scripts\test_game.ps1` | une partie, avec captures à des moments choisis |
-| `Scripts\test_input.ps1` | l'interface, avec des clics et des touches envoyés à la fenêtre du jeu |
+| `Scripts\test_input.ps1` | l'interface, avec des clics et des touches envoyés à la fenêtre du jeu ; `-Son` note aussi chaque son et l'enregistre, sans haut-parleur |
 | `Scripts\test_lancement.ps1` | des lancements en série, pour compter les plantages |
 | `Scripts\test_reseau.ps1` | un serveur et plusieurs joueurs automatiques sur la même machine |
 | `Scripts\essai_mondes.ps1` | des mondes de survie abîmés, incomplets ou tenus par un autre programme : rien ne doit se perdre |
@@ -17,15 +17,17 @@ Le jeu sait se lancer seul, jouer, prendre des captures et se fermer. Les résul
 | `Scripts\essai_ecrans.ps1` | photographie les écrans du compte, avec des amis et des parties d'essai |
 | `go test ./...` dans `Central` | le service central, avec une vraie base jetable |
 | `Scripts\essai_quitter.ps1` | quitter une partie en ligne à chaque étape : le jeu revient au menu, le serveur hébergé s'arrête et sauve son monde |
+| `Scripts\essai_robots.ps1` | seul contre l'ordinateur : quitter ou fermer le jeu arrête la partie, et une autre commence aussitôt |
 | `Scripts\essai_identites.ps1` | changement d'identité, liste des joueurs verrouillée, sauvegarde ratée : aucun personnage n'est perdu |
 | `Scripts\essai_foule.ps1` | une foule de faux joueurs, sur la carte choisie : le serveur doit garder son rythme |
-| `Scripts\essai_delai.ps1` | en ligne : le temps entre l'ordre et le premier pas vu à l'écran, et la régularité de tout ce qui marche |
+| `Scripts\essai_delai.ps1` | en ligne : le temps entre l'ordre et le premier pas vu à l'écran, et la régularité de tout ce qui marche. Avec `-Joue -ExtraServeur '-MobaSauts' -ExtraJoueur '-MobaSauts'` : tout bond d'un champion que sa vitesse n'explique pas s'écrit dans les journaux (`SAUT`) |
 | `Scripts\banc.ps1`, `banc.py` | images par seconde et coût de chaque réglage, mesurés dans une même partie : voir [Performance](PERFORMANCE.md) |
 | `Scripts\essai_lien.ps1` | une partie en ligne avec un ping élevé et des paquets perdus |
 | `Scripts\essai_coupure.ps1` | le serveur s'arrête net : le joueur est prévenu et son jeu reste ouvert |
 | `Scripts\essaie_fabrique.ps1` | la version fabriquée : chaque carte se lance et joue. `fabrique.ps1` l'appelle à la fin |
 | `Scripts\simule.ps1`, `equilibrage.ps1` | des parties jouées par l'ordinateur sans image, pour l'équilibrage |
 | `Scripts\langues.py` | l'anglais du jeu : `manque` liste les textes sans traduction, `verifie` contrôle les trous |
+| `Scripts\sons_essai.py` | une partie de chaque mode, sans haut-parleur : ce qu'on y entend, ce qui manque et à quel niveau ; voir [Les sons](SONS.md) |
 | `Scripts\captures.ps1` | refait les captures du jeu |
 
 ```powershell

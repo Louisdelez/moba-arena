@@ -4,7 +4,9 @@ Seize morceaux arraches aux royaumes des champions, recousus par les fils de la 
 villes a rues, cour de forteresse, vergers, marais, port, ruines. Entre elles, une campagne ouverte de bosquets et de rochers.
 Repere : X vers la droite, Y vers le bas de l'ecran. 48 000 unites de bord a bord, 140 secondes de marche.
 """
+import json
 import math
+import os
 import random
 
 from .commun import *
@@ -104,7 +106,7 @@ def _dist_fleuve(x, y):
 
 # ------------------------------------------------------------------ Masses infranchissables : batiments, murailles, bosquets, rochers
 P.ISLANDS, P.BRUSHES, P.CAMPS, P.TERTRES = [], [], [], []
-PIECES, QUI = [], []                     # (x, y, rayon) deja pris, et a quelle masse
+PIECES, QUI = [], []                     # (x, y, rayon) deja pris, et le contour de la masse
 P.BLOCS = []                             # (region, genre, x, y, largeur, profondeur, cap, rang) : les masses qui recoivent un batiment precis
 
 
@@ -131,8 +133,63 @@ def tache(cx, cy, r, g, k=9, creux=.26):
 def pose(genre, poly):
     P.ISLANDS.append((genre, poly))
     cx, cy = sum(p[0] for p in poly) / len(poly), sum(p[1] for p in poly) / len(poly)
-    QUI.append(len(P.ISLANDS) - 1)
+    QUI.append(poly)
     PIECES.append((cx, cy, max(math.hypot(p[0] - cx, p[1] - cy) for p in poly)))
+
+
+# Batiments ou l'on entre : (nom, x, y, cap, region). Le sol passe dessous ; seuls leurs murs arretent (MobaBati.cpp). Leurs plans : Art/batis_ouverts.json
+P.BATIS, P.EMPRISES, P.SEUILS, P.DEDANS = [], [], [], []
+OUVERTS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Art", "batis_ouverts.json"), encoding="utf-8"))
+P.OUVERTS = OUVERTS
+_ROUTES = [(ln[i][0] + (ln[i + 1][0] - ln[i][0]) * k / 5, ln[i][1] + (ln[i + 1][1] - ln[i][1]) * k / 5) for ln in P.LANES for i in range(len(ln) - 1) for k in range(5)]
+
+
+def _tour(p, pas=160):
+    return [(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) for a, b in zip(p, p[1:] + p[:1]) for n in (max(1, int(math.dist(a, b) / pas)),) for k in range(n)]
+
+
+def quartier(cle, an, liste, rue=480, route=230):
+    """Pose les batiments d'une ville dans son repere tourne, facade vers la place (jamais vers le nord, qu'on ne voit pas) ; chacun glisse un peu s'il gene une route, une rue ou la cote."""
+    cx, cy = C[cle]
+    c, s = math.cos(math.radians(an)), math.sin(math.radians(an))
+    essais = sorted(((u * 60, v * 60) for u in range(-11, 12) for v in range(-11, 12)), key=lambda q: math.hypot(*q))
+    for nom, x, y, *t in liste:
+        face = t[0] if t else (90 if abs(y) >= abs(x) or y < -900 else (0 if x < 0 else 180))
+        ex, ey = OUVERTS[nom]["emprise"]
+        cap = an + face + (t[1] if len(t) > 1 else 0)
+        a, b = math.cos(math.radians(cap)), math.sin(math.radians(cap))
+        monde = lambda u, v: (X + u * a - v * b, Y + u * b + v * a)
+        for dx, dy in essais:
+            X, Y = cx + (x + dx) * c - (y + dy) * s, cy + (x + dx) * s + (y + dy) * c
+            p = [monde(*q) for q in ((-ex, -ey), (ex, -ey), (ex, ey), (-ex, ey))]
+            bord = _tour(p)
+            if any(poly_sdf(P.OUTER, *q) > -480 for q in p) or (route and any(poly_sdf(p, *q) < route for q in _ROUTES if math.dist(q, (X, Y)) < 2200)):
+                continue
+            pres = [QUI[i] for i, (u, v, r) in enumerate(PIECES) if math.hypot(u - X, v - Y) < r + 1600 + rue]
+            if any(poly_sdf(q, *k) < rue for q in pres for k in bord) or any(poly_sdf(p, *k) < rue for q in pres for k in _tour(q)):
+                continue
+            P.BATIS.append((nom, X, Y, cap, cle))
+            P.EMPRISES.append(p)
+            QUI.append(p)
+            PIECES.append((X, Y, math.hypot(ex, ey)))
+            P.SEUILS += [(*monde(q[0], q[1]), math.radians(cap + q[3]), q[2]) for q in OUVERTS[nom]["portes"] if q[4]]
+            P.DEDANS.append([monde(q[0], q[1]) for q in OUVERTS[nom]["butin"]])
+            break
+        else:
+            print("pas de place pour", nom, "a", cle, (x, y))
+
+
+def seuil(x, y, marge=90, loin=430):
+    """Vrai devant une porte : rien ne s'y pose."""
+    for u, v, a, l in P.SEUILS:
+        if abs(x - u) < 700 and abs(y - v) < 700:
+            k, w = (x - u) * math.cos(a) + (y - v) * math.sin(a), -(x - u) * math.sin(a) + (y - v) * math.cos(a)
+            if -60 < k < loin and abs(w) < l / 2 + marge:
+                return True
+    return False
+
+
+P.seuil = seuil
 
 
 def herbe(x, y, a, b, an):
@@ -155,19 +212,9 @@ def ville(cle, blocs, an, garde=None):
         pose("batiment", rect(X, Y, w, h, an + (t[0] if t else 0)))
 
 
-# Noctaine : la capitale. Une grande place, des pates de maisons serres, des ruelles, et le Grand Theatre au nord
-_B = []
-for i in range(-3, 4):
-    for j in range(-3, 4):
-        x, y = i * 1130, j * 1130
-        if math.hypot(x, y) > 3900 or math.hypot(x, y) < 700:
-            continue
-        g = random.Random(i * 31 + j * 7 + 5)
-        w, h = g.uniform(560, 760), g.uniform(560, 760)
-        _B.append((x + g.uniform(-60, 60), y + g.uniform(-60, 60), w, h, g.uniform(-5, 5)))
-_B = [b for b in _B if not (abs(b[0]) < 700 and -3000 < b[1] < -1500)] + [(0, -2400, 1500, 900)]
-ville("noctaine", _B, 14)
-
+# Noctaine : la capitale. Une grande place, le Grand Theatre au nord, deux couronnes d'immeubles et de maisons ; on entre partout
+quartier("noctaine", 14, [("Theatre", 0, -2650, 90), ("Immeuble0", -2000, 350), ("Immeuble1", 2000, -250), ("Immeuble0", 1950, 1650), ("Immeuble1", 0, 2000), ("Maison0", -2550, -2200), ("Maison1", 2550, -2200),
+                         ("Immeuble2", 3750, 700), ("Maison3", -3750, 700), ("Maison2", -3750, -900), ("Maison0", 3750, -1000), ("Immeuble1", 0, 3650), ("Maison1", -1900, 3350)])
 # Hautegarde : la forteresse. Une enceinte carree percee de quatre portes, un donjon, des rues au cordeau
 cx, cy = C["hautegarde"]
 for k in range(4):
@@ -176,20 +223,19 @@ for k in range(4):
         X, Y = 3500, s * 2130
         P.BLOCS.append(("hautegarde", "rempart", cx + X * math.cos(a) - Y * math.sin(a), cy + X * math.sin(a) + Y * math.cos(a), 300, 2650, 90 * k + 8, k))
         pose("rempart", rect(cx + X * math.cos(a) - Y * math.sin(a), cy + X * math.sin(a) + Y * math.cos(a), 300, 2650, 90 * k + 8))
-_B = [(0, 0, 1250, 1250, 45)]
-for x, y in ((-1800, -1800), (1800, -1800), (-1800, 1800), (1800, 1800)):
-    _B += [(x - 420, y - 420, 640, 640), (x + 480, y - 380, 620, 700), (x - 380, y + 480, 700, 620)]
-_B += [(-2300, 0, 560, 900), (2300, 0, 560, 900), (0, 2300, 900, 560)]
-ville("hautegarde", _B, 8)
+quartier("hautegarde", 8, [("Donjon", 0, 0, 90)], 0, 0)
+quartier("hautegarde", 8, [("Caserne0", -2100, -2100), ("Caserne1", 2100, -2100), ("Caserne0", 2100, 2100), ("Maison2", -2300, 0), ("Halle1", 0, -2450)], 430)
 
-# Hoshira : le port. Hangars en rangs vers la mer, passerelles entre eux
-ville("hoshira", [(x, y, 520, 900, 0) for x in (-2500, -1500, -500, 500, 1500, 2500) for y in (-1500, 0, 1450) if math.hypot(x, y) < 3000], -6, lambda x, y: poly_sdf(P.OUTER, x, y) < -900)
-# Cindrefer : la forge. Trois hauts fourneaux et leurs halles
-ville("cindrefer", [(0, 0, 1000, 1000, 45), (-1700, -900, 720, 1100), (1500, -1200, 900, 700), (-1300, 1300, 1100, 640), (1250, 1250, 760, 900), (0, -1900, 900, 520), (0, 2200, 760, 460), (-2300, 500, 460, 700)], 20, lambda x, y: poly_sdf(P.OUTER, x, y) < -500)
-# Tlaccan : la pyramide au centre de quatre terrasses
+# Hoshira : le port. Hangars en rangs vers la mer, passerelles entre eux, et les maisons des pecheurs a l'entree
+quartier("hoshira", -6, [("Hangar%d" % ((i + j) % 2), x, y, 0 if x < 0 else 180) for i, x in enumerate((-2250, -750, 750, 2250)) for j, y in enumerate((-1150, 950)) if (i, j) != (3, 0)] + [("Maison3", -900, -2900)])
+# Cindrefer : la forge. Le haut fourneau et ses halles
+ville("cindrefer", [(0, 0, 1000, 1000, 45)], 20)
+quartier("cindrefer", 20, [("Halle1", -1800, 1350), ("Halle0", 1800, 1350), ("Halle1", 0, 2300)])# Tlaccan : la pyramide au centre de quatre terrasses
 ville("tlaccan", [(0, 0, 1500, 1500), (-1750, -1500, 760, 560), (1750, -1500, 760, 560), (-1750, 1500, 760, 560), (1750, 1500, 760, 560), (0, -2050, 520, 420), (0, 2050, 520, 420), (-2150, 0, 420, 620), (2150, 0, 420, 620)], 30)
 # Verival : la ville-atelier effondree autour d'un cristal
-ville("verival", [(0, 0, 560, 560, 45), (-1250, -900, 700, 560, 12), (1200, -1050, 620, 760, -8), (-1200, 1050, 820, 520, -15), (1250, 1000, 560, 700, 20), (-150, 1850, 620, 420, 6), (60, -1850, 700, 420, -4)], 0)
+P.BLOCS.append(("verival", "cristal", *C["verival"], 440, 0, 0, 0))
+pose("pierre", cercle(*C["verival"], 220, 12))
+quartier("verival", 0, [("Maison0", -1750, -550, 0, 9), ("Maison1", 1750, -650, 180, -7), ("Maison2", 1450, 1350, 180, 8), ("Maison3", 0, -1900, 90, -5), ("Maison0", 0, 2150, 90, 4)])
 # Sahr-Vey : la cite du verre. Fours ronds et murs de sable
 cx, cy = C["sahrvey"]
 for k in range(7):
@@ -203,7 +249,8 @@ for k in range(9):
 P.BLOCS.append(("sahrvey", "grandfour", cx, cy, 1240, 0, 90, 0))
 pose("four", cercle(cx, cy, 620, 22))
 # Les Marches : la gare fantome, un long train arrete et trois granges
-ville("marches", [(-1300, -250, 1500, 260), (500, -250, 1500, 260), (2150, -200, 1000, 260), (-900, 1000, 760, 620, 8), (900, 1150, 820, 560, -6), (0, -1400, 900, 520, 3)], 12)
+ville("marches", [(-1300, -250, 1500, 260), (500, -250, 1500, 260), (2150, -200, 1000, 260)], 12)
+quartier("marches", 12, [("Grange", -1150, 1250, 90, 8), ("Grange", 1150, 1350, 90, -6), ("Grange", -1900, -2050, 90, 3)], 380)
 # Grom : gradins de carriere ouverts d'un cote
 cx, cy = C["grom"]
 for r, trous in ((1250, (20, 150, 270)), (2250, (70, 200, 320))):
@@ -289,7 +336,7 @@ def _couture():
                             d_.append((q[0] + (b[1] - a[1]) / m * larg[j], q[1] - (b[0] - a[0]) / m * larg[j]))
                         P.ISLANDS.append(("couture", courbe(g_ + d_[::-1], 120)))
                         for q in ln[::2]:
-                            QUI.append(len(P.ISLANDS) - 1)
+                            QUI.append(P.ISLANDS[-1][1])
                             PIECES.append((q[0], q[1], 260))
                         fils.append(ln)
                 u += lg
@@ -340,7 +387,7 @@ while essais < 30000 and len(P.BRUSHES) < 330:
         continue
     an = math.degrees(math.atan2(y - b, x - a)) + 90
     A = R.uniform(190, 330)
-    if max(-poly_sdf(p, x, y) for g, p in P.ISLANDS if abs(p[0][0] - x) < 2200 and abs(p[0][1] - y) < 2200) > -70:
+    if max((-poly_sdf(p, x, y) for p in [q[1] for q in P.ISLANDS] + P.EMPRISES if abs(p[0][0] - x) < 2600 and abs(p[0][1] - y) < 2600), default=-1e9) > -70 or seuil(x, y, 260, 560):
         continue
     herbe(x, y, round(A), R.choice((84, 92, 100)), an)
 
@@ -397,7 +444,7 @@ P.FOUNTAIN, P.CAP_SPAWN = C["noeud"], 0.0
 P.CIEL = dict(ciel=2.9, lune=3.1, teinte=(255, 232, 214), ambiance=(226, 214, 226), brume=(.018, .026, .036), vide=-900)
 
 # ------------------------------------------------------------------ Regles : caisses, marchands, fontaines, plaques de saut, monstres
-_libre = lambda x, y, m: poly_sdf(P.OUTER, x, y) < -max(m, 260) and all(math.hypot(x - a, y - b) > c + m or -poly_sdf(P.ISLANDS[QUI[i]][1], x, y) < -m for i, (a, b, c) in enumerate(PIECES))
+_libre = lambda x, y, m: poly_sdf(P.OUTER, x, y) < -max(m, 260) and all(math.hypot(x - a, y - b) > c + m or -poly_sdf(QUI[i], x, y) < -m for i, (a, b, c) in enumerate(PIECES))
 P.COUL = {"noeud": (.75, .80, .95), "hautegarde": (.35, .60, .80), "noctaine": (.62, .45, .85), "sahrvey": (.95, .66, .30), "skarn": (.70, .86, 1.0), "ilune": (.35, .80, .55), "hoshira": (.95, .45, .40), "grom": (.72, .66, .58),
           "cindrefer": (1.0, .52, .22), "selmorne": (.78, .84, .80), "tlaccan": (.50, .78, .30), "marches": (.86, .74, .42), "verival": (.60, .55, 1.0), "orsombre": (.62, .78, .36), "lys": (.30, .72, .78), "envers": (.80, .35, .85)}
 P.CAISSES, P.MARCHANDS, P.FONTAINES, P.PLAQUES = [], [], [], []
@@ -408,12 +455,17 @@ def _place(x, y, r0, r1, marge, ecart, essais=500, eau=True):
     for _ in range(essais):
         a, q = R.uniform(0, 2 * math.pi), R.uniform(r0, r1)
         u, v = x + math.cos(a) * q, y + math.sin(a) * q
-        if _libre(u, v, marge) and (eau or _dist_fleuve(u, v) > 520) and all(math.hypot(u - s, v - t) > ecart for s, t in _pris):
+        if _libre(u, v, marge) and not seuil(u, v) and (eau or _dist_fleuve(u, v) > 520) and all(math.hypot(u - s, v - t) > ecart for s, t in _pris):
             _pris.append((u, v))
             return round(u), round(v)
     return None
 
 
+# Dans chaque batiment, deux caisses au plus loin des portes ; le theatre et le donjon en ont davantage. Une sur trois est riche
+for i, ((nom, *_), pts) in enumerate(zip(P.BATIS, P.DEDANS)):
+    for k, q in enumerate(pts[:{"Theatre": 6, "Donjon": 4}.get(nom, 2 + (i % 3 == 0))]):
+        _pris.append(q)
+        P.CAISSES.append((round(q[0]), round(q[1]), 1 if k == 0 and (i % 3 == 1 or nom in ("Theatre", "Donjon")) else 0, P.BATIS[i][4], 1))
 for cle, nom, x, y, r, genre, h in REGIONS:
     q = _place(x, y, 250, r * .55, 130, 420)
     if q:
@@ -422,7 +474,8 @@ for cle, nom, x, y, r, genre, h in REGIONS:
         q = _place(x, y, 300, r * .85, 150, 700)
         if q:
             P.MARCHANDS.append((*q, cle))
-    n = 40 if cle in GRANDES else 20
+    n = (40 if cle in GRANDES else 20) - sum(1 for q in P.CAISSES if q[3] == cle) * 2 // 3      # ce qui est dedans n'est plus dehors
+    n = max(n, 8)
     for i in range(n):
         q = _place(x, y, 60, r * .98, 62, 260)
         if q:
@@ -454,6 +507,6 @@ for k in range(400):
         t = _types[i % 5]
         camp(t, *q, _n[t], 20, 230)
         i += 1
-P.PROFIL = dict(regions=len(REGIONS), coutures=len(P.COUTURES), masses=len(P.ISLANDS), buissons=len(P.BRUSHES), caisses=len(P.CAISSES), marchands=len(P.MARCHANDS), fontaines=len(P.FONTAINES), plaques=len(P.PLAQUES), camps=len(P.CAMPS))
+P.PROFIL = dict(regions=len(REGIONS), coutures=len(P.COUTURES), masses=len(P.ISLANDS), batis=len(P.BATIS), buissons=len(P.BRUSHES), caisses=len(P.CAISSES), marchands=len(P.MARCHANDS), fontaines=len(P.FONTAINES), plaques=len(P.PLAQUES), camps=len(P.CAMPS))
 if __name__ == "__main__":
     print(P.PROFIL)

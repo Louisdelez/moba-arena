@@ -61,7 +61,7 @@ namespace
 			if (N == TEXT("glisse")) { PC->bCamLocked = false; Glisse = FVector(X(0), X(1), 0); return true; }
 			if (N == TEXT("clic")) { bClic = X(0) > 0; bRobot = PC->Hero->bBot; PC->Hero->bBot = false; ClicA = 0; ClicT = FPlatformTime::Seconds() + 0.3; Imgs.Reset(); Ms.Reset(); return true; }
 			if (N == TEXT("suit")) { bSuit = X(0) > 0; Traces.Reset(); NbPas = Arrets = Bonds = MesPas = MesArrets = MesBonds = 0; Acoups = MesAcoups = 0; return true; }
-			if (N == TEXT("course") || N == TEXT("chasse") || N == TEXT("clavier")) { Course = X(0); Chasse = N == TEXT("chasse") ? 1.f : (N == TEXT("clavier") ? 2.f : 0.f); CourseT = CapT = 0; PC->Hero->bBot = false; return true; }
+			if (N == TEXT("course") || N == TEXT("chasse") || N == TEXT("clavier") || N == TEXT("voyage")) { Course = X(0); Chasse = N == TEXT("chasse") ? 1.f : (N == TEXT("clavier") ? 2.f : (N == TEXT("voyage") ? -1.f : 0.f)); CourseT = CapT = 0; PC->Hero->bBot = false; return true; }
 			if (N == TEXT("vitesse")) { G->AutoSpeed = FMath::Max(0.05f, X(0)); W->GetWorldSettings()->SetTimeDilation(G->AutoSpeed); return true; }
 			if (N == TEXT("qualite")) { MobaOpt::Met(EOpt::Qualite, FMath::Clamp(X(0), 0.f, 4.f)); MobaOpt::Applique(PC, EOpt::Qualite); return true; }
 			if (N == TEXT("survol")) { for (AMobaUnit* U : G->Units) { if (IsValid(U) && !U->bDead) { U->Contour(X(0) > 0 ? (U->Team == EMobaTeam::Blue ? 4 : 3) : 0); } } if (G->Vision) { G->Vision->Survol(X(0) > 0); } return true; }
@@ -143,6 +143,10 @@ namespace
 				FVector N; if (!Cap.IsZero() && Moba::ProjectToNav(H, H->Ground() + FVector(Cap * 280, 0), N, 260)) { H->CancelRecall(); H->OrderMove(N); } return;
 			}
 			CourseT = Ici + Course * Des.FRandRange(0.6f, 1.4f);
+			if (Chasse < 0)      // voyage : de longs trajets d'un bout a l'autre de la carte, murs et pentes compris
+			{
+				const FMobaCarte& C = Moba::Carte(); FVector N; if (Moba::ProjectToNav(H, FVector(Des.FRandRange(C.CamMin.X, C.CamMax.X), Des.FRandRange(C.CamMin.Y, C.CamMax.Y), 0), N, 1500)) { H->CancelRecall(); H->OrderMove(N); } return;
+			}
 			const FMobaCarte& Ca = Moba::Carte(); const FVector Milieu((Ca.CamMin + Ca.CamMax) * 0.5, 0), P = H->GetActorLocation(); FVector D = FRotator(0, Des.FRandRange(-180.f, 180.f), 0).Vector() * Des.FRandRange(300.f, 900.f); if (!Moba::Monde() && FVector::DistSquared2D(P + D, Milieu) > FVector::DistSquared2D(P, Milieu)) { D = -D; }
 			FVector N; if (!Moba::ProjectToNav(H, P + D, N, 1500)) { return; } H->CancelRecall(); if (Chasse > 0 && Des.FRand() < 0.6f) { H->OrderAttackMove(N); } else { H->OrderMove(N); }
 		}

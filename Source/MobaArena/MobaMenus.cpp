@@ -58,7 +58,7 @@ namespace
 void AMobaHUD::OuvreReglages(bool b)
 {
 	if (bSettings == b) { return; }
-	bSettings = b; Attente = Traine = ListeO = -1; bAskLeave = bAskDefaut = false; Champ = 0;
+	bSettings = b; Attente = Traine = ListeO = -1; bAskLeave = bAskDefaut = false; Champ = 0; Son(b ? TEXT("U_ouvre") : TEXT("U_retour"));
 	if (b) { MobaOpt::Relit(); } else { MobaOpt::Sauve(); }
 	if (G && PC && PC->bMenu != b && (!b || G->Phase == EMobaPhase::Playing)) { PC->SetGamePaused(b); }      // une partie finie pendant les reglages les laisse se fermer
 }
@@ -161,7 +161,7 @@ void AMobaHUD::DrawSettings()
 	// Pied : valeurs d'usine, quitter, terminer
 	const float PY = Y + H - 64; Rect(X + 10, Y + H - 82, W - 20, 1, Trait);
 	Simple(bAskDefaut ? TEXT("Confirmer ?") : TEXT("Valeurs par défaut"), X + 24, PY, 224, 44, EAct::Defaut, 0, bAskDefaut);
-	if (bPartie) { Simple(bAskLeave ? TEXT("Quitter vraiment ?") : (G->Terres ? (!UMobaEnLigne::Get(this) || !UMobaEnLigne::Get(this)->EnLigne() ? TEXT("Sauver et quitter") : (UMobaEnLigne::Get(this)->Heberge() ? TEXT("Fermer le monde") : TEXT("Quitter le monde"))) : TEXT("Quitter la partie")), X + W - 500, PY, 236, 44, EAct::Leave, 0, bAskLeave); if (const UMobaEnLigne* Le = UMobaEnLigne::Get(this); bAskLeave && Le && (Le->PartieDuCentral() || (Le->EnPartie() && Co() && Co()->Manche)) && G->Phase == EMobaPhase::Playing) { Tooltip(TEXT("Votre équipe jouera sans vous"), FString(), TEXT("Vous ne pourrez pas lancer une autre partie avant la fin de celle-ci. Rester absent baisse votre honneur et ralentit vos prochaines recherches."), X + W - 382, PY - 8); } }
+	if (bPartie) { Simple(bAskLeave ? TEXT("Quitter vraiment ?") : (G->Terres ? (!UMobaEnLigne::Get(this) || !UMobaEnLigne::Get(this)->EnLigne() ? TEXT("Sauver et quitter") : (UMobaEnLigne::Get(this)->Heberge() ? TEXT("Fermer le monde") : TEXT("Quitter le monde"))) : TEXT("Quitter la partie")), X + W - 500, PY, 236, 44, EAct::Leave, 0, bAskLeave); if (const UMobaEnLigne* Le = UMobaEnLigne::Get(this); bAskLeave && Le && (Le->PartieDuCentral() || (Le->EnPartie() && Co() && Co()->Manche)) && Le->Accompagne() && G->Phase == EMobaPhase::Playing) { Tooltip(TEXT("Votre équipe jouera sans vous"), FString(), TEXT("Vous ne pourrez pas lancer une autre partie avant la fin de celle-ci. Rester absent baisse votre honneur et ralentit vos prochaines recherches."), X + W - 382, PY - 8); } }
 	Simple(TEXT("Terminé"), X + W - 248, PY, 224, 44, EAct::CloseSettings, 1, true); if (bPartie) { BoutonInvite(X + W / 2 - 126, PY, 210); }
 
 	// Curseur tenu par la souris
@@ -256,7 +256,7 @@ void AMobaHUD::Acheter(int32 I)
 {
 	AMobaHero* H = G->PlayerHero; if (!H || !Moba::Items().IsValidIndex(I)) { return; }
 	if (MobaOpt::Oui(EOpt::AchatPieces) && H->Gold < H->Prix(I)) { const int32 P = H->Piece(I); if (P >= 0) { I = P; } }
-	if (H->Buy(I)) { Son(TEXT("S_Gold"), 0.7f); ShopSac = -1; } else { PC->Say(H->Refus(I)); Son(TEXT("S_Click"), 0.4f); }
+	if (H->Buy(I)) { Son(TEXT("U_achat"), 0.7f); ShopSac = -1; } else { PC->Say(H->Refus(I)); Son(TEXT("U_erreur"), 0.4f); }
 }
 void AMobaHUD::BulleObjet(int32 I, float CX, float Bottom, const FString& Pied)
 {

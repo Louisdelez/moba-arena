@@ -4,6 +4,7 @@
 #include "MobaData.h"
 #include "MobaLangue.h"
 #include "MobaMiroir.h"
+#include "MobaSon.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
@@ -129,10 +130,14 @@ const TArray<FMobaOption>& MobaOpt::Liste()
 		{ EOpt::CamEclaireur, TEXT("CamEclaireur"), 1, TEXT("Caméra dynamique"), TEXT("Éclaireur"), TEXT("Tenir le bouton du milieu regarde plus loin ; la vue revient quand vous le relâchez."), 0, 0 },
 
 		{ EOpt::VolTout, TEXT("VolTout"), 2, TEXT("Volumes"), TEXT("Volume général"), Vide, 1, 80, 0, 100, 1 },
+		{ EOpt::VolMusique, TEXT("VolMusique"), 2, TEXT("Volumes"), TEXT("Musique"), Vide, 1, 70, 0, 100, 1 },
+		{ EOpt::VolVoix, TEXT("VolVoix"), 2, TEXT("Volumes"), TEXT("Voix des champions"), Vide, 1, 90, 0, 100, 1 },
 		{ EOpt::VolAnnonce, TEXT("VolAnnonce"), 2, TEXT("Volumes"), TEXT("Annonces"), Vide, 1, 100, 0, 100, 1 },
 		{ EOpt::VolEffets, TEXT("VolEffets"), 2, TEXT("Volumes"), TEXT("Sorts et combats"), Vide, 1, 100, 0, 100, 1 },
 		{ EOpt::VolInterface, TEXT("VolInterface"), 2, TEXT("Volumes"), TEXT("Interface"), Vide, 1, 100, 0, 100, 1 },
 		{ EOpt::MuetTout, TEXT("MuetTout"), 2, TEXT("Couper"), TEXT("Couper tout le son"), Vide, 0, 0 },
+		{ EOpt::MuetMusique, TEXT("MuetMusique"), 2, TEXT("Couper"), TEXT("Couper la musique"), Vide, 0, 0 },
+		{ EOpt::MuetVoix, TEXT("MuetVoix"), 2, TEXT("Couper"), TEXT("Couper les voix des champions"), Vide, 0, 0 },
 		{ EOpt::MuetAnnonce, TEXT("MuetAnnonce"), 2, TEXT("Couper"), TEXT("Couper les annonces"), Vide, 0, 0 },
 		{ EOpt::MuetEffets, TEXT("MuetEffets"), 2, TEXT("Couper"), TEXT("Couper les sorts et les combats"), Vide, 0, 0 },
 		{ EOpt::MuetInterface, TEXT("MuetInterface"), 2, TEXT("Couper"), TEXT("Couper l'interface"), Vide, 0, 0 },
@@ -163,7 +168,7 @@ const TArray<FMobaOption>& MobaOpt::Liste()
 		{ EOpt::Barres, TEXT("Barres"), 4, TEXT("Barres de vie"), TEXT("Afficher les barres de vie"), Vide, 0, 1 },
 		{ EOpt::BarresAnim, TEXT("BarresAnim"), 4, TEXT("Barres de vie"), TEXT("Animer les barres de vie"), TEXT("La vie perdue s'efface en douceur."), 0, 1 },
 		{ EOpt::Noms, TEXT("Noms"), 4, TEXT("Barres de vie"), TEXT("Nom au-dessus de la barre"), Vide, 2, 1, 0, 1, 1, TEXT("Aucun|Champion") },
-		{ EOpt::DernierCoup, TEXT("DernierCoup"), 4, TEXT("Barres de vie"), TEXT("Aide au dernier coup"), TEXT("La barre d'un sbire blanchit quand votre prochaine attaque le tue."), 0, 0 },
+		{ EOpt::DernierCoup, TEXT("AideDernierCoup"), 4, TEXT("Barres de vie"), TEXT("Aide au dernier coup"), TEXT("Un trait marque la vie que votre attaque enlève. Barre claire et épée dorée : elle tue."), 0, 1 },      // nouvelle cle : l'ancienne, eteinte par defaut, etait deja ecrite chez tout le monde
 		{ EOpt::HudAnim, TEXT("HudAnim"), 4, TEXT("Alertes"), TEXT("Animer l'interface"), Vide, 0, 1 },
 		{ EOpt::FlashDegats, TEXT("FlashDegats"), 4, TEXT("Alertes"), TEXT("Bord rouge quand la vie est basse"), Vide, 0, 1 },
 		{ EOpt::FlashControle, TEXT("FlashControle"), 4, TEXT("Alertes"), TEXT("Signaler l'étourdissement à l'écran"), Vide, 0, 1 },
@@ -330,12 +335,6 @@ void MobaOpt::Cadre(float Dist)
 	// Les ombres de la carte vont a 9000, en plusieurs zones. La vue de jeu s'arrete a 1,2 fois le recul de la camera : une seule zone, serree sur elle, est aussi fine pour le tiers du travail. Au bout, un dixieme s'efface en douceur.
 	static float Avant = -1; const float X = Dist > 0 ? FMath::Clamp(Dist * 1.42f / 9000, 0.1f, 1.f) : 1.f;
 	if (FMath::Abs(X - Avant) > 0.004f || (Dist > 0) != (Avant < 1)) { Avant = Dist > 0 ? FMath::Min(X, 0.9999f) : 1.f; Cvar(TEXT("r.Shadow.DistanceScale"), X); Cvar(TEXT("r.Shadow.CSM.MaxCascades"), Dist > 0 ? 1 : 4); }
-}
-float MobaOpt::Volume(const FString& Son)
-{
-	if (Son == TEXT("S_Horn") || Son == TEXT("S_Warning") || Son == TEXT("S_Kill")) { return Oui(EOpt::MuetAnnonce) ? 0.f : Val(EOpt::VolAnnonce) / 100; }
-	if (Son == TEXT("S_Click") || Son == TEXT("S_Gold") || Son == TEXT("S_LevelUp")) { return Oui(EOpt::MuetInterface) ? 0.f : Val(EOpt::VolInterface) / 100; }
-	return Oui(EOpt::MuetEffets) ? 0.f : Val(EOpt::VolEffets) / 100;
 }
 
 bool MobaOpt::Clavier() { return Num(EOpt::Methode) == 1; }

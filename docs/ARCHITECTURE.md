@@ -49,6 +49,8 @@ Sauf mention contraire, les fichiers sont dans `Source/MobaArena`.
 |---|---|
 | `MobaDomination` | le Cratère de Verival |
 | `MobaSurvie` | la bataille royale sur l'Île Recousue |
+| `MobaBati` | les bâtiments où l'on entre : murs solides, toit qui s'efface, lampes. Leurs plans sont lus dans `Content/Moba/Donnees/batis.txt` |
+| `MobaBatiEssai` | essais de ces bâtiments (`-MobaVisiteBati=`) : photos, marche dans chaque pièce, comptes pendant une partie |
 | `MobaMonde`, `MobaPaysage` | fabrication d'un monde à partir d'une graine, et son affichage |
 | `MobaTerres*` | les Terres Décousues (mode survie) : règles, bêtes, réseau, sauvegarde |
 | `MobaEpreuve*`, `MobaArene*`, `MobaNuee*` | base commune des épreuves, puis la Lice et la Nuée, avec leur partie en ligne (`MobaAreneReseau`, `MobaNueeReseau`) |
@@ -85,6 +87,7 @@ Dans `Central`, chaque fichier Go tient un sujet : `comptes`, `amis`, `groupes`,
 | `MobaMenus`, `MobaReglages` | réglages, boutique, touches ; les niveaux de qualité sont dans `MobaReglages` |
 | `MobaToile` (module `MobaDessin`) | envoie toute l'interface à la carte graphique en quelques lots |
 | `MobaParticules`, `MobaFx` | effets visuels, sans Niagara |
+| `MobaSon` | choisit et joue chaque bruitage, voix et musique : voir [Les sons](SONS.md) |
 | `MobaStudio` | fait poser les champions pour fabriquer les images de l'interface |
 | `MobaBanc` | banc d'essai : mesure des réglages l'un après l'autre dans la même partie (voir [Performance](PERFORMANCE.md)) |
 

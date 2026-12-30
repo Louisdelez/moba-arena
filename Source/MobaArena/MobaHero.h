@@ -59,7 +59,7 @@ public:
 	bool bRiposte = true; FString Personne;
 	virtual void PlieFiche(FMobaPli& A) override; void PlieMoi(FMobaPli& A, int32 Quoi); void PliePas(FMobaPli& A);
 	/** Dernier ordre recu (chez le joueur, donne), et temps joue depuis. Chez le joueur, Prevu fait obeir son champion sans attendre la reponse (voir MobaPrevu.h). */
-	uint16 OrdreN = 0; double OrdreAge = 0; TSharedPtr<struct FMobaPrevu> Prevu; virtual void TickPantin(float Dt) override;
+	uint16 OrdreN = 0; double OrdreAge = 0; TSharedPtr<struct FMobaPrevu> Prevu; virtual void TickPantin(float Dt) override; void Sauts(const TCHAR* Quoi, float Dt);
 	virtual void JoueGeste() override; virtual void TombeMiroir() override; virtual void ReleveMiroir() override;
 	EMobaRole BotRole = EMobaRole::Top;
 	/** Domination : tour visee par le bot, et tours prises. */
@@ -72,7 +72,11 @@ public:
 
 	static float XPForLevel(int32 L) { return 180.f + 95.f * (L - 1); }
 	void GainXP(float Amount);
-	void GainGold(float Amount, bool bShow = false);
+	/** Sur : l'unite tuee, au-dessus de laquelle l'or s'affiche ; sinon au-dessus du champion. */
+	void GainGold(float Amount, bool bShow = false, AMobaUnit* Sur = nullptr);
+	/** Vie qu'enleverait la prochaine attaque de base, sans rien declencher. */
+	float CoupPrevu(const AMobaUnit* T) const;
+	bool Acheverait(const AMobaUnit* T) const { return T && !T->bDead && CoupPrevu(T) >= T->HP + T->Shield; }
 	bool CanRankUp(int32 Slot) const;
 	bool RankUp(int32 Slot);
 	/** Statistiques nues du niveau, bonus, et total dans Stats. */

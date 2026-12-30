@@ -20,9 +20,11 @@
 /Content/Collections/
 /Content/Developers/
 
-# --- Graphismes compilés, environ 11 Go : trop lourds pour git ---
+# --- Graphismes et sons compilés, environ 17 Go : trop lourds pour git, dans les Releases ---
 # Fabriqués par Art/ et Scripts/, voir docs/ATELIER.md
 /Content/Moba/Art/
+/Content/Moba/Audio/
+/Content/Moba/Bati/
 /Content/Moba/Betes/
 /Content/Moba/Meshes/
 /Content/Moba/Textures/

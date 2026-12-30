@@ -36,6 +36,21 @@ Le chiffre dépend de l'endroit. Le Val descend un peu sous 240 au milieu des ha
 
 L'Île est vue pendant le vol, mesurée depuis le projet et non depuis la version fabriquée, un peu plus rapide.
 
+Le 28 décembre 2026, tous les modèles 3D ont été refaits. Mêmes endroits, à l'arrêt, en Haute, avec l'ancienne puis la nouvelle version fabriquée :
+
+| Carte | Anciens modèles | Nouveaux modèles | Vue la plus lourde | Mémoire vidéo |
+|---|---|---|---|---|
+| Val d'Orsombre | 288 | **280** | 250 | 4,7 → 5,0 Go |
+| Bois-sans-Aube | 273 | **267** | 247 | 4,8 → 5,0 Go |
+| Pont de Givrenuit | 338 | **340** | 255 | 4,3 → 4,6 Go |
+| Cratère de Verival | 299 | **303** | 272 | 4,5 → 4,7 Go |
+| Île Recousue, champion au sol | 328 | **317** | 295 | 5,2 → 5,3 Go |
+| Terres Décousues | 303 | **295** | 260 | 3,6 → 4,2 Go |
+
+Le même jour, on a ouvert les 38 bâtiments de l'Île. Les vues à l'arrêt, dans ses villes comme ailleurs, donnent de 305 à 375 images par seconde, avec la même mémoire vidéo (5,3 Go). En pleine partie, sur quatre bâtiments : de 238 à 259 devant la porte, de 230 à 246 à l'intérieur, toit effacé. Ces derniers chiffres sont un peu bas, car l'essai prend des photos pendant la mesure.
+
+En plein combat, sur quarante secondes : Val 277 puis **271**, Lice 214 puis **221**, Nuée à la dixième minute 227 puis **234**. Deux combats ne se ressemblent jamais : un écart de quelques images n'y veut rien dire.
+
 Le Val selon la qualité, dans une même scène :
 
 | Qualité | Images par seconde |
@@ -87,13 +102,15 @@ De Haute à Basse, le gain est modeste : ce qui coûte encore, ce sont les modè
 - **Les sols** ne lisent que les matières qui se voient à cet endroit, et leurs grands motifs sont peints d'avance (`Scripts/sols.py`).
 - **Les ombres** couvrent exactement ce que la caméra montre, sur une seule grande image au lieu de quatre.
 - **Les décors** ont une version légère assez fine pour qu'on ne la distingue pas du modèle d'origine.
+- **Les images des décors** ont la taille que l'écran peut montrer, pas plus (`Scripts/finesse.py`). Sans cette mesure, les nouveaux modèles demandaient 2 Go de mémoire vidéo de plus.
+- **Les bâtiments** partagent une seule matière et les mêmes images (`Scripts/bati_import.py`). Ceux de l'Île ne montrent leurs meubles et n'allument leurs lampes que toit ouvert.
 - **L'interface** part vers la carte graphique en quelques lots au lieu de centaines (`MobaDessin`).
 - **Derrière les menus**, le monde n'est pas dessiné.
 - **Tout est compilé d'avance.** La carte se dessine déjà derrière l'écran de chargement, grottes comprises : une variante de matière préparée en pleine partie arrêterait l'image 50 ms.
 
 ### Le calcul
 
-- **La marche** (`MobaMarche`) : sur un sol lisse et dégagé, une unité avance sans interroger la physique. Les hauteurs sont relevées une fois, case par case. Près d'un mur ou d'une marche, le moteur reprend la main.
+- **La marche** (`MobaMarche`) : sur un sol lisse et dégagé, une unité avance sans interroger la physique. Les hauteurs sont relevées une fois, case par case. Près d'un mur ou d'une marche, le moteur reprend la main. Les gestes se jouent toujours sur place (`UMobaMarche::TickCharacterPose`) : les coups des mannequins portent un déplacement du corps, que la marche légère ne lit pas ; il s'accumulait, et le moteur le dépensait d'un coup au premier mur, en téléportant le champion de 1 à 40 m.
 - **Le brouillard** (`MobaVision`) est calculé sur un autre cœur pendant que la partie continue.
 - **La physique** du moteur ne tourne que dix fois par seconde : aucune règle du jeu ne s'en sert.
 - **Le programme** ne charge que les modules d'Unreal dont il a besoin (`MobaArena.Target.cs`).

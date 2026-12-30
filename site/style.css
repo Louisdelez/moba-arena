@@ -76,7 +76,7 @@ h1, h2 { font-family: var(--titre); font-weight: 700; font-style: italic; text-t
 .braises { inset: 0; width: 100%; height: 100%; }
 .annonce { display: flex; flex-direction: column; align-items: center; padding: 40px var(--bord) 56px; text-align: center; }
 .annonce > * { animation: monte .9s .25s var(--elan) both; }
-.annonce h1 img { width: min(620px, 84vw); filter: drop-shadow(0 6px 26px rgb(8 5 20 / .75)); }
+.annonce h1 img { width: min(620px, 84vw, max(36vw, 460px)); filter: drop-shadow(0 6px 26px rgb(8 5 20 / .75)); }
 .annonce p { max-width: 26em; margin: 14px 0 44px; font: italic 700 1.375rem/1.35 var(--titre); text-transform: uppercase; text-wrap: balance; text-shadow: 0 2px 14px rgb(8 5 20 / .9); }
 @keyframes respire { to { scale: 1.07; } }
 @keyframes brume { from { transform: translateX(-7%); } to { transform: translateX(7%); } }

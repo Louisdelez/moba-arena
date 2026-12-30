@@ -93,7 +93,7 @@ void AMobaPoint::Tick(float Dt)
 			Avance = 0; const bool bLibre = Camp != EMobaTeam::Neutral; const EMobaTeam Avant = Camp; Camp = bLibre ? EMobaTeam::Neutral : Fort; Cible = nullptr; Chaleur = 0;
 			for (AMobaHero* H : G->Heroes) { if (H && !H->bDead && H->Team == Fort && Contient(H->GetActorLocation())) { H->GainGold(bLibre ? 40 : 70, true); H->GainXP(bLibre ? 60 : 110); ++H->NbPrises; } }
 			const FLinearColor C = Moba::TeamColor(Fort);
-			AMobaFx::Column(this, GetActorLocation(), 120, 760, C, 1.f); Moba::Sound(this, TEXT("S_Buff"), GetActorLocation(), 0.8f);
+			AMobaFx::Column(this, GetActorLocation(), 120, 760, C, 1.f); Moba::Sound(this, TEXT("J_autel"), GetActorLocation(), 0.8f);
 			G->PourChacun([&](AMobaHero*, EMobaTeam Nous) { const bool bNous = Fort == Nous;
 			if (bLibre) { const FString De = Nom.Left(1).ToUpper() + Nom.Mid(1); G->Announce(bNous ? De + TEXT(" n’appartient plus à l’ennemi") : TEXT("Nous perdons ") + Nom, C, false); } else { G->Announce((bNous ? TEXT("Votre équipe tient ") : TEXT("L’ennemi tient ")) + Nom, C); } });
 			UE_LOG(LogMoba, Display, TEXT("POINT %d : camp %d -> %d a %.0f s"), Rang, (int32)Avant, (int32)Camp, G->MatchTime);

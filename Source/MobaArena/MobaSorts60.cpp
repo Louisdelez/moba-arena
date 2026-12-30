@@ -302,7 +302,7 @@ void AMobaHero::Prepare60(AMobaUnit* T, FMobaHit& H)
 	case 58:
 		if (PT[0] <= 0 && bVif) { PT[0] = 10; const float D = H.Damage * 0.6f; Heal(Par(20, 120) + 0.3f * Bonus.AD); H.Suite = [M, D](AMobaUnit* U) { AMobaHero* X = M.Get(); if (!X) { return; } for (AMobaUnit* W : X->GM()->EnemiesInRadius(X->Team, X->GetActorLocation(), 240)) { if (W != U && !W->IsStructure()) { X->FrappePlus(W, D, false); } } MobaFlux::Onde(X, X->Style(), X->GetActorLocation(), 240, X->Def().Accent); }; } break;
 	case 59:
-		if (Rank[2] > 0 && ++PN[2] >= 4) { PN[2] = 0; H.Damage += AbilityDamage(2) * (T->IsStructure() ? 0.5f : 1.f); Eclat(1.2f); }
+		if (Rank[2] > 0 && ++PN[2] >= 4) { PN[2] = 0; H.Damage += AbilityDamage(2) * (T->IsStructure() ? 0.5f : 1.f); Eclat(1.2f); Moba::Sound(this, TEXT("C59_2"), T->GetActorLocation(), 0.45f); }
 		if (PN[1] > 0 && PT[0] > 0)
 		{
 			const int32 K = (int32)PN[1]; PN[1] = 0; H.Damage += AbilityDamage(1) * (K == 1 ? 1.2f : (K == 2 ? 1.f : 0.75f)); if (K == 1) { Mana = FMath::Min(Stats.Mana, Mana + 50 + 25 * Rank[1]); } if (K == 3 && bVif) { H.Stun = 0.9f + 0.15f * Rank[1]; }
@@ -378,7 +378,7 @@ void AMobaHero::Coup60(AMobaUnit* T, float Total, const FMobaHit& H)
 		}
 		break;
 	case 34: if (H.Sort == 0) { T->Marquer(this, QScene, 0.6f); } else if (H.Sort == 3) { T->Marquer(this, QRangee, 1); } break;
-	case 36: if (bAt && Rank[2] > 0) { FrappePlus(T, AbilityDamage(2), true); T->BruleId(this, QMoisi, 24.f * Rank[2] + 0.4f * AP, 4, false); } break;
+	case 36: if (bAt && Rank[2] > 0) { if (!T->IsStructure() && !T->Feux.ContainsByPredicate([this](const FFeu& F) { return F.Id == QMoisi && F.Src == this; })) { Moba::Sound(this, TEXT("C36_2"), Lui, 0.4f); } FrappePlus(T, AbilityDamage(2), true); T->BruleId(this, QMoisi, 24.f * Rank[2] + 0.4f * AP, 4, false); } break;      // le bruit : quand la moisissure prend, pas a chaque coup
 	case 37: if (H.Sort == 2) { T->Marquer(this, QMine, 1); } break;
 	case 38: if (bSort) { T->Marquer(this, QGel, 3, 1, 1); } break;
 	case 40: if (H.Sort == 0) { T->Marquer(this, QTesson, 0.7f); } break;

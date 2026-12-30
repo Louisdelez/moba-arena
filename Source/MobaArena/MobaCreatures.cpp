@@ -11,6 +11,7 @@
 #include "MobaParticules.h"
 #include "MobaGameMode.h"
 #include "MobaHero.h"
+#include "MobaSon.h"
 #include "MobaWorld.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/PointLightComponent.h"
@@ -233,7 +234,7 @@ void AMobaMinion::OnAttackLaunched(AMobaUnit* T)
 void AMobaMinion::Die(AMobaUnit* Killer)
 {
 	if (bDead) { return; }
-	Super::Die(Killer);
+	Super::Die(Killer); MobaSon::Bete(this, 'm', 0.16f);
 	SetLifeSpan(Bete() ? Bete()->Duree(GesteMort()) + 0.95f : 1.7f);
 }
 
@@ -392,7 +393,7 @@ void AMobaMonster::Aggro(AMobaUnit* On)
 {
 	if (bDead || bResetting || !On) { return; }
 	if (Type == EMobaMonsterType::Crabe) { FuiteT = 5; return; }
-	if (!EngagedTarget.IsValid()) { EngagedTarget = On; }
+	if (!EngagedTarget.IsValid()) { EngagedTarget = On; MobaSon::Bete(this, 'c', Grand() ? 0.9f : 0.35f); }
 }
 
 float AMobaMonster::TakeHit(AMobaUnit* Source, const FMobaHit& Hit)
@@ -407,7 +408,7 @@ float AMobaMonster::TakeHit(AMobaUnit* Source, const FMobaHit& Hit)
 void AMobaMonster::Die(AMobaUnit* Killer)
 {
 	const bool bFend = !bDead && Type == EMobaMonsterType::Meulier && bCampLeader; const FVector Ici = GetActorLocation();
-	Super::Die(Killer);
+	Super::Die(Killer); if (GetClass() == AMobaMonster::StaticClass()) { MobaSon::Bete(this, 'm', Grand() ? 1.f : 0.4f); }
 	if (bFend && Camp.IsValid()) { Camp->Essaime(Ici, 2, Level, Killer); }
 }
 

@@ -1,4 +1,5 @@
 #include "MobaGameMode.h"
+#include "MobaBati.h"
 #include "MobaMods.h"
 #include "MobaMiroir.h"
 #include "MobaEnLigne.h"
@@ -22,11 +23,13 @@
 #include "MobaVision.h"
 #include "MobaWorld.h"
 #include "MobaStudio.h"
+#include "MobaParticules.h"
 #include "MobaSurvie.h"
 #include "MobaPaysage.h"
 #include "MobaTerres.h"
 #include "MobaArene.h"
 #include "MobaNuee.h"
+#include "MobaSon.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/Texture2D.h"
 #include "TextureResource.h"
@@ -271,7 +274,7 @@ void AMobaGameMode::LaunchMatch()
 	if (Survie) { Survie->Depart(); } if (Terres) { Terres->Depart(); } if (Epreuve) { Epreuve->Depart(); }
 	for (AMobaHero* H : Heroes) { if (H) { H->Mods.Joue(H, EQuand::Apparait, nullptr); } }
 	if (AMobaPlayerController* PC = Cast<AMobaPlayerController>(GetWorld()->GetFirstPlayerController()); PC && PlayerHero) { PC->OnMatchStarted(PlayerHero); }
-	if (!Moba::Serveur()) { Announce(Moba::Carte().Accueil, FLinearColor(1, 0.85f, 0.5f)); Moba::Sound2D(this, TEXT("S_Horn"), 0.7f); }
+	if (!Moba::Serveur()) { Announce(Moba::Carte().Accueil, FLinearColor(1, 0.85f, 0.5f)); Moba::Sound2D(this, TEXT("J_debut"), 0.7f); }
 	UE_LOG(LogMoba, Display, TEXT("Partie lancee avec %s"), *Heroes[0]->DisplayName);
 }
 
@@ -439,7 +442,7 @@ AMobaMonster* AMobaGameMode::BestCampFor(const AMobaHero* H) const
 
 AMobaUnit* AMobaGameMode::UnitUnderCursor(const FVector& O, const FVector& D, bool bEnemiesFirst, bool bChampions) const
 {
-	AMobaUnit* Best = nullptr; float BS = 1e9f;
+	AMobaUnit* Best = nullptr; float BS = 1e9f; const bool bCoup = PlayerHero && !PlayerHero->bDead && MobaOpt::Oui(EOpt::DernierCoup);
 	for (AMobaUnit* U : Units)
 	{
 		if (!IsValid(U) || U->bDead || U->IsHidden() || (bChampions && !U->IsHero())) { continue; }
@@ -450,17 +453,18 @@ AMobaUnit* AMobaGameMode::UnitUnderCursor(const FVector& O, const FVector& D, bo
 		const float Dist = FVector::Dist(P1, P2);
 		const float R = U->Radius() * 1.15f + (U->IsHero() ? 28.f : 16.f);
 		if (Dist > R) { continue; }
-		float S = Dist / R; if (U->IsHero()) { S -= 0.6f; } if (bEnemiesFirst && U->Team == EMobaTeam::Blue) { S += 3; }
+		float S = Dist / R; if (U->IsHero()) { S -= 0.6f; } if (bEnemiesFirst && U->Team == EMobaTeam::Blue) { S += 3; } else if (bCoup && U->Kind == EMobaKind::Minion && PlayerHero->Acheverait(U)) { S -= 0.25f; }      // deux sbires se chevauchent : celui qu'un coup acheve
 		if (S < BS) { BS = S; Best = U; }
 	}
 	return Best;
 }
 
-void AMobaGameMode::AddFloatingText(AMobaUnit* On, const FString& Text, const FLinearColor& Color, float Size)
+void AMobaGameMode::AddFloatingText(AMobaUnit* On, const FString& Text, const FLinearColor& Color, float Size, bool bOr)
 {
 	if (Moba::Serveur()) { FMobaCapte::Texte(On, Text, Color, Size); return; }
 	if (!On || Floating.Num() > 60 || On->IsHidden()) { return; }
 	FMobaFloatText F; F.Loc = On->GetActorLocation() + FVector(0, 0, On->HeadHeight() * 0.45f); F.Text = Text; F.Color = Color; F.Size = Size; F.DriftX = FMath::FRandRange(-35.f, 35.f);
+	if (bOr && On != PlayerHero) { F.Loc.Z += 55; F.DriftX = 0; F.Vie = 1.25f; MobaFlux::Or(this, On->GetActorLocation() + FVector(0, 0, On->HeadHeight() * 0.4f)); }      // l'or d'une prise : au-dessus d'elle, droit, plus haut que les degats
 	Floating.Add(F);
 }
 
@@ -469,7 +473,7 @@ void AMobaGameMode::Announce(const FString& Text, const FLinearColor& Color, boo
 	if (Moba::Serveur()) { FMobaDit::Annonce(Text, Color, bSound); if (!FMobaPour::Qui) { UE_LOG(LogMoba, Display, TEXT("[%5.0f s] %s"), MatchTime, *Text); } return; }
 	FMobaFeed F; F.Text = Text; F.Color = Color; Announcements.Add(F);
 	if (Announcements.Num() > 4) { Announcements.RemoveAt(0); }
-	if (bSound) { Moba::Sound2D(this, TEXT("S_Announce"), 0.45f); }
+	MobaSon::Annonce(this, Text, bSound);
 	UE_LOG(LogMoba, Display, TEXT("[%5.0f s] %s"), MatchTime, *Text);
 }
 
@@ -569,7 +573,7 @@ void AMobaGameMode::NotifyDeath(AMobaUnit* V, AMobaUnit* Killer)
 
 	if (V->Kind == EMobaKind::Pet && (!Killer || !V->GoldValue())) { return; }      // un compagnon arrive au bout de son temps ne rapporte rien
 	// Or du dernier coup + experience partagee entre champions proches.
-	if (KH) { KH->Acheve(V); if (!Survie) { KH->GainGold(V->GoldValue(), true); } if (V->Kind == EMobaKind::Minion) { ++KH->CS; } }
+	if (KH) { KH->Acheve(V); if (!Survie) { KH->GainGold(V->GoldValue(), true, V); } if (V->Kind == EMobaKind::Minion) { ++KH->CS; } }
 	{
 		const EMobaTeam Side = V->Team == EMobaTeam::Neutral || Survie ? (Killer ? Killer->Team : EMobaTeam::Neutral) : Moba::Enemy(V->Team);
 		TArray<AMobaHero*> Near;
@@ -631,7 +635,7 @@ void AMobaGameMode::NotifyDeath(AMobaUnit* V, AMobaUnit* Killer)
 void AMobaGameMode::EndMatch(EMobaTeam By, const FVector& At)
 {
 	if (Phase == EMobaPhase::Ended) { return; }
-	Phase = EMobaPhase::Ended; Winner = By; FinEn = At; if (!Moba::Serveur()) { FMobaProfil::Moi().FinDePartie(this); Moba::Sound2D(this, By == EMobaTeam::Blue ? TEXT("S_Victory") : TEXT("S_Defeat"), 0.8f); }
+	Phase = EMobaPhase::Ended; Winner = By; FinEn = At; if (!Moba::Serveur()) { FMobaProfil::Moi().FinDePartie(this); }
 	UE_LOG(LogMoba, Display, TEXT("FIN : equipe %s gagne a %.0f s"), By == EMobaTeam::Blue ? TEXT("bleue") : TEXT("rouge"), MatchTime); AutoLogT = 0;
 	if (AMobaPlayerController* PC = Cast<AMobaPlayerController>(GetWorld()->GetFirstPlayerController()); PC && !Moba::Serveur()) { PC->LookAt(At); }
 }
@@ -699,7 +703,7 @@ void AMobaGameMode::ReveilleBelier(EMobaTeam T, const FVector& Ici)
 	}
 	if (Voie < 0) { return; }
 	FVector N; if (!Moba::ProjectToNav(this, Ici, N)) { N = Ici; }
-	if (AMobaMinion* M = GetWorld()->SpawnActor<AMobaMinion>(N + FVector(0, 0, 90), FRotator::ZeroRotator)) { M->Setup(EMobaMinionType::Belier, T, Voie, WaveNum, 0); M->RejointVoie(); AMobaFx::Column(this, N, 170, 700, Moba::TeamColor(T), 1.2f); Moba::Sound(this, TEXT("S_Boom"), N, 0.7f); }
+	if (AMobaMinion* M = GetWorld()->SpawnActor<AMobaMinion>(N + FVector(0, 0, 90), FRotator::ZeroRotator)) { M->Setup(EMobaMinionType::Belier, T, Voie, WaveNum, 0); M->RejointVoie(); AMobaFx::Column(this, N, 170, 700, Moba::TeamColor(T), 1.2f); Moba::Sound(this, TEXT("J_belier"), N, 0.7f); }
 	if (AutoEnd > 0) { UE_LOG(LogMoba, Display, TEXT("BELIER : camp %d, voie %d a %.0f s"), (int32)T, Voie, MatchTime); }
 }
 
@@ -891,7 +895,7 @@ void AMobaGameMode::Tick(float Dt)
 
 	if (Vision) { Vision->Suite(); }
 	for (FMobaFloatText& F : Floating) { F.Age += Dt; }
-	Floating.RemoveAll([](const FMobaFloatText& F) { return F.Age > 0.95f; });
+	Floating.RemoveAll([](const FMobaFloatText& F) { return F.Age > F.Vie; });
 	for (FMobaFeed& F : Announcements) { F.Age += Dt; }
 	Announcements.RemoveAll([](const FMobaFeed& F) { return F.Age > 3.8f; });
 	for (FMobaKillLine& F : KillFeed) { F.Age += Dt; }
@@ -940,7 +944,7 @@ void AMobaGameMode::Tick(float Dt)
 
 void AMobaGameMode::HandleAutomation(float Dt)
 {
-	RealT += FApp::GetDeltaTime();
+	RealT += FApp::GetDeltaTime(); if (bAuto) { MobaVisiteBatis(this); }
 	// Tests : bilan de toutes les images de la partie, pas seulement de celles du journal.
 	if (AutoEnd > 0 && SinceStart > 2.f)
 	{
@@ -1125,7 +1129,7 @@ void AMobaGameMode::HandleAutomation(float Dt)
 	if (Phase == EMobaPhase::Ended && AutoEnd > 0)
 	{
 		EndT += FApp::GetDeltaTime();
-		if (EndT > 3 && EndT < 90) { EndT = 100; FString OutDir = FPaths::ProjectSavedDir(); FParse::Value(FCommandLine::Get(), TEXT("MobaOut="), OutDir); const bool bChain = FString(FCommandLine::Get()).Contains(TEXT("MobaEndAt=")); FScreenshotRequest::RequestScreenshot(OutDir / (bChain ? (Winner == EMobaTeam::Blue ? TEXT("Shots/fin_victoire.png") : TEXT("Shots/fin_defaite.png")) : TEXT("Shots/shot_end.png")), true, false); if (!bChain) { AutoEnd = FMath::Min(AutoEnd, ShotClock + 2.f); } }
+		if (EndT > 3 && EndT < 90) { EndT = 100; FString OutDir = FPaths::ProjectSavedDir(); FParse::Value(FCommandLine::Get(), TEXT("MobaOut="), OutDir); const FString Cmd1 = FCommandLine::Get(); const bool bChain = Cmd1.Contains(TEXT("MobaEndAt=")) || Cmd1.Contains(TEXT("MobaMort=")); FScreenshotRequest::RequestScreenshot(OutDir / (bChain ? (Winner == EMobaTeam::Blue ? TEXT("Shots/fin_victoire.png") : TEXT("Shots/fin_defaite.png")) : TEXT("Shots/shot_end.png")), true, false); if (!bChain) { AutoEnd = FMath::Min(AutoEnd, ShotClock + 2.f); } }
 	}
 	if (ShotIdx < AutoShots.Num() && ShotClock > AutoShots[ShotIdx])
 	{

@@ -816,6 +816,17 @@ void MobaFlux::Ruine(const UObject* Ctx, const FVector& P, const FLinearColor& C
 	for (int32 i = 0; i < 16; ++i) { Bouffee(M, P + Rond(R * 0.4f) + FVector(0, 0, Al(20, 260)), Rond(130) + FVector(0, 0, Al(40, 150)), i % 3 ? Terre : Suie, 80, Al(180, 260), Al(1.2f, 2.4f), 0.55f, i % 2 == 0); }
 }
 
+void MobaFlux::Or(const UObject* Ctx, const FVector& P)
+{
+	MOTEUR;
+	for (int32 i = 0; i < 6; ++i)
+	{
+		FMobaGrain G; G.P = P + Rond(16) + FVector(0, 0, Al(0, 14)); G.V = Rond(70) + FVector(0, 0, Al(170, 270)); G.Grav = 430; G.Frein = 0.6f; G.Vie = Al(0.40f, 0.62f); G.T0 = Al(3.6f, 5.2f); G.T1 = 1.f;
+		G.C = FLinearColor(1.7f, 1.05f, 0.28f); G.Image = Img::Eclat; G.Tour = Al(-9, 9); M->Jette(G);
+	}
+	FMobaGrain G; G.P = P; G.Vie = 0.18f; G.T0 = 20; G.T1 = 30; G.C = FLinearColor(0.9f, 0.55f, 0.15f); G.Opac = 0.5f; G.Image = Img::Lueur; M->Jette(G);
+}
+
 void MobaFlux::Clic(const UObject* Ctx, const FVector& P0, const FLinearColor& C, float R)
 {
 	SORT;

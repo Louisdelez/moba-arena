@@ -1,7 +1,6 @@
-# Detoure les champions des paysages peints pour le site : Art/affiches/apres/NN_nom_paysage.png -> Saved/Art/site/NN_paysage.png
+# Detoure les champions peints pour le site : Saved/Art/site/peint/NN_paysage.png (les illustrations du jeu, en grand) -> Saved/Art/site/NN_paysage.png
 #   & "D:\Programmes\video-outils\.venv\Scripts\python.exe" site\outils\detoure.py [numero ...]
 # Modele libre BiRefNet (licence MIT), sur la carte graphique. Les couleurs du bord sont retrouvees pour ne pas garder un lisere du fond.
-import glob
 import os
 import sys
 import cv2
@@ -43,7 +42,7 @@ def net_bord(a):
 TROUS = {18: 2500}
 os.makedirs(SORTIE, exist_ok=True)
 for n in CHAMPIONS:
-    s = glob.glob(os.path.join(RACINE, 'Art', 'affiches', 'apres', '%02d_*_%s.png' % (n, GENRE)))[0]
+    s = os.path.join(SORTIE, 'peint', '%02d_%s.png' % (n, GENRE))
     p = cv2.imdecode(np.fromfile(s, np.uint8), cv2.IMREAD_COLOR)[..., ::-1].astype(np.float32) / 255
     H, L = p.shape[:2]
     c = (2048, 2048)

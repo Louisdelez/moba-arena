@@ -36,6 +36,9 @@ public:
 	/** L'unite decide, puis elle marche, dans la meme image : un ordre se voit tout de suite, au lieu d'attendre deux ou trois images. */
 	virtual void RegisterComponentTickFunctions(bool bRegister) override;
 	virtual void TickComponent(float Dt, ELevelTick Type, FActorComponentTickFunction* F) override;
+	/** Les gestes se jouent sur place : seuls les ordres deplacent une unite. Les coups des mannequins portent un deplacement du corps ; la marche legere ne le lit pas, il s'accumulait,
+	    et le premier pas confie au moteur (pres d'un mur) le depensait d'un coup : jusqu'a 40 m en une image. */
+	virtual void TickCharacterPose(float Dt) override;
 	/** Vrai si l'unite peut se decaler d'un pas sans tester les murs. */
 	bool Degage(float Pas) const;
 private:

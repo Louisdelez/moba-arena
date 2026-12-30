@@ -1,4 +1,5 @@
 #include "MobaSurvie.h"
+#include "MobaBati.h"
 #include "MobaArena.h"
 #include "MobaBeteAnim.h"
 #include "MobaCartes.h"
@@ -36,7 +37,7 @@ namespace
 	constexpr int32 KNb = 6;
 	constexpr float KRayon[KNb + 1] = { 34000, 18000, 12500, 8000, 4500, 2000, 0 }, KAttente[KNb] = { 180, 140, 115, 95, 70, 50 }, KDuree[KNb] = { 80, 60, 55, 50, 45, 60 }, KMorsure[KNb] = { 0.02f, 0.03f, 0.05f, 0.075f, 0.10f, 0.125f };
 	constexpr float KVague[3] = { 300, 510, 660 }, KOuvre[3] = { 1.f, 2.f, 3.f };
-	constexpr float KVol = 1800, KPlane = 1500, KRetour = 260, KPortee = 150;
+	constexpr float KVol = 1800, KPlane = 1500, KPortee = 150;
 	constexpr int32 KCaisses = 420, KEtals = 18, KSac = 2;
 	const FLinearColor KOr(1.f, 0.78f, 0.30f), KVert(0.30f, 0.95f, 0.50f), KToile(0.62f, 0.36f, 0.95f);
 
@@ -54,7 +55,7 @@ AMobaGameMode* AMobaSurvie::Jeu() const { return AMobaGameMode::Get(this); }
 AMobaSurvie* AMobaSurvie::Ouvre(AMobaGameMode* G)
 {
 	AMobaSurvie* S = G->GetWorld()->SpawnActor<AMobaSurvie>(); if (!S) { return nullptr; }
-	S->bJusquAuBout = FParse::Param(FCommandLine::Get(), TEXT("MobaJusquAuBout")); S->Lit(); S->Peuple(); return S;
+	S->bJusquAuBout = FParse::Param(FCommandLine::Get(), TEXT("MobaJusquAuBout")); FParse::Value(FCommandLine::Get(), TEXT("MobaMort="), S->MeurtA); S->Lit(); S->Peuple(); return S;
 }
 
 // ================================================================= Lieux
@@ -67,7 +68,7 @@ void AMobaSurvie::Lit()
 		TArray<FString> V; S.TrimStartAndEnd().ParseIntoArray(V, TEXT("|")); if (V.Num() < 3) { continue; }
 		auto N = [&V](int32 i) { return V.IsValidIndex(i) ? FCString::Atof(*V[i]) : 0.f; }; const FVector P(N(1), N(2), N(3));
 		if (V[0] == TEXT("region")) { FRegion R; R.Cle = V[1]; R.Nom = V[2]; R.P = FVector(N(3), N(4), 0); R.R = N(5); R.C = FLinearColor(N(6), N(7), N(8)); Regions.Add(R); }
-		else if (V[0] == TEXT("caisse")) { FCoffre K; K.P = P; K.Sorte = N(4) > 0.5f ? 1 : 0; K.Region = V.IsValidIndex(5) ? Reg(V[5]) : -1; K.Cap = FMath::FRand() * 360; Coffres.Add(K); }
+		else if (V[0] == TEXT("caisse")) { FCoffre K; K.P = P; K.Sorte = N(4) > 0.5f ? 1 : 0; K.Region = V.IsValidIndex(5) ? Reg(V[5]) : -1; K.bDedans = N(6) > 0.5f; K.Cap = FMath::FRand() * 360; Coffres.Add(K); }
 		else if (V[0] == TEXT("marchand")) { FLieu E; E.P = P; E.Region = V.IsValidIndex(4) ? Reg(V[4]) : -1; Etals.Add(E); }
 		else if (V[0] == TEXT("source")) { FLieu E; E.P = P; Fontaines.Add(E); }
 		else if (V[0] == TEXT("ressort")) { FLieu E; E.P = P; E.CD = 45; Tremplins.Add(E); }
@@ -109,8 +110,8 @@ void AMobaSurvie::Peuple()
 		UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(this); C->SetStaticMesh(Moba::Mesh(Nom)); C->SetupAttachment(RootComponent); C->SetCollisionEnabled(ECollisionEnabled::NoCollision); C->SetCanEverAffectNavigation(false); C->SetCullDistances(9000, 11000); C->RegisterComponent(); Caisses.Add(C);
 		if (!C->GetStaticMesh()) { UE_LOG(LogMoba, Warning, TEXT("Survie : %s manque"), Nom); }
 	}
-	// Les coffres riches sont tous la ; les ordinaires, tires au sort jusqu'au compte. En ligne, c'est le serveur qui tire au sort.
-	TArray<int32> Simples; int32 Nb = 0; if (Moba::Miroir()) { Etals.Reset(); } else for (int32 i = 0; i < Coffres.Num(); ++i) { if (Coffres[i].Sorte) { Pose(i, 1); ++Nb; } else { Simples.Add(i); } }
+	// Les coffres riches et ceux des batiments sont tous la ; les autres, tires au sort jusqu'au compte. En ligne, c'est le serveur qui tire au sort.
+	TArray<int32> Simples; int32 Nb = 0; if (Moba::Miroir()) { Etals.Reset(); } else for (int32 i = 0; i < Coffres.Num(); ++i) { if (Coffres[i].Sorte || Coffres[i].bDedans) { Pose(i, Coffres[i].Sorte); ++Nb; } else { Simples.Add(i); } }
 	while (Simples.Num() && Nb < KCaisses) { const int32 k = Rand(Simples.Num()); Pose(Simples[k], 0); Simples.RemoveAtSwap(k); ++Nb; }
 	// Dix-huit marchands ouverts, un par region d'abord
 	for (int32 i = Etals.Num() - 1; i > 0; --i) { Etals.Swap(i, Rand(i + 1)); }
@@ -294,16 +295,16 @@ void AMobaSurvie::Avance(float Dt)
 	{
 		AMobaHero* H = C.H.Get(); if (!H) { continue; }
 		if (C.bFini) { if (C.RetourT > 0 && (C.RetourT -= Dt) <= 0) { H->SetVisibleForPlayer(false); H->SetActorTickEnabled(false); if (H->bPlayer && Moba::Serveur()) { FMobaDit::Fini(H, C.Place); } else if (H->bPlayer && !bJusquAuBout) { bFinie = true; G->EndMatch(EMobaTeam::Red, C.Tombe); return; } } continue; }
-		if (H->bDead) { if (C.RetourT > 0 && (C.RetourT -= Dt) <= 0) { Revient(C); } continue; }
+		if (H->bDead) { continue; }
 		if (H->Vol > 0) { Vole(C, Dt); continue; }
 		Fouille(C, Dt); Rend(C, Dt);
-		if (H->bPlayer) { EtalOuvert(C, H); }
+		if (H->bPlayer) { EtalOuvert(C, H); if (MeurtA > 0 && T > MeurtA) { FMobaHit X; X.bTrue = true; X.Damage = 1e6f; H->TakeHit(nullptr, X); } }
 	}
 	Ramasse(Dt);
 	for (FLieu& E : Fontaines)
 	{
 		if (E.CD > 0) { E.CD -= Dt; continue; }
-		for (FCombattant& C : Tous) { AMobaHero* H = C.H.Get(); if (H && !H->bDead && H->Vol == 0 && H->HP < H->Stats.HP * 0.96f && FVector::Dist2D(H->GetActorLocation(), E.P) < 230) { E.CD = 90; H->Heal(H->Stats.HP * 0.45f); H->Mana = FMath::Min(H->Stats.Mana, H->Mana + H->Stats.Mana * 0.4f); C.Plafond = FMath::Max(C.Plafond, H->HP); if (H->Montre()) { AMobaFx::Ring(this, H->GetActorLocation(), 120, KVert, 0.8f, 0.5f); Moba::Sound(this, TEXT("S_Buff"), E.P, 0.5f); } break; } }
+		for (FCombattant& C : Tous) { AMobaHero* H = C.H.Get(); if (H && !H->bDead && H->Vol == 0 && H->HP < H->Stats.HP * 0.96f && FVector::Dist2D(H->GetActorLocation(), E.P) < 230) { E.CD = 90; H->Heal(H->Stats.HP * 0.45f); H->Mana = FMath::Min(H->Stats.Mana, H->Mana + H->Stats.Mana * 0.4f); C.Plafond = FMath::Max(C.Plafond, H->HP); if (H->Montre()) { AMobaFx::Ring(this, H->GetActorLocation(), 120, KVert, 0.8f, 0.5f); Moba::Sound(this, TEXT("J_soin"), E.P, 0.5f); } break; } }
 	}
 	for (FLieu& E : Tremplins) { E.CD = FMath::Max(0.f, E.CD - Dt); }
 	// Lieu d'une elimination : un temps pour souffler
@@ -315,7 +316,7 @@ void AMobaSurvie::Avance(float Dt)
 	{
 		FColis& L = Colis[i]; const float Av = L.T; L.T -= Dt; if (FMath::FloorToInt(Av) != FMath::FloorToInt(L.T) && (Moba::Serveur() || (G->PlayerHero && FVector::DistSquared2D(L.P, G->PlayerHero->GetActorLocation()) < 1.6e7f))) { AMobaFx::Ring(this, L.P, 150, KOr, 1.1f, 0.4f); }
 		if (Coffres.IsValidIndex(L.Coffre) && L.T > 0 && L.T < 8) { FCoffre& K = Coffres[L.Coffre]; Caisses[2]->UpdateInstanceTransform(K.Inst, FTransform(FRotator(0, K.Cap + L.T * 25, 0), K.P + FVector(0, 0, L.T * 330), FVector(0.8f)), true, true, true); }
-		if (L.T <= 0) { Pose(L.Coffre, 2); AMobaFx::Column(this, L.P, 90, 600, KOr, 0.8f); Moba::Sound(this, TEXT("S_Boom"), L.P, 0.5f); Colis.RemoveAt(i); }
+		if (L.T <= 0) { Pose(L.Coffre, 2); AMobaFx::Column(this, L.P, 90, 600, KOr, 0.8f); Moba::Sound(this, TEXT("Il_coffre"), L.P, 0.5f); Colis.RemoveAt(i); }
 	}
 	if (Vague < 3 && T >= KVague[Vague]) { ++Vague; NouvelleVague(); }
 	for (FCroix& X : Croix) { X.T -= Dt; } Croix.RemoveAll([](const FCroix& X) { return X.T <= 0; }); for (FCroix& X : Repousses) { X.T -= Dt; } Repousses.RemoveAll([](const FCroix& X) { return X.T <= 0; });
@@ -359,7 +360,7 @@ void AMobaSurvie::Toile(float Dt)
 void AMobaSurvie::Saute(AMobaHero* H)
 {
 	FCombattant* C = Trouve(H); if (!C || H->Vol != 1) { return; }
-	H->Vol = 2; C->ChuteT = 0; const FPorteur& P = Porteurs[C->Porteur]; C->Vit = (P.B - P.A).GetSafeNormal() * 700 + FVector(0, 0, 120); H->GetCharacterMovement()->SetMovementMode(MOVE_Falling); if (!C->bVers) { C->Vers = Sol(FVector2D(H->GetActorLocation() + C->Vit * 2.5f)); C->bVers = true; } Moba::Sound(this, TEXT("S_Dash"), H->GetActorLocation(), 0.4f);
+	H->Vol = 2; C->ChuteT = 0; const FPorteur& P = Porteurs[C->Porteur]; C->Vit = (P.B - P.A).GetSafeNormal() * 700 + FVector(0, 0, 120); H->GetCharacterMovement()->SetMovementMode(MOVE_Falling); if (!C->bVers) { C->Vers = Sol(FVector2D(H->GetActorLocation() + C->Vit * 2.5f)); C->bVers = true; } Moba::Sound(this, TEXT("Il_saute"), H->GetActorLocation(), 0.4f);
 }
 void AMobaSurvie::Bondit(FCombattant& C, const FVector& Vers)
 {
@@ -383,12 +384,13 @@ void AMobaSurvie::Vole(FCombattant& C, float Dt)
 	const float Vz = FMath::Clamp(Haut / FMath::Max(L / KPlane, 0.35f), 215.f, Haut < 350 ? 620.f : 950.f); C.Vit.Z = FMath::FInterpTo(C.Vit.Z, -Vz, Dt, 3.f); P += C.Vit * Dt; M->Velocity = C.Vit;
 	H->SetActorLocationAndRotation(P, FMath::RInterpTo(H->GetActorRotation(), FRotator(0, C.Vit.Rotation().Yaw, 0), Dt, 6)); if (P.Z - Demi <= Moba::FloorZ(this, P) + 6) { Atterrit(C); }
 }
+void AMobaSurvie::Depose(AMobaHero* H, const FVector& P) { if (FCombattant* C = Trouve(H)) { H->Vol = 3; C->Vers = P; Atterrit(*C); } }
 void AMobaSurvie::Atterrit(FCombattant& C)
 {
 	AMobaHero* H = C.H.Get(); FVector N; const FVector P = H->Vol == 3 ? C.Vers : H->GetActorLocation(); if (!Moba::ProjectToNav(this, P, N, 700) && !Moba::ProjectToNav(this, P, N, 3500)) { N = Sol(FVector2D(C.Vers)); } if (H == Jeu()->PlayerHero) { UE_LOG(LogMoba, Display, TEXT("ATTERRIT de %s vers %s : pose en %s"), *P.ToCompactString(), *C.Vers.ToCompactString(), *N.ToCompactString()); }
 	const bool bBond = H->Vol == 3; H->SetActorEnableCollision(true); H->SetActorLocation(N + FVector(0, 0, H->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 3)); H->GetCharacterMovement()->Velocity = FVector::ZeroVector; H->GetCharacterMovement()->SetComponentTickEnabled(true); H->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
 	H->Vol = 0; H->bHasGood = false; H->LastMoveDest = FVector(1e9f); H->OrderStop(); C.bVers = false; C.But = 0; C.FixeP = N; if (!bBond) { H->ProtegeT = 1.f; }
-	if (H->Montre()) { MobaFlux::Pas(this, N, 2.f); Moba::Sound(this, TEXT("S_Hit"), N, 0.4f); }
+	if (H->Montre()) { MobaFlux::Pas(this, N, 2.f); Moba::Sound(this, TEXT("Il_atterrit"), N, 0.4f); }
 }
 
 // ================================================================= Coffres et objets
@@ -431,9 +433,9 @@ void AMobaSurvie::Fouille(FCombattant& C, float Dt)
 	AMobaHero* H = C.H.Get(); const FVector P = H->GetActorLocation();
 	if (H->IsMovingNow() || H->Order != EMobaOrder::Idle || !H->CanAct() || H->RecallT > 0 || H->Arme() || GetWorld()->GetTimeSeconds() - H->LastHeroHitTime < 0.4f) { C.Ouvre = -1; C.OuvreT = 0; return; }
 	if (C.Ouvre >= 0 && (!Coffres[C.Ouvre].bLa || FVector::Dist2D(P, Coffres[C.Ouvre].P) > KPortee + 20)) { C.Ouvre = -1; C.OuvreT = 0; }
-	if (C.Ouvre < 0) { float B = KPortee; for (int32 i = 0; i < Coffres.Num(); ++i) { if (Coffres[i].bLa) { const float D = FVector::Dist2D(P, Coffres[i].P); if (D < B) { B = D; C.Ouvre = i; } } } C.OuvreT = 0; if (C.Ouvre < 0) { return; } if (H->bMonte) { Descend(H, false); } }
+	if (C.Ouvre < 0) { float B = KPortee; for (int32 i = 0; i < Coffres.Num(); ++i) { if (Coffres[i].bLa) { const float D = FVector::Dist2D(P, Coffres[i].P); if (D < B && !(Coffres[i].bDedans && AMobaBati::Mur(GetWorld(), P, Coffres[i].P))) { B = D; C.Ouvre = i; } } } C.OuvreT = 0; if (C.Ouvre < 0) { return; } if (H->bMonte) { Descend(H, false); } }
 	const FVector V = Coffres[C.Ouvre].P - P; H->FaceTo(Coffres[C.Ouvre].P, Dt); C.OuvreT += Dt; const int32 S = Coffres[C.Ouvre].Sorte; if (C.OuvreT < KOuvre[S]) { return; }
-	const int32 i = C.Ouvre; const FVector Ici = Coffres[i].P; C.Ouvre = -1; C.OuvreT = 0; Enleve(i); if (H->Montre()) { AMobaFx::Spark(this, Ici + FVector(0, 0, 45), S == 0 ? KOr : Couleur(S + 1), S ? 1.3f : 0.9f); MobaFlux::Pas(this, Ici, 1.2f); Moba::Sound(this, TEXT("S_Gold"), Ici, 0.7f); }
+	const int32 i = C.Ouvre; const FVector Ici = Coffres[i].P; C.Ouvre = -1; C.OuvreT = 0; Enleve(i); if (H->Montre()) { AMobaFx::Spark(this, Ici + FVector(0, 0, 45), S == 0 ? KOr : Couleur(S + 1), S ? 1.3f : 0.9f); MobaFlux::Pas(this, Ici, 1.2f); Moba::Sound(this, TEXT("Il_coffre"), Ici, 0.7f); }
 	const int32 Nb = S + 1; for (int32 k = 0; k < Nb; ++k) { Prend(C, Tire(C, S)); if (k == 0) { ++C.Coffres; } }
 	FMobaButin O; O.Type = ETrouv::Or; O.N = FMath::RandRange(12, 26) * (S == 2 ? 6 : (S == 1 ? 2 : 1)); Prend(C, O); if (FMath::FRand() < (S == 0 ? 0.26f : 0.65f)) { FMobaButin Po; Po.Type = ETrouv::Potion; Prend(C, Po); } if (S == 2) { FMobaButin E; E.Type = ETrouv::Elixir; E.Rar = 2; Prend(C, E); }
 }
@@ -447,7 +449,7 @@ void AMobaSurvie::Ramasse(float Dt)
 	for (int32 i = AuSol.Num() - 1; i >= 0; --i)
 	{
 		if (AuSol[i].T <= 0) { AuSol.RemoveAt(i); continue; }
-		for (FCombattant& C : Tous) { AMobaHero* H = C.H.Get(); if (!H || H->bDead || H->Vol > 0 || FVector::DistSquared2D(H->GetActorLocation(), AuSol[i].P) > 115 * 115 || !Utile(H, AuSol[i].B)) { continue; } const FMobaButin B = AuSol[i].B; if (H->Montre()) { AMobaFx::Spark(this, AuSol[i].P + FVector(0, 0, 30), Couleur(B.Rar), 0.7f); } if (FMobaPour Pr(H); H->bPlayer) { Moba::Sound2D(this, TEXT("S_Gold"), 0.5f); } AuSol.RemoveAt(i); Prend(C, B); break; }
+		for (FCombattant& C : Tous) { AMobaHero* H = C.H.Get(); if (!H || H->bDead || H->Vol > 0 || FVector::DistSquared2D(H->GetActorLocation(), AuSol[i].P) > 115 * 115 || !Utile(H, AuSol[i].B)) { continue; } const FMobaButin B = AuSol[i].B; if (H->Montre()) { AMobaFx::Spark(this, AuSol[i].P + FVector(0, 0, 30), Couleur(B.Rar), 0.7f); } if (FMobaPour Pr(H); H->bPlayer) { Moba::Sound2D(this, TEXT("Te_ramasse"), 0.5f); } AuSol.RemoveAt(i); Prend(C, B); break; }
 	}
 }
 /** La vie ne revient plus toute seule : le repos rend un tiers au plus, le reste vient des potions et des sources. */
@@ -489,7 +491,7 @@ bool AMobaSurvie::Offre(const AMobaHero* H, int32 i, FMobaButin& B, int32& Cout,
 bool AMobaSurvie::Achete(AMobaHero* H, int32 i)
 {
 	FMobaButin B; int32 Cout = 0; FString R; FCombattant* C = Trouve(H); if (!C || EtalPres(H) < 0 || !Offre(H, i, B, Cout, R)) { return false; } if (FMobaOrdre::Part(EOrdre::Etal, i)) { return true; }
-	H->Gold -= Cout; const float Reste = H->Gold; Prend(*C, B, false); H->Gold = Reste; if (FMobaPour Pr(H); H->bPlayer) { Moba::Sound2D(this, TEXT("S_Gold"), 0.6f); } return true;      // la reprise de l'ancien est deja dans le prix
+	H->Gold -= Cout; const float Reste = H->Gold; Prend(*C, B, false); H->Gold = Reste; if (FMobaPour Pr(H); H->bPlayer) { Moba::Sound2D(this, TEXT("Il_etal"), 0.6f); } return true;      // la reprise de l'ancien est deja dans le prix
 }
 
 // ================================================================= Montures
@@ -513,7 +515,7 @@ void AMobaSurvie::Selle(AMobaHero* H, bool bMonte, TMap<TObjectPtr<AMobaHero>, T
 void AMobaSurvie::EnSelle(AMobaHero* H)
 {
 	if (!H || H->bDead || H->Vol > 0 || H->bMonte) { return; } H->bMonte = true; Harnache(H, true);
-	if (H->Montre()) { MobaFlux::Pas(this, H->Ground(), 2); } Moba::Sound(this, TEXT("S_Dash"), H->GetActorLocation(), 0.4f);
+	if (H->Montre()) { MobaFlux::Pas(this, H->Ground(), 2); } Moba::Sound(this, TEXT("Il_monture"), H->GetActorLocation(), 0.4f);
 }
 void AMobaSurvie::Descend(AMobaHero* H, bool bChoc)
 {
@@ -521,7 +523,7 @@ void AMobaSurvie::Descend(AMobaHero* H, bool bChoc)
 	if (H->Montre()) { MobaFlux::Pas(this, H->Ground(), 1.6f); } if (bChoc) { H->Ralentit(0.3f, 1.f); }
 }
 
-// ================================================================= Coups, morts, retours
+// ================================================================= Coups et morts
 void AMobaSurvie::Blesse(AMobaUnit* V, AMobaUnit* Src, float Total)
 {
 	if (FCombattant* A = Src ? Trouve(AMobaGameMode::Auteur(Src)) : nullptr) { if (V->IsHero()) { A->Degats += Total; } if (AMobaHero* H = A->H.Get()) { Descend(H, false); } }
@@ -539,12 +541,11 @@ void AMobaSurvie::Mort(AMobaUnit* V, AMobaHero* KH)
 	}
 	AMobaHero* H = Cast<AMobaHero>(V); FCombattant* C = Trouve(H); if (!C || C->bFini) { return; }
 	const FVector P = H->Ground(); C->Tombe = P; C->Ouvre = -1; if (H->Vol > 0) { H->Vol = 0; H->SetActorEnableCollision(true); } if (H->bMonte) { Descend(H, false); }
-	Croix.Add({ P, 75.f }); const bool bRetour = !C->bRevenu && G->MatchTime < KRetour;
+	Croix.Add({ P, 75.f });
 	// Ce qu'il laisse : ses plus belles pieces, une potion, une part de son or, et un endroit ou souffler
 	TArray<FMobaButin> L; for (int32 i = 0; i < 8; ++i) { FMobaButin B; B.Type = i; B.Rar = i < 4 ? C->Q[i] : C->Eq[i - 4]; if (B.Rar >= (i == 3 ? 2 : 0)) { L.Add(B); } } L.Sort([](const FMobaButin& A, const FMobaButin& B) { return A.Rar > B.Rar; });
-	int32 k = 0; for (; k < FMath::Min(L.Num(), bRetour ? 2 : 4); ++k) { Jette(L[k], P, k); } FMobaButin Po; Po.Type = ETrouv::Potion; Jette(Po, P, k++); FMobaButin O; O.Type = ETrouv::Or; O.N = FMath::RoundToInt(H->Gold * 0.6f) + 20; Jette(O, P, k); H->Gold *= 0.4f; Soins.Add({ P, 15.f });
+	int32 k = 0; for (; k < FMath::Min(L.Num(), 4); ++k) { Jette(L[k], P, k); } FMobaButin Po; Po.Type = ETrouv::Potion; Jette(Po, P, k++); FMobaButin O; O.Type = ETrouv::Or; O.N = FMath::RoundToInt(H->Gold * 0.6f) + 20; Jette(O, P, k); H->Gold *= 0.4f; Soins.Add({ P, 15.f });
 	if (K && K != C) { FMobaButin Pr; Pr.Type = ETrouv::Or; Pr.N = 80; Prend(*K, Pr); }
-	if (bRetour) { C->bRevenu = true; C->RetourT = 8; if (FMobaPour Pr(H); H->bPlayer) { G->Announce(TEXT("Vous revenez dans 8 secondes : c’est la seule fois"), KOr); } return; }
 	--Vivants; C->bFini = true; C->Place = Vivants + 1; C->RetourT = 3.5f;
 	if (Moba::Essai()) { UE_LOG(LogMoba, Display, TEXT("ELIMINE %s place=%d t=%.0f par=%s force=%d elim=%d degats=%.0f coffres=%d toile=%d"), *H->DisplayName, C->Place, G->MatchTime, KH ? *KH->DisplayName : TEXT("la toile"), Puissance(H), H->Kills, C->Degats, C->Coffres, Dehors(P) ? 1 : 0); }
 	if (Vivants <= 1)
@@ -552,12 +553,6 @@ void AMobaSurvie::Mort(AMobaUnit* V, AMobaHero* KH)
 		for (FCombattant& X : Tous) { if (!X.bFini) { X.Place = 1; AMobaHero* W = X.H.Get(); if (!W) { continue; } bFinie = true; UE_LOG(LogMoba, Display, TEXT("DERNIER DEBOUT %s t=%.0f force=%d elim=%d coffres=%d humeur=%d niveau=%d"), *W->DisplayName, G->MatchTime, Puissance(W), W->Kills, X.Coffres, X.Humeur, X.Force); G->EndMatch(Moba::Serveur() ? W->Team : (W->bPlayer ? EMobaTeam::Blue : EMobaTeam::Red), W->GetActorLocation()); return; } }
 	}
 	else if (Vivants == 10 || Vivants == 5 || Vivants == 3 || Vivants == 2) { G->Announce(FString::Printf(TEXT("Il reste %d combattants"), Vivants), FLinearColor(1, 0.85f, 0.5f)); }
-}
-void AMobaSurvie::Revient(FCombattant& C)
-{
-	AMobaHero* H = C.H.Get(); AMobaGameMode* G = Jeu(); FVector P = C.Tombe; for (int32 k = 0; k < 10; ++k) { P = Hasard(FVector2D(C.Tombe), 6500); if (!HorsSuivant(P) && FVector::Dist2D(P, C.Tombe) > 2500) { break; } } if (HorsSuivant(P)) { P = Hasard(C1, R1 * 0.7f); }
-	H->Home = P; H->Respawn(); H->Vol = 2; H->bHasGood = false; C.Vers = P; C.bVers = true; C.ChuteT = 0; C.Vit = FVector(0, 0, -100); C.Plafond = H->Stats.HP; H->GetCharacterMovement()->SetMovementMode(MOVE_Falling); H->GetCharacterMovement()->SetComponentTickEnabled(false); H->SetActorEnableCollision(false);
-	H->SetActorLocation(P + FVector(FMath::FRandRange(-900.f, 900.f), FMath::FRandRange(-900.f, 900.f), KVol)); if (FMobaPour Pr(H); H->bPlayer) { G->FocusPlayerCamera(); }
 }
 
 // ================================================================= Joueur
@@ -582,7 +577,9 @@ bool AMobaSurvie::Clic(AMobaHero* H, const FVector& P, bool bPremier)
 	if (H->Vol > 0) { return true; } if (!bPremier) { return false; }
 	const FVector Ici = H->Ground(); auto Devant = [&Ici](const FVector& Q, float R) { return Q + (Ici - Q).GetSafeNormal2D() * R; };
 	for (FLieu& E : Tremplins) { if (E.CD <= 0 && FVector::Dist2D(Ici, E.P) < 170 && FVector::Dist2D(P, E.P) > 420) { E.CD = 60; const FVector D = (P - Ici).GetClampedToMaxSize2D(2600); Bondit(*C, Sol(FVector2D(Ici + D), 700)); return true; } }
-	for (const FCoffre& K : Coffres) { if (K.bLa && FVector::Dist2D(P, K.P) < 95) { if (FVector::Dist2D(Ici, K.P) < KPortee - 10) { H->OrderStop(); } else { H->OrderMove(Devant(K.P, 95)); } MobaFlux::Clic(this, K.P, KOr, 60); return true; } }
+	// Dans une maison, on se place du bon cote du mur
+	auto Cote = [&](const FCoffre& K) { FVector B = Devant(K.P, 95); if (!K.bDedans) { return B; } float M = 1e9f; for (int32 i = -1; i < 12; ++i) { const FVector Q = i < 0 ? B : K.P + FRotator(0, i * 30.f, 0).Vector() * 95; FVector N; const float D = i < 0 ? 0 : FVector::Dist2D(Q, Ici); if (D < M && !AMobaBati::Mur(GetWorld(), K.P, Q) && Moba::NavNear(this, Q, N) && FVector::Dist2D(N, Q) < 30) { M = D; B = N; if (i < 0) { break; } } } return M < 1e8f ? B : K.P; };
+	for (const FCoffre& K : Coffres) { if (K.bLa && FVector::Dist2D(P, K.P) < 95) { if (FVector::Dist2D(Ici, K.P) < KPortee - 10 && !(K.bDedans && AMobaBati::Mur(GetWorld(), Ici, K.P))) { H->OrderStop(); } else { H->OrderMove(Cote(K)); } MobaFlux::Clic(this, K.P, KOr, 60); return true; } }
 	for (int32 i = 0; i < Etals.Num(); ++i) { if (FVector::Dist2D(P, Etals[i].P) < 190) { C->VersEtal = i; H->OrderMove(Etals[i].P + FRotator(0, Etals[i].CD, 0).Vector() * 230); MobaFlux::Clic(this, Etals[i].P, KOr, 90); return true; } }
 	for (const FLieu& E : Fontaines) { if (FVector::Dist2D(P, E.P) < 130) { H->OrderMove(Devant(E.P, 150)); MobaFlux::Clic(this, E.P, KVert, 80); return true; } }
 	C->VersEtal = -1; return false;
@@ -701,7 +698,7 @@ void AMobaSurvie::Pense(AMobaHero* H)
 	bool bBon = C.ButT > 0; const float D = FVector::Dist2D(P, C.ButP);
 	switch (C.But) { case 1: bBon &= Coffres.IsValidIndex(C.ButI) && Coffres[C.ButI].bLa; break; case 2: break; case 3: bBon &= G->Camps.IsValidIndex(C.ButI) && G->Camps[C.ButI]->IsAlive() && HPf > 0.4f; break; case 4: bBon &= D > 60; break; case 6: case 8: bBon &= D > 260; break; default: bBon = false; }
 	if (!bBon) { Choisit(C, H, P); }
-	if (C.But == 1 && FVector::Dist2D(P, C.ButP) < KPortee - 25) { C.FixeT = 0; if (H->Order != EMobaOrder::Idle) { H->OrderStop(); } return; }
+	if (C.But == 1 && FVector::Dist2D(P, C.ButP) < KPortee - 25 && !(Coffres.IsValidIndex(C.ButI) && Coffres[C.ButI].bDedans && AMobaBati::Mur(GetWorld(), P, C.ButP))) { C.FixeT = 0; if (H->Order != EMobaOrder::Idle) { H->OrderStop(); } return; }
 	if (C.But == 3 && FVector::Dist2D(P, C.ButP) < 800)
 	{
 		AMobaUnit* M = nullptr; float B = 1300; for (AMobaUnit* U : G->Units) { AMobaMonster* Q = Cast<AMobaMonster>(U); if (IsValid(Q) && !Q->bDead && Q->Camp.Get() == G->Camps[C.ButI]) { const float E = FVector::Dist2D(P, Q->GetActorLocation()); if (E < B) { B = E; M = Q; } } }
@@ -745,7 +742,7 @@ void AMobaSurvie::PlieCoffres(FMobaPli& A)
 void AMobaSurvie::PlieCombattant(FMobaPli& A, int32 i)
 {
 	FCombattant Vide; FCombattant& C = Tous.IsValidIndex(i) ? Tous[i] : Vide; for (int32 k = 0; k < 4; ++k) { int8 Q = (int8)C.Q[k], E = (int8)C.Eq[k]; A.V(Q); A.V(E); if (A.bLit) { C.Q[k] = FMath::Clamp<int32>(Q, -1, 3); C.Eq[k] = FMath::Clamp<int32>(E, -1, 3); } }
-	A.B(C.bFini); A.B(C.bRevenu); A.Nb(C.Place); A.Nb(C.Porteur);
+	A.B(C.bFini); A.Nb(C.Place); A.Nb(C.Porteur);
 }
 void AMobaSurvie::PlieSol(FMobaPli& A, AMobaHero* H)
 {

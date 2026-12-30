@@ -600,45 +600,45 @@ bool AMobaHero::CastInvo(int32 S, const FVector& Where, AMobaUnit* Vise, FString
 	{
 		AMobaHero* Al = nullptr; float BF = 0.95f; for (AMobaHero* H : G->Heroes) { if (H && H != this && !H->bDead && H->Team == Team && FVector::Dist2D(H->GetActorLocation(), Ici) < 850 && H->HP / H->Stats.HP < BF) { BF = H->HP / H->Stats.HP; Al = H; } }
 		for (AMobaHero* H : { this, Al }) { if (H) { H->Heal((66 + Level * 14) * FacteurSoin(H)); H->Accelere(0.30f, 1.f); AMobaFx::Column(this, H->GetActorLocation(), 60, 280, FLinearColor(0.3f, 1, 0.45f), 0.7f); } }
-		Moba::Sound(this, TEXT("S_Buff"), Ici, 0.7f); break;
+		Moba::Sound(this, TEXT("J_soigne"), Ici, 0.7f); break;
 	}
 	case Invo::Eclair: if (!SautEclair(Where, D.Portee)) { return false; } break;
-	case Invo::Celerite: CeleriteT = 10; Accelere(Par(0.24f, 0.48f), 10.f); bFantome = bFantomeInvo = true; MobaFlux::Depart(this, 0, Ici, FVector(0, 0, 1), FLinearColor(0.4f, 0.8f, 1)); Moba::Sound(this, TEXT("S_Dash"), Ici, 0.7f); break;
-	case Invo::Egide: AddShield((80 + 20 * Level) * FacteurSoin(this), 2.5f); AMobaFx::Sphere(this, Ici, 90, FLinearColor(1, 0.85f, 0.45f), 0.5f); Moba::Sound(this, TEXT("S_Buff"), Ici, 0.7f); break;
-	case Invo::Fatigue: T->Ralentit(0.40f, 3); T->FaibleT = 3; T->Faible = 0.35f; AMobaFx::Ring(this, T->GetActorLocation(), 120, FLinearColor(0.8f, 0.7f, 0.35f), 0.8f); Moba::Sound(this, TEXT("S_Cast"), T->GetActorLocation(), 0.6f); break;
-	case Invo::Brulure: T->Brule(this, 50 + 20 * Level, 5, true); T->SoinT = FMath::Max(T->SoinT, 5.f); T->VuT = 5; MobaFlux::Impact(this, 3, T->GetActorLocation(), FVector(0, 0, 1), FLinearColor(1, 0.35f, 0.08f), 1.1f); if (AMobaHero* Hv = Cast<AMobaHero>(T)) { Hv->RecentAttackers.Add(this, GetWorld()->GetTimeSeconds()); } Moba::Sound(this, TEXT("S_Cast"), T->GetActorLocation(), 0.7f); break;
-	case Invo::Delivrance: Purifie(false); DelivreT = 3; AMobaFx::Ring(this, Ici, 110, FLinearColor(0.85f, 0.95f, 1), 0.6f); Moba::Sound(this, TEXT("S_Buff"), Ici, 0.7f); break;
+	case Invo::Celerite: CeleriteT = 10; Accelere(Par(0.24f, 0.48f), 10.f); bFantome = bFantomeInvo = true; MobaFlux::Depart(this, 0, Ici, FVector(0, 0, 1), FLinearColor(0.4f, 0.8f, 1)); Moba::Sound(this, TEXT("J_fantome"), Ici, 0.7f); break;
+	case Invo::Egide: AddShield((80 + 20 * Level) * FacteurSoin(this), 2.5f); AMobaFx::Sphere(this, Ici, 90, FLinearColor(1, 0.85f, 0.45f), 0.5f); Moba::Sound(this, TEXT("J_barriere"), Ici, 0.7f); break;
+	case Invo::Fatigue: T->Ralentit(0.40f, 3); T->FaibleT = 3; T->Faible = 0.35f; AMobaFx::Ring(this, T->GetActorLocation(), 120, FLinearColor(0.8f, 0.7f, 0.35f), 0.8f); Moba::Sound(this, TEXT("J_epuise"), T->GetActorLocation(), 0.6f); break;
+	case Invo::Brulure: T->Brule(this, 50 + 20 * Level, 5, true); T->SoinT = FMath::Max(T->SoinT, 5.f); T->VuT = 5; MobaFlux::Impact(this, 3, T->GetActorLocation(), FVector(0, 0, 1), FLinearColor(1, 0.35f, 0.08f), 1.1f); if (AMobaHero* Hv = Cast<AMobaHero>(T)) { Hv->RecentAttackers.Add(this, GetWorld()->GetTimeSeconds()); } Moba::Sound(this, TEXT("J_embrase"), T->GetActorLocation(), 0.7f); break;
+	case Invo::Delivrance: Purifie(false); DelivreT = 3; AMobaFx::Ring(this, Ici, 110, FLinearColor(0.85f, 0.95f, 1), 0.6f); Moba::Sound(this, TEXT("J_purge"), Ici, 0.7f); break;
 	case Invo::Foudre:
 	{
 		MobaFlux::Foudre(this, T->GetActorLocation() + FVector(0, 0, 600), T->GetActorLocation(), FLinearColor(1, 0.85f, 0.5f)); FMobaHit H; H.Damage = T->IsHero() ? 80 + 8 * Level : DegatsFoudre(); H.bTrue = H.bAbility = H.bRune = true;
-		if (Foudres == 2) { FoudreT = 90; } --Foudres; if (T->IsHero()) { T->Ralentit(0.2f, 2); } T->TakeHit(this, H); Heal(60 + Stats.HP * 0.05f); Moba::Sound(this, TEXT("S_Boom"), Ici, 0.6f); break;
+		if (Foudres == 2) { FoudreT = 90; } --Foudres; if (T->IsHero()) { T->Ralentit(0.2f, 2); } T->TakeHit(this, H); Heal(60 + Stats.HP * 0.05f); Moba::Sound(this, TEXT("J_chatie"), Ici, 0.6f); break;
 	}
 	case Invo::Passage: OrderStop(); CancelRecall(); PassageT = G->MatchTime > 600 ? 3 : 4; PassageVers = T; AMobaFx::Ring(this, T->GetActorLocation(), 110, FLinearColor(0.40f, 0.27f, 0.68f), PassageT, 0.5f); AMobaFx::Ring(this, Ici, 72, FLinearColor(0.40f, 0.27f, 0.68f), PassageT, 0.45f); Moba::Sound(this, TEXT("S_Recall"), Ici, 0.6f); break;
 	case Invo::Clarte:
 		for (AMobaHero* H : G->Heroes) { if (H && !H->bDead && H->Team == Team && FVector::Dist2D(H->GetActorLocation(), Ici) < 650) { H->Mana = FMath::Min(H->Stats.Mana, H->Mana + H->Stats.Mana * (H == this ? 0.5f : 0.25f)); AMobaFx::Column(this, H->GetActorLocation(), 60, 260, FLinearColor(0.25f, 0.5f, 1.4f), 0.7f); } }
-		Moba::Sound(this, TEXT("S_Buff"), Ici, 0.7f); break;
+		Moba::Sound(this, TEXT("J_soigne"), Ici, 0.7f); break;
 	case Invo::Neige:
 	{
 		FMobaAbility Ab; Ab.Range = D.Portee; Ab.Radius = 60; Ab.Speed = 1500; Ab.Color = FLinearColor(0.6f, 0.9f, 1.2f); Ab.Style = 6; TWeakObjectPtr<AMobaHero> Moi(this); FMobaHit H; H.Damage = 20 + 5 * Level; H.bTrue = true; H.bAbility = true; H.bRune = true;
 		H.Suite = [Moi, S](AMobaUnit* U) { if (Moi.IsValid() && U && !U->bDead) { Moi->NeigeT = 3; Moi->NeigeCible = U; U->VuT = 3; } };
-		if (AMobaProjectile* P = GetWorld()->SpawnActor<AMobaProjectile>(Ici + Vers * 60 + FVector(0, 0, 10), Vers.Rotation())) { P->InitLine(this, Vers, H, Ab); } FaceTo(Where, 0); Moba::Sound(this, TEXT("S_Cast"), Ici, 0.6f); break;
+		if (AMobaProjectile* P = GetWorld()->SpawnActor<AMobaProjectile>(Ici + Vers * 60 + FVector(0, 0, 10), Vers.Rotation())) { P->InitLine(this, Vers, H, Ab); } FaceTo(Where, 0); Moba::Sound(this, TEXT("J_marque"), Ici, 0.6f); break;
 	}
-	case Invo::Clairvoyance: G->Regarde(Team, Where, 1000, 6, false); AMobaFx::Column(this, Where, 120, 600, Or, 1.2f); AMobaFx::Ring(this, Where, 900, Or, 1.4f); { FMobaPour Pr(this); Moba::Sound2D(this, TEXT("S_Buff"), bPlayer ? 0.5f : 0.f); } break;
+	case Invo::Clairvoyance: G->Regarde(Team, Where, 1000, 6, false); AMobaFx::Column(this, Where, 120, 600, Or, 1.2f); AMobaFx::Ring(this, Where, 900, Or, 1.4f); { FMobaPour Pr(this); Moba::Sound2D(this, TEXT("J_autel"), bPlayer ? 0.5f : 0.f); } break;
 	case Invo::Garnison:
 		if (T->Team == Team) { T->HP = FMath::Min(T->Stats.HP, T->HP + T->Stats.HP * 0.15f); FMobaStats B; B.AS = 1; T->Donne(912, B, 8); } else { T->FaibleT = 8; T->Faible = 0.8f; }
-		AMobaFx::Ring(this, T->GetActorLocation(), 260, T->Team == Team ? Or : FLinearColor(0.6f, 0.3f, 0.9f), 1.4f); AMobaFx::Column(this, T->GetActorLocation(), 120, 700, T->Team == Team ? Or : FLinearColor(0.6f, 0.3f, 0.9f), 1.f); Moba::Sound(this, TEXT("S_Buff"), Ici, 0.7f); break;
+		AMobaFx::Ring(this, T->GetActorLocation(), 260, T->Team == Team ? Or : FLinearColor(0.6f, 0.3f, 0.9f), 1.4f); AMobaFx::Column(this, T->GetActorLocation(), 120, 700, T->Team == Team ? Or : FLinearColor(0.6f, 0.3f, 0.9f), 1.f); Moba::Sound(this, TEXT("J_bouclier"), Ici, 0.7f); break;
 	case Invo::Resurrection: { Respawn(); FMobaStats B; B.HP = 200 + 20 * Level; Donne(913, B, 120); RecomputeStats(); HP = Stats.HP; Accelere(1.25f, 12); AMobaFx::Column(this, GetActorLocation(), 90, 620, Or, 1.2f); if (FMobaPour Pr(this); bPlayer) { G->FocusPlayerCamera(); } break; }
 	case Invo::Ralliement:
 	{
 		const float V = 10 + 1.5f * Level; AMobaZone* Z = AMobaZone::Pose(this, Ici + FVector(-60, -105, 0), 800, 15, FLinearColor(1, 0.35f, 0.22f), TEXT("SM_P_Etendard"), 1, 72);      // la toile fait face a la camera
 		if (Z) { Z->Allie = [V](AMobaZone* Me, AMobaUnit* U) { FMobaStats B; B.AD = V; B.AP = V * 1.6f; U->Donne(914, B, 1.1f); }; }
-		MobaFlux::Onde(this, 1, Ici, 420, Or); Moba::Sound(this, TEXT("S_Boom"), Ici, 0.5f); break;
+		MobaFlux::Onde(this, 1, Ici, 420, Or); Moba::Sound(this, TEXT("J_cor"), Ici, 0.5f); break;
 	}
 	case Invo::Promotion: Cast<AMobaMinion>(T)->Promeut(); Moba::Sound(this, TEXT("S_LevelUp"), T->GetActorLocation(), 0.6f); break;
-	case Invo::Sursaut: { FMobaStats B; B.AS = 0.35f; B.AP = 10 + 4 * Level; Donne(916, B, 12); RecomputeStats(); MobaFlux::Onde(this, 5, Ici, 150, FLinearColor(0.8f, 0.4f, 1.2f)); Moba::Sound(this, TEXT("S_Buff"), Ici, 0.7f); break; }
-	case Invo::Fortification: for (AMobaUnit* U : G->Units) { if (IsValid(U) && !U->bDead && U->Team == Team && U->Kind == EMobaKind::Turret) { U->ProtegeT = 7; AMobaFx::Ring(this, U->GetActorLocation(), 220, Or, 1.6f); } } Moba::Sound2D(this, TEXT("S_Buff"), 0.5f); break;
-	case Invo::Etouffement: { FMobaHit H; H.bAbility = true; H.CC[ECC::Silence] = 2.25f; T->TakeHit(this, H); AMobaFx::Ring(this, T->GetActorLocation(), 120, FLinearColor(0.4f, 0.8f, 0.3f), 0.8f); Moba::Sound(this, TEXT("S_Cast"), T->GetActorLocation(), 0.6f); break; }
-	case Invo::Retour: { if (Trace.Num() < 2) { return false; } const FVector P = Trace[0]; AMobaFx::Burst(this, Ici, 110, Or); HaltMove(); PendingSlot = -1; SetActorLocation(P + FVector(0, 0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 4)); AMobaFx::Burst(this, P, 110, Or); if (Order == EMobaOrder::Move) { OrderStop(); } Moba::Sound(this, TEXT("S_Dash"), P, 0.8f); break; }
+	case Invo::Sursaut: { FMobaStats B; B.AS = 0.35f; B.AP = 10 + 4 * Level; Donne(916, B, 12); RecomputeStats(); MobaFlux::Onde(this, 5, Ici, 150, FLinearColor(0.8f, 0.4f, 1.2f)); Moba::Sound(this, TEXT("J_objet"), Ici, 0.7f); break; }
+	case Invo::Fortification: for (AMobaUnit* U : G->Units) { if (IsValid(U) && !U->bDead && U->Team == Team && U->Kind == EMobaKind::Turret) { U->ProtegeT = 7; AMobaFx::Ring(this, U->GetActorLocation(), 220, Or, 1.6f); } } Moba::Sound2D(this, TEXT("J_bouclier"), 0.5f); break;
+	case Invo::Etouffement: { FMobaHit H; H.bAbility = true; H.CC[ECC::Silence] = 2.25f; T->TakeHit(this, H); AMobaFx::Ring(this, T->GetActorLocation(), 120, FLinearColor(0.4f, 0.8f, 0.3f), 0.8f); Moba::Sound(this, TEXT("J_epuise"), T->GetActorLocation(), 0.6f); break; }
+	case Invo::Retour: { if (Trace.Num() < 2) { return false; } const FVector P = Trace[0]; AMobaFx::Burst(this, Ici, 110, Or); HaltMove(); PendingSlot = -1; SetActorLocation(P + FVector(0, 0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 4)); AMobaFx::Burst(this, P, 110, Or); if (Order == EMobaOrder::Move) { OrderStop(); } Moba::Sound(this, TEXT("J_eclair"), P, 0.8f); break; }
 	default: return false;
 	}
 	InvoCD[S] = DelaiInvo(S); if (I != Invo::Passage) { CancelRecall(); }

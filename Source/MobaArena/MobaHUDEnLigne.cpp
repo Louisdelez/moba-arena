@@ -73,7 +73,7 @@ void AMobaHUD::SuitSalon()
 	if ((int32)Sa.Etape != EtapeVue)
 	{
 		const bool bPremier = EtapeVue < 0; EtapeVue = (int32)Sa.Etape;
-		if (bChoix) { Picked = -1; bVerrou = false; FiltreRole = -1; Textes[1].Empty(); Defils.Remove(48); Banc.Reset(); Relances = 2; RecuVu = -1; for (int32& X : Allie) { X = -1; } Go(EMobaScreen::Choix); Son(TEXT("S_Horn"), 0.35f); }
+		if (bChoix) { Picked = -1; bVerrou = false; FiltreRole = -1; Textes[1].Empty(); Defils.Remove(48); Banc.Reset(); Relances = 2; RecuVu = -1; for (int32& X : Allie) { X = -1; } Go(EMobaScreen::Choix); Son(TEXT("U_tour"), 0.35f); }
 		else if (bPremier || Screen == EMobaScreen::Choix || Screen == EMobaScreen::Final) { Go(EMobaScreen::Groupe); }
 	}
 	if (bChoix)
@@ -82,7 +82,7 @@ void AMobaHUD::SuitSalon()
 		if (L->Recu != RecuVu)
 		{
 			RecuVu = L->Recu; if (Me.Hero >= 0 && (VoeuT <= 0 || Sa.bHasard || Me.bVerrou)) { Picked = Me.Hero; } bVerrou = Me.bVerrou; Relances = Sa.Relances; Banc = Sa.Banc;
-			for (int32 i = 0; i < 4; ++i) { const FMobaSalon::FSiege* X = SiegeAllie(i); const int32 H = X && X->Num >= 0 && X->bVerrou ? X->Hero : -1; if (H >= 0 && Allie[i] < 0) { Son(TEXT("S_Click"), 0.35f); } Allie[i] = H; }
+			for (int32 i = 0; i < 4; ++i) { const FMobaSalon::FSiege* X = SiegeAllie(i); const int32 H = X && X->Num >= 0 && X->bVerrou ? X->Hero : -1; if (H >= 0 && Allie[i] < 0) { Son(TEXT("U_choisi"), 0.35f); } Allie[i] = H; }
 		}
 		if (Screen == EMobaScreen::Choix && bVerrou && AlliesPrets() && Sa.Reste <= 12.5f && Carte_(Sa.Carte).Regle != EMobaRegle::Terres) { Go(EMobaScreen::Final); Fade = 0.5f; }
 	}

@@ -104,7 +104,7 @@ void AMobaArene::Prend(FLutteur& L, int32 i)
 {
 	if (!L.File.Num() || i < 0 || i > 2) { return; } const FOffre O = L.File[0]; if (O.C[i] < 0) { return; } L.File.RemoveAt(0); AMobaHero* H = L.H.Get(); if (!H) { return; }
 	switch (O.Sorte) { case 0: case 1: Coud(L, O.C[i]); break; case 2: Moba::Lice().Forge[O.C[i]].Donne(L.Forge, O.P[i]); ++L.NForge; H->RecomputeStats(); if (!EnCombat(L)) { H->HP = H->Stats.HP; H->Mana = H->Stats.Mana; } break; default: L.Vote = O.C[i]; break; }
-	if (FMobaPour Pr(H); H->bPlayer) { Moba::Sound2D(this, O.Sorte == 2 ? TEXT("S_Impact") : TEXT("S_Buff"), 0.55f); } L.OffreT = FMath::FRandRange(0.8f, 2.f);
+	if (FMobaPour Pr(H); H->bPlayer) { Moba::Sound2D(this, O.Sorte == 2 ? TEXT("Te_forge") : TEXT("U_carte"), 0.55f); } L.OffreT = FMath::FRandRange(0.8f, 2.f);
 	// Ce qui a ete choisi change le reste de la file : une broderie deja portee ne se propose plus
 	for (FOffre& X : L.File) { if (X.Sorte < 2) { for (int32 k = 0; k < 3; ++k) { if (L.Brod.Contains(X.C[k])) { X.C[k] = -1; Tire(L, X, k); } } } }
 }
@@ -184,7 +184,7 @@ void AMobaArene::NouvelleManche()
 	AMobaGameMode* G = Jeu(); const FMobaLice& T = Moba::Lice(); ++Manche; Moment = ELice::Marche; Dure = Reste = Manche == 1 ? T.Marche + 5 : T.Marche; Duels.Reset(); AttenteT = 0; for (FDuo& D : Duos) { D.Duel = -1; }
 	const FMobaDon Don = T.Dons.Num() ? (T.Dons.IsValidIndex(Manche - 1) ? T.Dons[Manche - 1] : T.Dons.Last()) : FMobaDon(); const float De_ = FMath::FRand(); PalierR = De_ < 0.34f ? 0 : (De_ < 0.78f ? 1 : 2); const int32 Niv = T.Niveaux.Num() ? T.Niveaux[FMath::Min(Manche - 1, T.Niveaux.Num() - 1)] : 18;
 	bVote = Manche == 2 || Manche == 8; VoteT = 16; if (bVote) { FOffre O; O.Sorte = 3; if (Tous.Num()) { Tire(Tous[0], O); } for (int32 k = 0; k < 3; ++k) { Votes[k] = O.C[k]; } }
-	const FMobaDecret* D = LeDecret();
+	const FMobaDecret* D = LeDecret(); if (Manche > 1) { for (const FLutteur& L : Tous) { if (AMobaHero* H = L.H.Get()) { if (FMobaPour Pr(H); H->bPlayer) { Moba::Sound2D(this, TEXT("Li_marche"), 0.5f); } } } }
 	for (int32 i = 0; i < Tous.Num(); ++i)
 	{
 		FLutteur& L = Tous[i]; AMobaHero* H = L.H.Get(); if (!H || Duos[L.Duo].Place) { continue; } L.bPret = false; L.Vote = -1; L.AchatT = FMath::FRandRange(2.f, 9.f); Neuf(H); Mene(H, Arrivee(i), false); H->Home = H->Ground();
@@ -254,7 +254,7 @@ void AMobaArene::Avance(float Dt)
 	{
 		for (FLutteur& L : Tous) { AMobaHero* H = L.H.Get(); if (H && EnCombat(L)) { H->RootT = FMath::Max(H->RootT, 0.15f); H->ProtegeT = FMath::Max(H->ProtegeT, 0.2f); if (H->Order == EMobaOrder::Move) { H->HaltMove(); } } } if (Reste > 0) { return; }
 		Moment = ELice::Combat; Dure = 1; const TArray<FMobaBroderie>& T = Moba::Lice().Brod;
-		for (FLutteur& L : Tous) { AMobaHero* H = L.H.Get(); if (!H || !EnCombat(L)) { continue; } H->RootT = 0; H->ProtegeT = 0; for (int32 k = 0; k < 4; ++k) { H->Cooldown[k] = 0; } H->HP = H->Stats.HP; H->Mana = H->Stats.Mana; H->Mods.E.Reset(); H->Mods.Joue(H, EQuand::Apparait, nullptr); for (int16 b : TArray<int16>(L.Brod)) { MobaMods::Fais(H, T[b].Debut, nullptr, H->Ground(), H->Level); } if (FMobaPour Pr(H); H->bPlayer) { Moba::Sound2D(this, TEXT("S_Horn"), 0.55f); } }
+		for (FLutteur& L : Tous) { AMobaHero* H = L.H.Get(); if (!H || !EnCombat(L)) { continue; } H->RootT = 0; H->ProtegeT = 0; for (int32 k = 0; k < 4; ++k) { H->Cooldown[k] = 0; } H->HP = H->Stats.HP; H->Mana = H->Stats.Mana; H->Mods.E.Reset(); H->Mods.Joue(H, EQuand::Apparait, nullptr); for (int16 b : TArray<int16>(L.Brod)) { MobaMods::Fais(H, T[b].Debut, nullptr, H->Ground(), H->Level); } if (FMobaPour Pr(H); H->bPlayer) { Moba::Sound2D(this, TEXT("Li_manche"), 0.55f); } }
 	}
 	bool bReste = false, bGensLa = false; for (FDuel& D : Duels) { Lutte(D, Dt); if (bFinie || !G->IsPlaying()) { return; } bReste |= !D.bRentre; if (!D.bRentre) { for (int32 Du : { D.A, D.B }) { for (int32 k = 0; k < 2; ++k) { const AMobaHero* H = Tous[Du * 2 + k].H.Get(); bGensLa |= H && H->bPlayer; } } } }
 	// Plus personne a attendre : les duels des seuls ordinateurs se tranchent bientot
@@ -267,7 +267,7 @@ FVector AMobaArene::Dans(const FDuel& D, const FVector2D& P) const { FVector2D V
 void AMobaArene::Lutte(FDuel& D, float Dt)
 {
 	if (D.bRentre) { return; } if (D.bFini) { D.FinT -= Dt; if (D.FinT <= 0) { Rentre(D); } return; }
-	D.T += Dt; const float F = FeuT(); D.R = D.T < F ? D.R0 : (D.T < F + 32 ? FMath::Lerp(D.R0, 360.f, (D.T - F) / 32) : FMath::Lerp(360.f, 0.f, FMath::Clamp((D.T - F - 32) / 26, 0.f, 1.f))); int32 V[2] = { 0, 0 };
+	D.T += Dt; const float F = FeuT(); if (D.T >= F && D.T - Dt < F) { Moba::Sound(this, TEXT("Li_anneau"), FVector(D.C0, 0), 0.7f); } D.R = D.T < F ? D.R0 : (D.T < F + 32 ? FMath::Lerp(D.R0, 360.f, (D.T - F) / 32) : FMath::Lerp(360.f, 0.f, FMath::Clamp((D.T - F - 32) / 26, 0.f, 1.f))); int32 V[2] = { 0, 0 };
 	for (int32 c = 0; c < 2; ++c)
 	{
 		const int32 Du = c ? D.B : D.A;
@@ -279,7 +279,7 @@ void AMobaArene::Lutte(FDuel& D, float Dt)
 			FLutteur& E = Tous[Du * 2 + 1 - k]; AMobaHero* A = E.H.Get(); if (!A || A->bDead) { continue; } if (L.RetourT > 0 && (L.RetourT -= Dt) <= 0) { L.bPasse = true; Ranime(H, 0.4f, 0.75f); ++V[c]; continue; } if (L.bReleve) { continue; }
 			const FVector Ici = H->GetActorLocation(); const float Pr = FVector::Dist2D(Ici, A->GetActorLocation()); bool bGene = false; for (int32 q = 0; q < 2; ++q) { const AMobaHero* O = Tous[(c ? D.A : D.B) * 2 + q].H.Get(); bGene |= O && !O->bDead && FVector::Dist2D(O->GetActorLocation(), Ici) < KRayonR; }
 			if (Pr < KRayonR) { if (!bGene) { L.ReleveT += Dt * E.Q.Releve; } } else { L.ReleveT = FMath::Max(0.f, L.ReleveT - Dt * 0.7f); }
-			if (L.ReleveT >= KReleve) { L.ReleveT = 0; L.bReleve = true; Ranime(H, E.Q.Releve > 1.5f ? 0.75f : 0.4f, 0.75f); ++V[c]; }
+			if (L.ReleveT >= KReleve) { L.ReleveT = 0; L.bReleve = true; Ranime(H, E.Q.Releve > 1.5f ? 0.75f : 0.4f, 0.75f); Moba::Sound(this, TEXT("Il_releve"), H->GetActorLocation(), 0.8f); ++V[c]; }
 		}
 	}
 	Plantes(D, Dt); Machines(D, Dt);
@@ -295,7 +295,7 @@ void AMobaArene::Effets(FLutteur& L, FDuel& D, float Dt)
 	if (Dec && Dec->bFoudre && (L.FoudreT -= Dt) <= 0)
 	{
 		L.FoudreT = FMath::FRandRange(4.6f, 5.4f); const float An = FMath::FRand() * 2 * PI; const FVector Ou = Sol(FVector2D(H->Ground() + H->GetVelocity() * 0.5f) + FVector2D(FMath::Cos(An), FMath::Sin(An)) * FMath::FRandRange(0.f, 170.f)); const FLinearColor C(0.62f, 0.72f, 1.f); MobaFlux::Prepare(this, 0, Ou, 170, C, 0.85f); TWeakObjectPtr<AMobaArene> Moi(this); const float Dg = 70 + 13 * H->Level; const int32 Ma = Manche; FTimerHandle Tm;
-		GetWorldTimerManager().SetTimer(Tm, FTimerDelegate::CreateLambda([Moi, Ou, Dg, Ma, C]() { if (!Moi.IsValid() || Moi->Manche != Ma || Moi->Moment != ELice::Combat) { return; } MobaFlux::Foudre(Moi.Get(), Ou + FVector(60, 40, 900), Ou, C); Moba::Sound(Moi.Get(), TEXT("S_Boom"), Ou, 0.45f, 1.5f); for (FLutteur& X : Moi->Tous) { AMobaHero* Q = X.H.Get(); if (Q && !Q->bDead && FVector::Dist2D(Q->GetActorLocation(), Ou) < 170) { FMobaHit T; T.Damage = Dg; T.bMagic = T.bAbility = T.bRune = true; Q->TakeHit(nullptr, T); } } }), 0.85f, false);
+		GetWorldTimerManager().SetTimer(Tm, FTimerDelegate::CreateLambda([Moi, Ou, Dg, Ma, C]() { if (!Moi.IsValid() || Moi->Manche != Ma || Moi->Moment != ELice::Combat) { return; } MobaFlux::Foudre(Moi.Get(), Ou + FVector(60, 40, 900), Ou, C); Moba::Sound(Moi.Get(), TEXT("B_foudre"), Ou, 0.45f, 1.5f); for (FLutteur& X : Moi->Tous) { AMobaHero* Q = X.H.Get(); if (Q && !Q->bDead && FVector::Dist2D(Q->GetActorLocation(), Ou) < 170) { FMobaHit T; T.Damage = Dg; T.bMagic = T.bAbility = T.bRune = true; Q->TakeHit(nullptr, T); } } }), 0.85f, false);
 	}
 	// Un passage de la Forge : on entre par un anneau, on sort par l'autre
 	const FMobaGraine::FZone& Z = Zone(D.Zone); if (L.PasseT <= 0 && !H->EnDash() && H->RootT <= 0) { for (int32 i = 0; i + 1 < Z.Passes.Num(); i += 2) { for (int32 k = 0; k < 2; ++k) { if (FVector2D::Distance(FVector2D(P), Z.Passes[i + k]) < 85) { const FVector2D S = Z.Passes[i + 1 - k]; const FVector2D V = (Z.C - S).GetSafeNormal(); L.PasseT = 2.5f; MobaFlux::Onde(this, 2, P, 120, FLinearColor(0.4f, 0.75f, 1)); const EMobaOrder Or = H->Order; const TWeakObjectPtr<AMobaUnit> Ci = H->OrderTarget; Mene(H, Pres(S + V * 190, 400), true); if (Or == EMobaOrder::Attack && Ci.IsValid()) { H->OrderAttack(Ci.Get()); } Moba::Sound(this, TEXT("S_Dash"), H->GetActorLocation(), 0.6f, 0.7f); return; } } } }
@@ -308,14 +308,14 @@ void AMobaArene::Plantes(FDuel& D, float Dt)
 		if (X.T > 0) { X.T -= Dt; X.bOuverte = X.T <= 0; if (!X.bOuverte) { continue; } } for (int32 Du : { D.A, D.B }) { for (int32 k = 0; k < 2 && X.bOuverte; ++k)
 		{
 			FLutteur& L = Tous[Du * 2 + k]; AMobaHero* H = L.H.Get(); if (!H || H->bDead || H->HP > H->Stats.HP * 0.985f || FVector::Dist2D(H->GetActorLocation(), X.P) > 105) { continue; } X.bOuverte = false; X.T = Kr > 0 ? Kr : KFleurR; const float S = (0.08f * H->Stats.HP + 30 + 6 * H->Level) * L.Q.Fleurs; H->Heal(S); H->Mana = FMath::Min(H->Stats.Mana, H->Mana + H->Stats.Mana * 0.1f);
-			if (L.Q.Fleurs > 1) { if (FLutteur* E = Equipier(L); E && E->H.IsValid() && !E->H->bDead) { E->H->Heal(S); } } MobaFlux::Onde(this, 5, X.P, 130, KRosee); Moba::Sound(this, TEXT("S_Buff"), X.P, 0.4f, 1.4f);
+			if (L.Q.Fleurs > 1) { if (FLutteur* E = Equipier(L); E && E->H.IsValid() && !E->H->bDead) { E->H->Heal(S); } } MobaFlux::Onde(this, 5, X.P, 130, KRosee); Moba::Sound(this, TEXT("Li_rosee"), X.P, 0.4f, 1.4f);
 		} }
 	}
 	for (FPlante& X : D.Cardons)
 	{
 		if (X.Vu > 0)
 		{
-			if ((X.Vu -= Dt) > 0) { continue; } X.bOuverte = false; X.T = Kr > 0 ? Kr : KCardonR; const FLinearColor C(0.72f, 0.42f, 1.f); MobaFlux::Onde(this, 1, X.P, 350, C, true); Moba::Sound(this, TEXT("S_Boom"), X.P, 0.5f, 1.3f);
+			if ((X.Vu -= Dt) > 0) { continue; } X.bOuverte = false; X.T = Kr > 0 ? Kr : KCardonR; const FLinearColor C(0.72f, 0.42f, 1.f); MobaFlux::Onde(this, 1, X.P, 350, C, true); Moba::Sound(this, TEXT("B_nature"), X.P, 0.5f, 1.3f);
 			for (int32 Du : { D.A, D.B }) { for (int32 k = 0; k < 2; ++k) { AMobaHero* H = Tous[Du * 2 + k].H.Get(); if (!H || H->bDead || H->InarretT > 0) { continue; } const FVector V = H->Ground() - X.P; if (V.Size2D() > 350) { continue; } const FVector U = V.Size2D() < 25 ? H->GetActorForwardVector() : V.GetSafeNormal2D(); H->Projette(X.P + U * 640, 1700); H->CCt[ECC::Air] = FMath::Max(H->CCt[ECC::Air], 0.f); } } continue;
 		}
 		if (X.T > 0) { X.T -= Dt; X.bOuverte = X.T <= 0; } if (!X.bOuverte) { continue; } for (int32 Du : { D.A, D.B }) { for (int32 k = 0; k < 2 && X.Vu <= 0; ++k) { FLutteur& L = Tous[Du * 2 + k]; const AMobaHero* H = L.H.Get(); if (H && !H->bDead && !H->EnDash() && FVector::Dist2D(H->GetActorLocation(), X.P) < 85) { X.Vu = 0.25f; } } }
@@ -332,7 +332,7 @@ void AMobaArene::Couche(FDuel& D, FPilier& P)
 {
 	const float A = FMath::DegreesToRadians(P.Cap); const FVector2D V(FMath::Cos(A), FMath::Sin(A)), N(-V.Y, V.X), C(P.P);
 	for (int32 Du : { D.A, D.B }) { for (int32 k = 0; k < 2; ++k) { AMobaHero* H = Tous[Du * 2 + k].H.Get(); if (!H || H->bDead) { continue; } const FVector2D Q = FVector2D(H->GetActorLocation()) - C; const float X = FVector2D::DotProduct(Q, V), Y = FVector2D::DotProduct(Q, N); if (X < 30 || X > 640 || FMath::Abs(Y) > 130) { continue; } FMobaHit T; T.Damage = H->Stats.HP * 0.14f; T.bTrue = T.bAbility = T.bRune = true; T.Stun = 0.9f; H->TakeHit(nullptr, T); if (!H->bDead) { const FVector2D S = C + V * X + N * (Y < 0 ? -190 : 190); FVector O; if (M->Proche(FVector(S, 0), 300, true, O)) { H->SetActorLocation(FVector(O.X, O.Y, H->GetActorLocation().Z)); H->HaltMove(); } } } }
-	Debout(P, false); for (int32 i = 1; i < 5; ++i) { MobaFlux::Ruine(this, Sol(C + V * i * 130), FLinearColor(0.75f, 0.52f, 0.34f), 110); } Moba::Sound(this, TEXT("S_Boom"), P.P, 0.8f, 0.8f); if (Zone(D.Zone).C == Zone(ZoneVue()).C && !Moba::Serveur()) { Jeu()->ShakeCamera(P.P, 0.5f); }
+	Debout(P, false); for (int32 i = 1; i < 5; ++i) { MobaFlux::Ruine(this, Sol(C + V * i * 130), FLinearColor(0.75f, 0.52f, 0.34f), 110); } Moba::Sound(this, TEXT("Li_piston"), P.P, 0.8f, 0.8f); if (Zone(D.Zone).C == Zone(ZoneVue()).C && !Moba::Serveur()) { Jeu()->ShakeCamera(P.P, 0.5f); }
 }
 void AMobaArene::Machines(FDuel& D, float Dt)
 {
@@ -348,7 +348,7 @@ void AMobaArene::Machines(FDuel& D, float Dt)
 	if (!Z.Laves.Num()) { return; } D.LaveT -= Dt;
 	if (D.LaveE == 2) { D.LaveM -= Dt; if (D.LaveM <= 0) { D.LaveM = 0.25f; for (int32 q = 0; q < Z.Laves.Num(); q += 1) { if (q % 2 != D.LaveN % 2) { continue; } for (int32 Du : { D.A, D.B }) { for (int32 k = 0; k < 2; ++k) { AMobaHero* H = Tous[Du * 2 + k].H.Get(); if (H && !H->bDead && FVector2D::Distance(FVector2D(H->GetActorLocation()), Z.Laves[q]) < 300) { FMobaHit T; T.Damage = H->Stats.HP * 0.022f; T.bTrue = T.bAbility = T.bRune = true; H->TakeHit(nullptr, T); } } } } } }
 	if (D.LaveT > 0) { return; } const FLinearColor C(1, 0.36f, 0.08f);
-	if (D.LaveE == 0) { ++D.LaveN; D.LaveE = 1; D.LaveT = 1.4f; for (int32 q = 0; q < Z.Laves.Num(); ++q) { if (q % 2 == D.LaveN % 2) { MobaFlux::Prepare(this, 1, Sol(Z.Laves[q]), 300, C, 1.4f); } } } else if (D.LaveE == 1) { D.LaveE = 2; D.LaveT = 3.2f; D.LaveM = 0; for (int32 q = 0; q < Z.Laves.Num(); ++q) { if (q % 2 == D.LaveN % 2) { AMobaFx::Column(this, Sol(Z.Laves[q]), 190, 520, C, 3.0f); MobaFlux::Onde(this, 1, Sol(Z.Laves[q]), 300, C, true); Moba::Sound(this, TEXT("S_Boom"), Sol(Z.Laves[q]), 0.5f, 0.9f); } } } else { D.LaveE = 0; D.LaveT = FMath::FRandRange(4.f, 6.f); }
+	if (D.LaveE == 0) { ++D.LaveN; D.LaveE = 1; D.LaveT = 1.4f; for (int32 q = 0; q < Z.Laves.Num(); ++q) { if (q % 2 == D.LaveN % 2) { MobaFlux::Prepare(this, 1, Sol(Z.Laves[q]), 300, C, 1.4f); } } } else if (D.LaveE == 1) { D.LaveE = 2; D.LaveT = 3.2f; D.LaveM = 0; for (int32 q = 0; q < Z.Laves.Num(); ++q) { if (q % 2 == D.LaveN % 2) { AMobaFx::Column(this, Sol(Z.Laves[q]), 190, 520, C, 3.0f); MobaFlux::Onde(this, 1, Sol(Z.Laves[q]), 300, C, true); Moba::Sound(this, TEXT("Li_lave"), Sol(Z.Laves[q]), 0.5f, 0.9f); } } } else { D.LaveE = 0; D.LaveT = FMath::FRandRange(4.f, 6.f); }
 }
 void AMobaArene::Finit(FDuel& D, int32 Gagne)
 {
@@ -384,9 +384,9 @@ void AMobaArene::Fait(AMobaHero* H, int32 Quoi, int32 A)
 	switch (Quoi)
 	{
 	case EVeut::Choix: Prend(*L, A); break;
-	case EVeut::Relance: if (L->File.Num() && L->File[0].Sorte < 3 && L->Relances > 0 && A >= 0 && A < 3) { FOffre& O = L->File[0]; const int16 Av = O.C[A]; Tire(*L, O, A); if (O.C[A] != Av) { --L->Relances; if (FMobaPour Pr(H); H->bPlayer) { Moba::Sound2D(this, TEXT("S_Cast"), 0.4f); } } } break;
-	case EVeut::Forge: if (Comptoir(H) && H->Gold >= T.PrixForge) { H->Gold -= T.PrixForge; H->Achats.Reset(); Ouvre(*L, 2, Hasard2()); if (FMobaPour Pr(H); H->bPlayer) { Moba::Sound2D(this, TEXT("S_Gold"), 0.5f); } } break;
-	case EVeut::Relique: if (Comptoir(H) && H->Gold >= T.PrixRelique) { H->Gold -= T.PrixRelique; H->Achats.Reset(); Ouvre(*L, 1, 3); if (FMobaPour Pr(H); H->bPlayer) { Moba::Sound2D(this, TEXT("S_Gold"), 0.5f); } } break;
+	case EVeut::Relance: if (L->File.Num() && L->File[0].Sorte < 3 && L->Relances > 0 && A >= 0 && A < 3) { FOffre& O = L->File[0]; const int16 Av = O.C[A]; Tire(*L, O, A); if (O.C[A] != Av) { --L->Relances; if (FMobaPour Pr(H); H->bPlayer) { Moba::Sound2D(this, TEXT("U_relance"), 0.4f); } } } break;
+	case EVeut::Forge: if (Comptoir(H) && H->Gold >= T.PrixForge) { H->Gold -= T.PrixForge; H->Achats.Reset(); Ouvre(*L, 2, Hasard2()); if (FMobaPour Pr(H); H->bPlayer) { Moba::Sound2D(this, TEXT("U_achat"), 0.5f); } } break;
+	case EVeut::Relique: if (Comptoir(H) && H->Gold >= T.PrixRelique) { H->Gold -= T.PrixRelique; H->Achats.Reset(); Ouvre(*L, 1, 3); if (FMobaPour Pr(H); H->bPlayer) { Moba::Sound2D(this, TEXT("U_achat"), 0.5f); } } break;
 	case EVeut::Pret: if (Moment == ELice::Marche) { L->bPret = !L->bPret; } break;
 	default: break;
 	}

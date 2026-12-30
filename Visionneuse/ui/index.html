@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; user-select: none }
+  img { width: 100%; height: 100%; object-fit: contain; display: block }
+  button { position: fixed; top: 0; bottom: 0; width: 10%; border: 0; outline: 0; background: none; cursor: pointer; opacity: .6 }
+  button:hover { opacity: 1 }
+  svg { width: 48px; fill: none; stroke: #fff; stroke-width: 2.5; filter: drop-shadow(0 0 4px #000) }
+  #case { position: fixed; bottom: 24px; left: calc(50% - 22px); width: 44px; height: 44px; margin: 0; accent-color: #e02020; cursor: pointer; filter: drop-shadow(0 0 6px #000) }
+  #champ { position: fixed; bottom: 24px; left: calc(50% + 36px); width: 400px; height: 44px; box-sizing: border-box; padding: 0 12px; border: 1px solid #fff8; outline: 0; background: #000c; color: #fff; font: 18px system-ui }
+  #champ:focus { border-color: #fff }
+  span { position: fixed; top: 16px; right: 24px; color: #fff; font: 20px system-ui; text-shadow: 0 0 4px #000, 0 0 8px #000; pointer-events: none }
+</style>
+<img id="image" alt="" draggable="false">
+<button style="left: 0" aria-label="Précédent" onclick="va(-1)"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8" /></svg></button>
+<button style="right: 0" aria-label="Suivant" onclick="va(1)"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8" /></svg></button>
+<input id="case" type="checkbox" aria-label="Image pas bonne">
+<input id="champ" type="text" placeholder="Commentaire" aria-label="Commentaire" autocomplete="off" spellcheck="false">
+<span id="compteur"></span>
+<script>
+  const boite = document.getElementById('case'), champ = document.getElementById('champ')
+  let n = DEPART, cochees, commentaires, voisines, ecriture = Promise.resolve()
+  const adresse = i => 'http://image.localhost/' + (i + NOMBRE) % NOMBRE
+  function va(pas) {
+    n = (n + pas + NOMBRE) % NOMBRE
+    image.src = adresse(n)
+    boite.checked = cochees.has(n)
+    champ.value = commentaires[n] || ''
+    compteur.textContent = `Image ${n + 1} sur ${NOMBRE}`
+    voisines = [1, -1].map(d => Object.assign(new Image, { src: adresse(n + d) }))   // deja chargees au clic suivant
+  }
+  boite.onchange = async () => {
+    const i = n, oui = boite.checked
+    oui ? cochees.add(i) : cochees.delete(i)
+    try { await __TAURI__.core.invoke('coche', { n: i, oui }) }
+    catch { oui ? cochees.delete(i) : cochees.add(i); boite.checked = cochees.has(n) }   // pas enregistree : la case revient
+  }
+  // enregistre a chaque lettre, dans l'ordre ; cadre rouge si l'ecriture echoue
+  champ.oninput = () => {
+    const i = n, texte = commentaires[i] = champ.value
+    ecriture = ecriture.then(() => __TAURI__.core.invoke('commente', { n: i, texte })).then(() => champ.style.borderColor = '', () => champ.style.borderColor = 'red')
+  }
+  addEventListener('keydown', e => {
+    if (document.activeElement == champ) { if (e.key == 'Enter') champ.blur(); return }   // dans le texte, les fleches deplacent le curseur
+    if (e.key == 'ArrowLeft') va(-1); if (e.key == 'ArrowRight') va(1)
+  })
+  addEventListener('contextmenu', e => { if (e.target != champ) e.preventDefault() })
+  __TAURI__.core.invoke('liste').then(l => { cochees = new Set(l[0]); commentaires = l[1]; va(0) })
+</script>
+</html>

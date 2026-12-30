@@ -73,6 +73,7 @@ class MOBAARENA_API AMobaPet : public AMobaCreature
 {
 	GENERATED_BODY()
 public:
+	virtual bool SansFilet() const override { return bVole || Porteur.IsValid() || Type == EPet::Faucon || Type == EPet::Clone || Type == EPet::Pion || Type == EPet::Pantin; }
 	AMobaPet();
 	static AMobaPet* Invoque(AMobaHero* M, EPet T, const FVector& At, float Duree, int32 Rang = 1);
 	virtual void Tick(float Dt) override;

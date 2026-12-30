@@ -305,7 +305,7 @@ void AMobaHero::PassifCoup(AMobaUnit* T, float Total, const FMobaHit& H)
 	case 14: if (H.Sort == 0) { T->Marquer(this, KPlume, 0.6f); } if (PU[0] == T && PT[2] > 0) { PN[2] += Total; } break;
 	case 18: break;
 	case 19:
-		if (H.bAttaque && Rank[1] > 0) { const float N = T->Marquer(this, KArgent, 3.5f, 1, 3); if (N >= 3) { T->Demarquer(this, KArgent); const float D = FMath::Max(35 + 15.f * Rank[1], T->Stats.HP * (0.05f + 0.01f * Rank[1])); FrappePlus(T, bH ? D : FMath::Min(D, 200.f), false, true); MobaFlux::Impact(this, Style(), T->GetActorLocation() + FVector(0, 0, 30), FVector(0, 0, 1), FLinearColor(1, 1, 1), 1.2f); } } break;
+		if (H.bAttaque && Rank[1] > 0) { const float N = T->Marquer(this, KArgent, 3.5f, 1, 3); if (N >= 3) { T->Demarquer(this, KArgent); const float D = FMath::Max(35 + 15.f * Rank[1], T->Stats.HP * (0.05f + 0.01f * Rank[1])); FrappePlus(T, bH ? D : FMath::Min(D, 200.f), false, true); MobaFlux::Impact(this, Style(), T->GetActorLocation() + FVector(0, 0, 30), FVector(0, 0, 1), FLinearColor(1, 1, 1), 1.2f); Moba::Sound(this, TEXT("C19_1"), T->GetActorLocation(), 0.5f); } } break;
 	case 20:
 		if (bH) { Accelere(0.15f, 1.5f); }
 		if (H.bAttaque && !H.bFamilier && PT[1] > 0) { FMobaHit C; C.Damage = Total * 0.25f + Stats.AD * (0.2f + 0.05f * Rank[1]); C.bAbility = C.bRune = true; Rebond(T, C, 5, 480, TEXT("SM_P_Disque"), nullptr); } break;

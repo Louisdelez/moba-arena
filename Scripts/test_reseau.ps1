@@ -1,6 +1,6 @@
 ﻿# Essai du jeu en ligne sur cette machine : un serveur sans image, et des joueurs automatiques sans image.
 # .\Scripts\test_reseau.ps1 -Name r1 -Carte BoisTordu -Joueurs 2 -Duree 60 [-Taille 1] [-Equipe 0+1+2+3+4+5] [-Port 7790] [-Vitesse 1]
-param([string]$Name = 'reseau', [string]$Carte = 'BoisTordu', [int]$Joueurs = 2, [int]$Duree = 60, [int]$Taille = 0, [string]$Equipe = '', [int]$Port = 7790, [string]$ExtraServeur = '', [string]$ExtraJoueur = '', [int]$Timeout = 170, [switch]$Garde, [string]$Config = '', [switch]$Fabrique)      # Config : un serveur.json, qui choisit alors la carte
+param([string]$Name = 'reseau', [string]$Carte = 'BoisTordu', [int]$Joueurs = 2, [int]$Duree = 60, [int]$Taille = 0, [string]$Equipe = '', [int]$Port = 7790, [string]$ExtraServeur = '', [string]$ExtraJoueur = '', [int]$Timeout = 170, [switch]$Garde, [string]$Config = '', [switch]$Fabrique, [switch]$Son)      # Config : un serveur.json, qui choisit alors la carte ; Son : le journal du joueur 1 note chaque son, sans passer par les haut-parleurs
 
 $Racine = Split-Path $PSScriptRoot -Parent; $Exe = 'D:\Programmes\UE_5.9\Engine\Binaries\Win64\UnrealEditor.exe'; $Proj = "$Racine\MobaArena.uproject"; $P = "`"$Proj`" "; if ($Fabrique) { $Exe = "$Racine\Saved\Fabrique\Windows\MobaArena\Binaries\Win64\MobaArena.exe"; $P = '' }
 $Out = "$Racine\Saved\Tests\$Name"; New-Item -ItemType Directory -Force $Out | Out-Null; Get-ChildItem $Out -Filter *.log -ErrorAction SilentlyContinue | Remove-Item -Force -Confirm:$false
@@ -13,6 +13,7 @@ $procs = @(Start-Process $Exe $a -PassThru -WindowStyle Hidden); $t0 = Get-Date
 for ($i = 1; $i -le $Joueurs; $i++)
 {
 	$b = "$P/Game/Moba/Maps/$Carte $Commun -MobaRejoint=127.0.0.1:$Port -MobaAuto -MobaMonNom=Essai$i -MobaId=$('{0:x}' -f (1000 + $i)) -MobaOut=`"$Out`" -abslog=`"$Out\joueur$i.log`" $ExtraJoueur"
+	if ($Son -and $i -eq 1) { $b = $b.Replace('-nosound', "-NonRealtimeAudio -MobaSonEssai=`"$Out\son.wav`"") }
 	$procs += Start-Process $Exe $b -PassThru -WindowStyle Hidden
 }
 # Fin : la duree de jeu demandee, ou le delai

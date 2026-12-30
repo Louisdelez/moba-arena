@@ -21,7 +21,7 @@ struct FMobaProfil
 	static int32 PrixRang(int32 Prix, int32 Rang) { return FMath::RoundToInt(Prix * (1 + 0.6f * Rang) / 10) * 10; }
 	static FMobaProfil& Moi();
 
-	FString Nom; int32 Niveau = 1, XP = 0, Essence = 600, Icone = 0;
+	FString Nom; int32 Niveau = 1, XP = 0, Essence = 500000, Icone = 0;
 	int32 Chroma[NbPlaces] = {}; uint32 Tenues[NbHeros] = {}; bool Icones[NbIcones] = {};       // icones : portraits, voies de runes, sorts ultimes
 	int32 Sorts[2] = { 0, 1 }, Poste = 1, Difficulte = 1, Hero = 0, Carte = 0, CarteSolo = -1, Taille = 5;      // CarteSolo : la carte choisie hors ligne, pendant qu'un salon impose la sienne
 	int32 Maitrise[NbPlaces] = {}, Victoires = 0, Defaites = 0;

@@ -1,4 +1,5 @@
 #include "MobaMiroir.h"
+#include "MobaSon.h"
 #include "MobaHeroAnim.h"
 #include "MobaTerres.h"
 #include "MobaArene.h"
@@ -57,7 +58,6 @@ namespace
 	void Sens(FMobaPli& A, FVector& D) { const FVector N = D.GetClampedToMaxSize(1); int8 X = (int8)FMath::RoundToInt(N.X * 126), Y = (int8)FMath::RoundToInt(N.Y * 126), Z = (int8)FMath::RoundToInt(N.Z * 126); A.V(X); A.V(Y); A.V(Z); if (A.bLit) { D = FVector(X, Y, Z) / 126.0; } }
 	void Lacet(FMobaPli& A, float& Y) { uint16 U = (uint16)(FMath::RoundToInt(FRotator::ClampAxis(Y) * 65536.f / 360.f) & 0xFFFF); A.V(U); if (A.bLit) { Y = U * 360.f / 65536.f; } }
 
-	const TCHAR* const Sons[] = { TEXT("S_Announce"), TEXT("S_Boom"), TEXT("S_Buff"), TEXT("S_Cast"), TEXT("S_Click"), TEXT("S_Dash"), TEXT("S_Death"), TEXT("S_Defeat"), TEXT("S_Gold"), TEXT("S_Hit"), TEXT("S_Horn"), TEXT("S_Impact"), TEXT("S_Kill"), TEXT("S_LevelUp"), TEXT("S_Recall"), TEXT("S_Shoot"), TEXT("S_Slash"), TEXT("S_Turret"), TEXT("S_Victory"), TEXT("S_Warning") };
 
 	/** Ce que porte chaque effet : 1 style, 2 lieu, 4 direction, 8 second lieu, 16 couleur, 32 64 128 trois mesures, 256 un oui ou non. */
 	const uint16 Format[(int32)EEvt::Nb] = { 1 | 2 | 4 | 16, 1 | 2 | 4 | 16 | 32, 1 | 2 | 4 | 16 | 32, 1 | 2 | 16 | 32 | 256, 1 | 2 | 16 | 32 | 64, 2 | 16 | 32 | 64 | 128, 2 | 4 | 16 | 32, 2 | 4 | 16 | 32, 1 | 2 | 4 | 16, 1 | 2 | 4 | 16, 2 | 4 | 16 | 32, 2 | 32, 2 | 8 | 16, 2 | 16 | 32 | 256, 2 | 16 | 32, 2 | 16 | 32 | 64 | 128 };
@@ -127,8 +127,8 @@ bool FMobaCapte::Son(const FString& Nom, const FVector* P, float Vol, float Haut
 {
 	if (FMuet::N > 0) { return true; } if (!Moba::GServeur) { return false; }
 	if (!Part || Vol <= 0.01f || (!P && !FMobaPour::Qui)) { return true; }
-	uint8 G = (uint8)(P ? EEvt::Son : EEvt::Son2D), N = 255; for (uint8 i = 0; i < UE_ARRAY_COUNT(Sons); ++i) { if (Nom == Sons[i]) { N = i; break; } }
-	FMobaPli A; A.V(G); A.V(N); if (N == 255) { FString S = Nom; A.Txt(S, 48); } A.Q8(Vol, 2.f); A.Q8(Hauteur, 3.f); FVector Pp = P ? *P : FVector::ZeroVector; if (P) { MobaMiroir::Lieu(A, Pp); }
+	uint8 G = (uint8)(P ? EEvt::Son : EEvt::Son2D); uint16 N = MobaSon::Numero(Nom);
+	FMobaPli A; A.V(G); A.V(N); if (N == 0xFFFF) { FString S = Nom; A.Txt(S, 48); } A.Q8(Vol, 2.f); A.Q8(Hauteur, 3.f); FVector Pp = P ? *P : FVector::ZeroVector; if (P) { MobaMiroir::Lieu(A, Pp); }
 	Part(MakeShared<TArray<uint8>>(MoveTemp(A.O)), P, nullptr, EMobaTeam::Neutral); return true;
 }
 void FMobaCapte::Texte(const AMobaUnit* U, const FString& T, const FLinearColor& C, float Taille)
@@ -154,13 +154,13 @@ void FMobaCapte::Joue(AMobaGameMode* G, FMobaPli& A)
 	{
 	case EEvt::Son: case EEvt::Son2D:
 	{
-		uint8 N = 0; A.V(N); FString S; if (N == 255) { A.Txt(S, 48); } else if (N < UE_ARRAY_COUNT(Sons)) { S = Sons[N]; } float Vol = 0, H = 1; A.Q8(Vol, 2.f); A.Q8(H, 3.f); FVector P = FVector::ZeroVector; if (E == EEvt::Son) { MobaMiroir::Lieu(A, P); }
+		uint16 N = 0; A.V(N); FString S; if (N == 0xFFFF) { A.Txt(S, 48); } else { S = MobaSon::ParNumero(N); } float Vol = 0, H = 1; A.Q8(Vol, 2.f); A.Q8(H, 3.f); FVector P = FVector::ZeroVector; if (E == EEvt::Son) { MobaMiroir::Lieu(A, P); }
 		if (!A.Bon() || S.IsEmpty()) { return; } if (E == EEvt::Son) { Moba::Sound(G, S, P, Vol, H); } else { Moba::Sound2D(G, S, Vol); } return;
 	}
 	case EEvt::Texte:
 	{
 		uint32 N = 0; uint8 Re = 255; float Taille = 1; FLinearColor C; FString S; A.Var(N); A.V(Re); A.Q8(Taille, 3.f); MobaMiroir::Couleur(A, C); A.Txt(S, 60); if (!A.Bon() || (Re < (uint8)EOpt::Nb && !MobaOpt::Oui((EOpt)Re))) { return; }
-		for (AMobaUnit* U : G->Units) { if (IsValid(U) && U->NumR == N) { G->AddFloatingText(U, S, C, Taille); break; } } return;
+		for (AMobaUnit* U : G->Units) { if (IsValid(U) && U->NumR == N) { G->AddFloatingText(U, S, C, Taille, Re == (uint8)EOpt::TxOr); break; } } return;
 	}
 	case EEvt::Regard: { FVector P; float R = 0, D = 0; bool b = false; MobaMiroir::Lieu(A, P); Demi(A, R); Demi(A, D); A.B(b); if (A.Bon()) { G->Regarde(EMobaTeam::Blue, P, R, D, b); } return; }
 	case EEvt::Secousse: { FVector P; float F = 0; MobaMiroir::Lieu(A, P); A.Q8(F, 4.f); if (A.Bon()) { G->ShakeCamera(P, F); } return; }
@@ -233,10 +233,10 @@ void FMobaOrdre::Joue(AMobaGameMode* G, AMobaHero* H, FMobaPli& W)
 	auto Refuse = [&]() { if (!Why.IsEmpty()) { FMobaDit::Refus(H, Why); } };
 	switch (K)
 	{
-	case EOrdre::Va: if (bAir) { return; } H->CancelRecall(); H->OrderMove(P); return;
+	case EOrdre::Va: if (bAir) { return; } H->bElanDit = B != 0; H->CancelRecall(); H->OrderMove(P); H->bElanDit = false; return;
 	case EOrdre::AttaqueVers: if (bAir) { return; } H->CancelRecall(); H->OrderAttackMove(P); if (U) { H->EngagedTarget = U; } return;
 	case EOrdre::Attaque: if (U && !bAir) { H->CancelRecall(); H->OrderAttack(U); } return;
-	case EOrdre::Stop: if (bAir) { return; } if (A) { H->CancelRecall(); } H->OrderStop(); if (A) { H->bAuRepos = true; } return;
+	case EOrdre::Stop: if (bAir) { return; } H->bElanDit = B != 0; if (A) { H->CancelRecall(); } H->OrderStop(); H->bElanDit = false; if (A) { H->bAuRepos = true; } return;
 	case EOrdre::Tenir: H->bTenu = A != 0; return;
 	case EOrdre::Rappel: H->StartRecall(); return;
 	case EOrdre::Sort: if (A >= 0 && A < 4) { H->Curseur = P; if (!H->CastSpell(A, P, U, &Why)) { Refuse(); } } return;

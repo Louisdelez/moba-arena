@@ -15,6 +15,7 @@
 #include "MobaPlayerController.h"
 #include "MobaReglages.h"
 #include "MobaRunes.h"
+#include "MobaSon.h"
 #include "MobaSurvie.h"
 #include "MobaUI.h"
 #include "Kismet/KismetSystemLibrary.h"
@@ -148,7 +149,7 @@ void AMobaHUD::DebutChoix()
 		TArray<int32> L; for (int32 h = 0; h < Moba::Heroes().Num(); ++h) { L.Add(h); } auto Pioche = [&L]() { const int32 k = FMath::RandRange(0, L.Num() - 1), H = L[k]; L.RemoveAtSwap(k); return H; };
 		Picked = Pioche(); for (int32 i = 0; i < NbAllies(); ++i) { Allie[i] = Pioche(); } Banc.Reset(); Relances = 2; ChoixT = 45;
 	}
-	Go(EMobaScreen::Choix); Son(TEXT("S_Horn"), 0.35f);
+	Go(EMobaScreen::Choix); Son(TEXT("U_tour"), 0.35f);
 }
 int32 AMobaHUD::NbAllies() const { return MaCarte().Equipe - 1; }
 int32 AMobaHUD::Pris(int32 Hero) const { if (bCentre) { return PrisCentre(Hero); } for (int32 i = 0; i < NbAllies(); ++i) { if (Allie[i] == Hero) { return i; } } return -1; }
@@ -156,7 +157,7 @@ bool AMobaHUD::AlliesPrets() const { if (bLigne) { for (int32 i = 0; i < 4; ++i)
 void AMobaHUD::Verrouille()
 {
 	if (bCentre) { VerrouCentre(); return; } if (bVerrou || Picked < 0 || Pris(Picked) >= 0) { return; } if (bLigne) { UMobaEnLigne::Get(this)->Verrouille(); }
-	bVerrou = true; Moi().Hero = Picked; Moi().Sauve(); Son(TEXT("S_Buff"), 0.6f); ChoixT = FMath::Min(ChoixT, 14.f); for (float& T : AllieT) { T = FMath::Min(T, FMath::FRandRange(0.4f, 1.2f)); }
+	bVerrou = true; Moi().Hero = Picked; Moi().Sauve(); Son(TEXT("U_verrou"), 0.7f); if (!Moba::Heroes()[Picked].bMod) { MobaSon::Parle(this, Moba::Heroes()[Picked].Corps(Picked), TEXT("choix"), 0.7f); } ChoixT = FMath::Min(ChoixT, 14.f); for (float& T : AllieT) { T = FMath::Min(T, FMath::FRandRange(0.4f, 1.2f)); }
 }
 bool AMobaHUD::Back()
 {
@@ -192,7 +193,7 @@ void AMobaHUD::Step(int32 D)
 {
 	if (!G || bSettings || G->Phase != EMobaPhase::Select || G->Loading()) { return; } const int32 N = Moba::Heroes().Num();
 	if (bCentre || bPorte || (Screen == EMobaScreen::Choix && (AuHasard() || bLigne))) { return; }
-	if (Screen == EMobaScreen::Choix && !bVerrou) { for (int32 k = 0; k < N; ++k) { Picked = (FMath::Max(Picked, 0) + D + N) % N; if (Pris(Picked) < 0) { break; } } Son(TEXT("S_Click"), 0.4f); }
+	if (Screen == EMobaScreen::Choix && !bVerrou) { for (int32 k = 0; k < N; ++k) { Picked = (FMath::Max(Picked, 0) + D + N) % N; if (Pris(Picked) < 0) { break; } } Son(TEXT("U_choisi"), 0.4f); }
 	else if (Screen == EMobaScreen::Accueil) { Vedette = (Vedette + D + N + 1) % (N + 1); VedetteT = 0; Son(TEXT("S_Click"), 0.3f); }
 }
 void AMobaHUD::Auto(const FString& N)
@@ -296,7 +297,7 @@ float AMobaHUD::Sous(const TArray<const TCHAR*>& L, int32 Page, float X, float C
 }
 void AMobaHUD::Essences(int32 N, float X, float CY, float Z, const FLinearColor& C, int32 Align)
 {
-	const FString T = FString::FromInt(N); const float W = Measure(T, Z, Bold).X + Z * 1.55f; if (Align) { X -= Align == 1 ? W / 2 : W; } Tex(TEXT("T_UI_CEssence"), X, CY - Z * 0.68f, Z * 1.36f, Z * 1.36f, FLinearColor::White); Text(T, X + Z * 1.55f, CY, Z, C, 0, Bold, true);
+	FString T = FString::FromInt(N); for (int32 k = T.Len() - 3; k > 0; k -= 3) { T.InsertAt(k, TEXT(' ')); } const float W = Measure(T, Z, Bold).X + Z * 1.55f; if (Align) { X -= Align == 1 ? W / 2 : W; } Tex(TEXT("T_UI_CEssence"), X, CY - Z * 0.68f, Z * 1.36f, Z * 1.36f, FLinearColor::White); Text(T, X + Z * 1.55f, CY, Z, C, 0, Bold, true);
 }
 /** Icone du joueur dans l'anneau de son niveau. */
 /** Icone de joueur : les emblemes de runes, dessines sur fond transparent, recoivent un fond a la couleur de leur voie. */
@@ -344,7 +345,7 @@ void AMobaHUD::DrawClient()
 	}
 	if (bAmis) { Reserve = 0; Echelle(1); } if (!bPleine) { Barre(); }
 	if (Entre < 1 && !bPleine) { Rect(0, 87, SW, SH - 87, FLinearColor(0, 0, 0, 0.6f * (1 - Entre))); }
-	if (Screen == EMobaScreen::File && EcranT > 1.8f) { Go(EMobaScreen::Trouvee); Son(TEXT("S_Horn"), 0.5f); }
+	if (Screen == EMobaScreen::File && EcranT > 1.8f) { Go(EMobaScreen::Trouvee); Son(TEXT("U_trouvee"), 0.5f); }
 	if (Screen == EMobaScreen::Trouvee) { DrawTrouvee(); if (EcranT > 12) { Go(EMobaScreen::Salon); } }
 	if (bAmis) { DrawSocial(); } if (AchatH >= 0) { DrawAchat(); } if (!Ce) { return; }
 	if (bInvite) { DrawInvite(); } if (bBilan) { DrawBilan(); } if (bCompteOuvert) { DrawCompte(); } if (bSortie) { DrawSortie(); } if (Ce->Appel.Id) { DrawAppel(); } DrawAvis();
@@ -496,7 +497,7 @@ void AMobaHUD::DrawChoix()
 	const float Dt = FMath::Min(0.1f, (float)FApp::GetDeltaTime()); const bool bFinal = Screen == EMobaScreen::Final; FMobaProfil& M = Moi(); const TArray<FMobaHeroDef>& Hs = Moba::Heroes(); const int32 N = Hs.Num(); const float CX = SW / 2, T = GetWorld()->GetRealTimeSeconds();
 	// Le temps passe ; les allies verrouillent chacun a leur moment
 	if (bLigne || bCentre) {} else if (!Moba::Essai() || FParse::Param(FCommandLine::Get(), TEXT("MobaUILog"))) { if (bFinal || MaCarte().Regle != EMobaRegle::Terres) { ChoixT -= Dt; } if (!bFinal) { for (int32 i = 0; i < NbAllies(); ++i) { if (Allie[i] < 0 && (AllieT[i] -= Dt) <= 0) {
-		TArray<int32> L; for (int32 h = 0; h < N; ++h) { if (h != Picked && Pris(h) < 0) { L.Add(h); } } Allie[i] = Tire(L, PosteAllie(i)); Son(TEXT("S_Click"), 0.35f); } } } }
+		TArray<int32> L; for (int32 h = 0; h < N; ++h) { if (h != Picked && Pris(h) < 0) { L.Add(h); } } Allie[i] = Tire(L, PosteAllie(i)); Son(TEXT("U_choisi"), 0.35f); } } } }
 	if (bLigne || bCentre) {}      // le serveur donne le temps et les etapes
 	else if (!bFinal && bVerrou && AlliesPrets()) { Go(EMobaScreen::Final); ChoixT = 12; Fade = 0.5f; }
 	else if (!bFinal && ChoixT <= 0 && !bVerrou) { if (Picked < 0) { for (int32 k = 0; k < 30 && (Picked < 0 || Pris(Picked) >= 0); ++k) { Picked = FMath::RandRange(0, N - 1); } } Verrouille(); }
@@ -812,16 +813,18 @@ void AMobaHUD::DrawEnd()
 	if (!bFin)
 	{
 		Al = E; Rect(0, 0, SW, SH, FLinearColor(0.001f, 0.0015f, 0.003f, 0.62f)); Embers(30, C); const float W = 980 * (1.25f - 0.25f * E), H = W * 400 / 1100, CY = SH * 0.5f - 90; Tex(TEXT("T_UI_Glow"), CX - 760, CY - 280, 1520, 560, A(C, 0.24f)); if (G->Survie && !bWin) { TitreIle(CX, CY, 110); } else if (G->Arene() && !bWin) { TitreArene(CX, CY, 110); } else { Tex(MobaLangue::Active() ? (bWin ? TEXT("T_UI_VictoireEn") : TEXT("T_UI_DefaiteEn")) : (bWin ? TEXT("T_UI_Victoire") : TEXT("T_UI_Defaite")), CX - W / 2, CY - H / 2, W, H, FLinearColor::White); }
+		if (G->Survie) { BoutonLobby(CX - 350, SH * 0.5f + 190, 340, 80); Button(TEXT("Voir les résultats"), CX + 10, SH * 0.5f + 190, 340, 80, EAct::Suite); Al = 1; return; }
 		Button(TEXT("Continuer"), CX - 170, SH * 0.5f + 190, 340, 80, EAct::Suite, 0, true); Al = 1; return;
 	}
 	if (DrawHonneur()) { return; } const float E2 = Ease(Key(1820), 1, Co() ? 2 : 4), Y = SH / 2 - 470; const int32 h = G->PlayerHero ? G->PlayerHero->HeroIdx : 0; Rect(0, 0, SW, SH, FLinearColor::Black); Cover(Im(TEXT("F"), h), 1.05f, Drift * -20, FLinearColor(0.34f, 0.34f, 0.38f, 1), M.Chroma[h]); Rect(0, 0, SW, SH, A(Encre, 0.50f)); Tex(TEXT("T_UI_Vignette"), 0, 0, SW, SH, FLinearColor(0, 0, 0, 0.85f)); Al = E2;
 	if (G->Survie) { TitreIle(CX, Y + 34, 70); } else if (G->Arene()) { TitreArene(CX, Y + 34, 70); } else Text(bWin ? TEXT("Victoire") : TEXT("Défaite"), CX, Y + 34, 74, bWin ? GoldHi : Hex(0xFF8A7A), 1, Deco, true); Text(FString::Printf(TEXT("%s  ·  %s  ·  %s"), Moba::Carte().Nom, TypeJoue(), *Clock(G->MatchTime)), CX, Y + 92, 18, Bone, 1, Body, true); Divider(CX, Y + 122, 460); DrawScores(Y + 160);
 	// Ce que la partie rapporte
 	Al = FMath::Min(1.f, E2 * 2); const float GY = Y + (Moba::Carte().Equipe > 3 ? 584 : 500), W = 1180, X = CX - W / 2, GH = 210; const UMobaEnLigne* Le = UMobaEnLigne::Get(this); const bool bLui = Le && Le->EnPartie() && !Le->PartieDuCentral(), bSans = bLui && !(Co() && Co()->Manche);
-	if (Co()) { if (!bSans) { DrawGains(X, GY, W, GH, FMath::Clamp((E2 - 0.3f) / 0.7f, 0.f, 1.f)); BilanVu = Co()->Bilan.Partie; } Button(bLui ? TEXT("Retour au salon") : TEXT("Rejouer"), CX - 310, GY + GH + 44, 300, 76, EAct::Replay, 0, true); Button(TEXT("Accueil"), CX + 10, GY + GH + 44, 300, 76, EAct::Leave); Al = 1; return; }
+	if (Co()) { if (!bSans) { DrawGains(X, GY, W, GH, FMath::Clamp((E2 - 0.3f) / 0.7f, 0.f, 1.f)); BilanVu = Co()->Bilan.Partie; } if (G->Survie) { BoutonsIle(CX, GY + GH + 44); return; } Button(bLui ? TEXT("Retour au salon") : TEXT("Rejouer"), CX - 310, GY + GH + 44, 300, 76, EAct::Replay, 0, true); Button(TEXT("Accueil"), CX + 10, GY + GH + 44, 300, 76, EAct::Leave); Al = 1; return; }
 	Pane(X, GY, W, GH, 0.96f, 1); const float P = FMath::Clamp((E2 - 0.4f) / 0.6f, 0.f, 1.f); const bool bNiv = M.Niveau > M.NiveauAvant; const int32 Nx = M.XPTotal();
 	IconeJoueur(M.Icone, M.Niveau, X + 100, GY + 100, 48); Tient(MobaLangue::Nom(M.Nom), X + 186, GY + 62, 220, 25, Ivory, 0, Deco); Text(bNiv ? FString::Printf(TEXT("Niveau %d atteint !"), M.Niveau) : FString::Printf(TEXT("Niveau %d"), M.Niveau), X + 186, GY + 94, 17, bNiv ? GoldHi : Mist, 0, Bold, true); Bar(X + 186, GY + 116, 240, 11, (float)M.XP / Nx * P, Hex(0x2FA6B4)); Text(FString::Printf(TEXT("+%d expérience"), M.GainXP), X + 186, GY + 148, 16, Hex(0x7FD8E8), 0, Bold, true);
 	Rect(X + 480, GY + 30, 1, GH - 60, Hex(0x6B5630, 0.6f)); Tex(TEXT("T_UI_CEssence"), X + 536, GY + 58, 64, 64, FLinearColor::White); Text(FString::Printf(TEXT("+%d"), FMath::RoundToInt(M.GainEssence * P)), X + 616, GY + 90, 38, Ivory, 0, Bold, true); Text(FString::Printf(TEXT("essence  ·  %d en tout"), M.Essence), X + 540, GY + 148, 16, Mist, 0, Body, true); if (G->Nuee()) { Tex(TEXT("T_UI_Coin"), X + 540, GY + 168, 20, 20, FLinearColor::White); Text(FString::Printf(TEXT("+%d  ·  %d pour l’atelier"), M.GainNuee, M.OrNuee), X + 566, GY + 178, 16, Hex(0xE9C878), 0, Bold, true); }
 	Rect(X + 800, GY + 30, 1, GH - 60, Hex(0x6B5630, 0.6f)); float F = 0; const int32 R = FMobaProfil::Rang(M.Maitrise[h], &F); Portrait(h, X + 884, GY + 100, 42, FLinearColor(0, 0, 0, 0)); Tex(TEXT("T_UI_CMaitrise"), X + 884 - 58, GY + 100 - 58, 116, 116, FLinearColor::White); Text(FString::Printf(TEXT("Maîtrise de %s"), *Moba::Heroes()[h].Name), X + 958, GY + 62, 19, Ivory, 0, Deco, true); Text(R ? FString::Printf(TEXT("Rang %d"), R) : FString(TEXT("Rang 1 bientôt")), X + 958, GY + 92, 16, GoldHi, 0, Bold, true); Bar(X + 958, GY + 114, 190, 9, F * P, Hex(0xC8923C)); Text(FString::Printf(TEXT("+%d points"), M.GainMaitrise), X + 958, GY + 146, 16, Gold, 0, Bold, true);
+	if (G->Survie) { BoutonsIle(CX, GY + GH + 44); return; }
 	Button(UMobaEnLigne::Get(this) && UMobaEnLigne::Get(this)->EnPartie() ? TEXT("Retour au salon") : TEXT("Rejouer"), CX - 310, GY + GH + 44, 300, 76, EAct::Replay, 0, true); Button(TEXT("Accueil"), CX + 10, GY + GH + 44, 300, 76, EAct::Leave); Al = 1;
 }

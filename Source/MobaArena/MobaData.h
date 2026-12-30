@@ -219,6 +219,8 @@ namespace Moba
 	/** Point navigable le plus proche (la carte jouable est a z = 0). */
 	/** Hauteur du sol (relief, escaliers) sous un point. */
 	float FloorZ(const UObject* Ctx, const FVector& Loc);
+	/** Le sol ou l'on marche a la verticale de Loc, meme sous une branche ou une arche (FloorZ, lui, s'arrete au premier obstacle en venant du ciel). Autour : de combien on peut s'ecarter. Faux au-dessus d'un mur ou du vide. */
+	bool SolMarche(const UObject* Ctx, const FVector& Loc, FVector& Out, float Autour = 25.f);
 	/** Point praticable le plus proche, a moins de 90 cm ; faux si l'unite est vraiment sortie du terrain. */
 	bool NavNear(const UObject* Ctx, const FVector& Feet, FVector& Out);
 	bool ProjectToNav(const UObject* Ctx, const FVector& In, FVector& Out, float Extent = 600.f);

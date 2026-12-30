@@ -461,7 +461,7 @@ func (c *Central) revient(j *Joueur) (M, error) {
 }
 
 func (c *Central) ficheEnCours_(p *Partie, id int64) M {
-	m := M{"t": "en_cours", "partie": p.ID, "etat": p.Etat, "file": p.Def.ID, "carte": p.Def.Carte, "depuis": 0}
+	m := M{"t": "en_cours", "partie": p.ID, "etat": p.Etat, "file": p.Def.ID, "carte": p.Def.Carte, "depuis": 0, "seule": p.seule()}
 	if !p.Debut.IsZero() {
 		m["depuis"] = int(time.Since(p.Debut).Seconds())
 	}

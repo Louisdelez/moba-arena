@@ -3,6 +3,7 @@
 #include "MobaEpreuve.h"
 #include "MobaCartes.h"
 #include "MobaBeteAnim.h"
+#include "MobaHeroAnim.h"
 #include "MobaArena.h"
 #include "MobaReglages.h"
 #include "MobaFx.h"
@@ -217,9 +218,9 @@ FVector AMobaUnit::MuzzleLocation() const { return GetActorLocation() + GetActor
 void AMobaUnit::OrderMove(const FVector& Loc)
 {
 	if (bDead) { return; }
-	if (Moba::Miroir() && GM() && GM()->PlayerHero == this) { FMobaOrdre::Part(EOrdre::Va, 0, &Loc); }      // en ligne, l'ordre part, et son champion le suit deja
+	if (Moba::Miroir() && GM() && GM()->PlayerHero == this) { FMobaOrdre::Part(EOrdre::Va, 0, &Loc, nullptr, ElanSurs() ? 1 : 0); }      // en ligne, l'ordre part, et son champion le suit deja
+	LacheElan(); if (bDead) { return; }      // bouger annule l'attaque en preparation
 	Order = EMobaOrder::Move; OrderLoc = Loc; OrderTarget = nullptr; EngagedTarget = nullptr;
-	AnnuleElan(); // bouger annule l'attaque en preparation
 	LastMoveDest = FVector(1e9f);
 }
 void AMobaUnit::OrderAttackMove(const FVector& Loc, AMobaUnit* Vers)
@@ -239,8 +240,20 @@ void AMobaUnit::OrderAttack(AMobaUnit* T)
 }
 void AMobaUnit::OrderStop()
 {
-	Order = EMobaOrder::Idle; OrderTarget = nullptr; if (Moba::Miroir() && GM() && GM()->PlayerHero == this) { FMobaOrdre::Part(EOrdre::Stop); }
-	EngagedTarget = nullptr; AnnuleElan(); HaltMove();
+	if (Moba::Miroir() && GM() && GM()->PlayerHero == this) { FMobaOrdre::Part(EOrdre::Stop, 0, nullptr, nullptr, ElanSurs() ? 1 : 0); }
+	LacheElan(); Order = EMobaOrder::Idle; OrderTarget = nullptr; EngagedTarget = nullptr; HaltMove();
+}
+void AMobaUnit::LacheElan()
+{
+	const float Sur = bElanDit ? 0.12f : ElanSur; bElanDit = false; if (WindupT <= 0 || !IsHero()) { AnnuleElan(); return; }
+	static const bool bMesure = FParse::Param(FCommandLine::Get(), TEXT("MobaCoups")); if (bMesure) { UE_LOG(LogMoba, Display, TEXT("ELAN %d reste %.3f"), static_cast<AMobaHero*>(this)->HeroIdx, WindupT); }
+	if (WindupT <= Sur)
+	{
+		if (Moba::Miroir()) { WindupT = 0; return; }      // le serveur donne le coup, la recharge court deja
+		if (AMobaUnit* T = WindupTarget.Get(); T && PeutFrapper() && T->CanBeTargetedBy(this)) { FireAttack(); return; }
+	}
+	AnnuleElan();
+	if (UAnimInstance* AI = GetMesh() ? GetMesh()->GetAnimInstance() : nullptr) { AI->StopSlotAnimation(0.12f, UMobaHeroAnim::Emplacement(AI)); }      // le geste s'arrete avec l'attaque : on voit qu'elle n'est pas partie
 }
 
 void AMobaUnit::RequestMove(const FVector& Dest, float Accept)
@@ -344,7 +357,7 @@ void AMobaUnit::Tick(float Dt)
 		const float Step = DashSpeed * Dt;
 		if (To.Size() <= Step + 1.f)
 		{
-			SetActorLocation(FVector(DashDest.X, DashDest.Y, Moba::FloorZ(this, DashDest) + GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 4));
+			FVector S; SetActorLocation(FVector(DashDest.X, DashDest.Y, (Moba::SolMarche(this, FVector(DashDest.X, DashDest.Y, FeetZ()), S) ? S.Z : Moba::FloorZ(this, DashDest)) + GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 4));
 			bDashing = false;
 			GetCharacterMovement()->SetMovementMode(MOVE_Walking);
 			LastMoveDest = FVector(1e9f);
@@ -353,7 +366,7 @@ void AMobaUnit::Tick(float Dt)
 		else
 		{
 			FVector Next = Cur + To.GetSafeNormal() * Step;
-			Next.Z = FMath::FInterpTo(Next.Z, Moba::FloorZ(this, Next) + GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 4, Dt, 14.f);
+			FVector S; Next.Z = FMath::FInterpTo(Next.Z, (Moba::SolMarche(this, FVector(Next.X, Next.Y, FeetZ()), S) ? S.Z : Moba::FloorZ(this, Next)) + GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 4, Dt, 14.f);
 			SetActorLocation(Next);
 		}
 		return;
@@ -371,21 +384,28 @@ void AMobaUnit::Tick(float Dt)
 
 	// Filet de securite : jamais dans le vide ni perche sur un ilot.
 	NavCheckT -= Dt;
-	if (!IsStructure() && NavCheckT <= 0)
+	if (!IsStructure() && NavCheckT <= 0 && !SansFilet())
 	{
 		NavCheckT = 0.12f;
 		FVector P;
+		static const bool bSauts = FParse::Param(FCommandLine::Get(), TEXT("MobaSauts")); const FVector DeOu = GetActorLocation();
 		if (Moba::NavNear(this, Ground(), P))
 		{
 			// A plus de 50 cm du bord, la recherche de chemin echoue : on ramene l'unite en douceur.
 			const FVector D(P.X - GetActorLocation().X, P.Y - GetActorLocation().Y, 0);
 			if (D.Size() > 22.f) { AddActorWorldOffset(D.GetClampedToMaxSize(22.f)); }
 			else { LastGood = GetActorLocation(); bHasGood = true; }
+			PerduT = 0;
 		}
 		else
 		{
-			if (bHasGood) { SetActorLocation(LastGood + FVector(0, 0, 6)); LastMoveDest = FVector(1e9f); }
-			else if (Moba::ProjectToNav(this, GetActorLocation(), P, 2500)) { SetActorLocation(P + FVector(0, 0, 100)); }
+			// Perche sur un decor : on le repose juste dessous. Sinon la ou il etait bien, si c'est tout pres (une mort, un rappel ou un saut ont pu l'emmener loin depuis), ou au sol le plus proche.
+			// Le sol praticable se refait par morceaux (debut de partie, tour qui tombe) : un trou d'un instant n'est pas une chute, on attend un peu avant d'emmener l'unite.
+			PerduT += 0.12f; const bool bTombe = GetCharacterMovement()->IsFalling();
+			if (Moba::SolMarche(this, Ground(), P, 90)) { SetActorLocation(P + FVector(0, 0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 4)); LastMoveDest = FVector(1e9f); }
+			else if (PerduT > 0.3f && bHasGood && FVector::Dist2D(LastGood, GetActorLocation()) < 500) { SetActorLocation(LastGood + FVector(0, 0, 6)); LastMoveDest = FVector(1e9f); }
+			else if (PerduT > (bTombe ? 0.5f : 3.f) && Moba::ProjectToNav(this, GetActorLocation(), P, 2500)) { SetActorLocation(P + FVector(0, 0, 100)); LastMoveDest = FVector(1e9f); }
+			if (bSauts && !GetActorLocation().Equals(DeOu, 1)) { UE_LOG(LogMoba, Display, TEXT("SAUT filet : %s de %.0f %.0f %.0f (sol %.0f) a %.0f %.0f %.0f, soit %.0f cm"), *DisplayName, DeOu.X, DeOu.Y, DeOu.Z, Moba::FloorZ(this, DeOu), GetActorLocation().X, GetActorLocation().Y, GetActorLocation().Z, FVector::Dist2D(DeOu, GetActorLocation())); }
 		}
 	}
 }
@@ -538,6 +558,16 @@ void AMobaUnit::FireAttack()
 
 float AMobaUnit::TakeHit(AMobaUnit* Source, const FMobaHit& Hit)
 {
+	static const bool bMesure = FParse::Param(FCommandLine::Get(), TEXT("MobaCoups"));      // essai : le coup prevu face au coup donne
+	if (bMesure && Kind == EMobaKind::Minion && !bDead && Hit.bAttaque && Source && Source->IsHero())
+	{
+		static bool bDedans = false;
+		if (!bDedans)
+		{
+			TGuardValue<bool> Garde(bDedans, true); const AMobaHero* H = static_cast<const AMobaHero*>(Source); const float P = H->CoupPrevu(this), Av = HP + Shield; const float X = TakeHit(Source, Hit);
+			UE_LOG(LogMoba, Display, TEXT("COUP %d %s prevu %.1f reel %.1f pv %.1f%s%s"), H->HeroIdx, *H->DisplayName, P, bDead ? Av : Av - HP - Shield, Av, Hit.bCrit ? TEXT(" crit") : TEXT(""), bDead ? TEXT(" mort") : TEXT("")); return X;
+		}
+	}
 	if (Moba::Miroir() || bDead || bInvulnerable || ProtegeT > 0 || StaseT > 0 || IntouchT > 0 || Vol > 0 || HorsDuel(Source)) { return 0; }
 	AMobaGameMode* G = GM();
 	if (!G || !G->IsPlaying()) { return 0; }

@@ -132,6 +132,11 @@ class Terrain:
             k = pres(p, 700)
             if isl[k].size:
                 isl[k] = np.maximum(isl[k], -poly(p, X[k], Y[k]))
+        s.bat = np.full(X.shape, -700, F4)                   # batiments ou l'on entre : pas des ilots, le sol passe dessous
+        for p in getattr(P, "EMPRISES", []):
+            k = pres(p, 700)
+            if s.bat[k].size:
+                s.bat[k] = np.maximum(s.bat[k], -poly(p, X[k], Y[k]))
         S = [(a, b) for ln in P.LANES for a, b in zip(ln, ln[1:])]
         grand = len(S) > 200                                 # beaucoup de routes : la distance n'est utile que tout pres
         lane = np.full(X.shape, 1500 if grand else 1e9, F4)
@@ -258,6 +263,19 @@ class Terrain:
         for x, y, r0, r1, h in socles:
             calme = calme * sstep(20, 150, np.hypot(X - x, Y - y) - r1)
         Z = Z + calme * (bruit(X, Y, 660, 3, 31) * 26 + bruit(X, Y, 240, 2, 32) * 9)
+        if getattr(P, "BATIS", None):                        # sous une maison, le sol est plat ; il rejoint le terrain en pente douce
+            reste, zz, ww, saut = np.ones(Z.shape, F4), np.zeros(Z.shape, F4), np.full(Z.shape, 1e-9, F4), []
+            for q, p in zip(P.BATIS, P.EMPRISES):
+                k = np.s_[max(0, int((min(c[1] for c in p) - 600 - s.Y0) / st)):int((max(c[1] for c in p) + 600 - s.Y0) / st) + 2, max(0, int((min(c[0] for c in p) - 600 - s.X0) / st)):int((max(c[0] for c in p) + 600 - s.X0) / st) + 2]
+                e = poly(p, X[k], Y[k])
+                z0 = float(np.median(Z[k][e < 0]))
+                saut.append((round(float(np.abs(Z[k][(e > 0) & (e < 120)] - z0).max())), q[0], q[4]))
+                w = 1 - sstep(90, 540, e)
+                reste[k] *= 1 - w
+                zz[k] += w * w * z0
+                ww[k] += w * w
+            Z = Z + (zz / ww - Z) * (1 - reste)
+            log("batiments : %d, sol releve ou creuse d'au plus" % len(P.BATIS), sorted(saut)[-3:])
         # Sous les marches, le sol visible descend : les dalles posees par-dessus font l'escalier
         bas, Zv = np.zeros(Z.shape, bool), Z.copy()
         for e in P.STAIRS:
@@ -329,6 +347,7 @@ class Terrain:
         H = int(round(W * (s.Y1 - s.Y0) / (s.X1 - s.X0) / 4)) * 4
         x, y = s.grille(W // 2, H // 2)
         out, isl, lane, riv = [up(f, W, H) for f in s.champs(x, y)]
+        isl = np.maximum(isl, up(s.bat, W, H))
         n3 = up(bruit(x, y, 96, 2, 3), W, H)
         x, y = s.grille(W // 4, H // 4)
         n1, n2 = up(bruit(x, y, 1040, 4, 1), W, H), up(bruit(x, y, 340, 4, 2), W, H)
@@ -397,6 +416,8 @@ class Terrain:
             C[np.hypot(X - c[1], Y - c[2]) < 120] = (.9, .5, .95)
         for q in getattr(P, "POINTS", []):
             C[np.abs(np.hypot(X - q[1], Y - q[2]) - 300) < 30] = (1, .9, .3)
+        for p in getattr(P, "EMPRISES", []):
+            C[poly(p, X, Y) < 0] = (.78, .52, .40)
         png("carte_" + P.NOM, np.repeat(np.repeat(C, 2, 0), 2, 1), VUES)
         log("apercu")
 
@@ -491,6 +512,14 @@ class Terrain:
         Fo = Fo * (1 - .62 * sstep(120, 1500, out))[..., None]
         G = G * (1 - .55 * np.exp(-(np.clip(-hors, 0, None) / 95) ** 2) * (1 - bois))[..., None]
         G = mix(G, Fo, bois)
+        TOITS = dict(The="7A5C96", Don="6D7FA0", Imm="80688C", Cas="66789A", Mai="96705A", Hal="8E5A44", Han="A05848", Gra="9C8048")
+        for (nom, x, y, cap, _), p in zip(getattr(P, "BATIS", []), getattr(P, "EMPRISES", [])):      # batiments ou l'on entre : un toit a deux pans, une ombre au pied
+            e = poly(p, X, Y)
+            a = math.radians(cap)
+            cote_ = (X - x) * math.cos(a) + (Y - y) * math.sin(a)
+            G = G * (1 - .5 * np.exp(-(np.clip(e, 0, None) / 90) ** 2) * (e > 0))[..., None]
+            G = mix(G, c(TOITS[nom[:3]]) * (1 + .34 * np.where(cote_ > 0, 1, -1) * (1 if math.sin(a) + math.cos(a) > 0 else -1) + .5 * n2)[..., None], sstep(14, -14, e))
+            G = mix(G, c(T["bord"]), (1 - sstep(10, 40, np.abs(e + 20))) * .55)
         for p in getattr(P, "MURAILLES", []):
             G = mix(G, c("9A9484") * (1 + .5 * n2)[..., None], sstep(8, -8, poly(p, X, Y)))
         G = mix(G, c(T["bord"]), np.maximum((1 - sstep(10, 36, np.abs(out + 4))) * .55, (1 - sstep(8, 30, np.abs(isl - 4))) * .42))

@@ -16,7 +16,7 @@ Pour une mise à jour, le launcher ne télécharge que ce qui a changé.
 | **Le Val d'Orsombre** | 5 contre 5 | Trois voies, deux jungles, une rivière. La Vouivre au sud, le Silure au nord. Détruire le Nexus adverse. |
 | **Le Pont de Givrenuit** | de 1 contre 1 à 5 contre 5 | Une seule voie. En duel, chacun choisit son champion ; à plusieurs, ils sont tirés au sort. |
 | **Le Cratère de Verival** | Domination, 5 contre 5 | Cinq tours autour d'une étoile tombée. En tenir plus que l'adversaire vide son Nexus. |
-| **L'Île Recousue** | Battle royale, 50 combattants | Fouiller, combattre, être le dernier debout pendant que la toile se referme. |
+| **L'Île Recousue** | Battle royale, 50 combattants | Fouiller la campagne et les maisons, combattre, être le dernier debout pendant que la toile se referme. Une seule vie : quand on tombe, la partie est finie et on revient au lobby. |
 | **Les Terres Décousues** | Survie, seul ou à plusieurs | Un monde né d'une graine : récolter, bâtir, cultiver, élever, descendre dans les grottes, battre les boss. |
 | **La Lice des Huit Fils** | Arène, 8 duos | Des manches à deux contre deux, et un marché entre chaque combat. |
 | **La Nuée** | 1 à 4 joueurs | Tenir quinze minutes contre des centaines de monstres, puis affronter celui qui les mène. |
@@ -29,7 +29,7 @@ Les places vides sont prises par l'ordinateur, sur trois niveaux : débutants, i
 
 Il faut un compte pour jouer. C'est un compte Epicube, le même dans le jeu, dans Epicube Hub et sur [le site](https://moba-arena.epicube.ch) : créé à un endroit, il sert partout. Le jeu lancé depuis Epicube Hub se connecte tout seul. **Mot de passe oublié** envoie un e-mail pour en choisir un autre.
 
-- Le **niveau du compte** monte à chaque partie, sans limite, et rapporte de l'essence pour les tenues et les icônes.
+- Le **niveau du compte** monte à chaque partie, sans limite, et rapporte de l'essence pour les tenues et les icônes. Chaque compte commence avec 500 000 essences ; les champions, eux, sont tous gratuits.
 - La **maîtrise** monte champion par champion, sans limite non plus. À partir du niveau 5, il faut aussi de bonnes notes en fin de partie.
 - L'**honneur** va de 1 à 5. On en gagne en recevant des voix après une partie, on en perd en quittant.
 

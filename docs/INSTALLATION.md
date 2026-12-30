@@ -2,7 +2,7 @@
 
 Ce guide explique comment ouvrir et compiler le projet à partir du dépôt. Pour seulement jouer, voir [Jouer](JOUER.md#installer-le-jeu).
 
-> **À lire d'abord.** Le dépôt contient tout le code, les scripts de fabrication, les données, les cartes et les matières. Il ne contient **pas** les modèles, textures et animations compilés (11 Go, à télécharger dans les [Releases](https://github.com/Louisdelez/moba-arena/releases)), ni les mannequins d'Epic Games (à copier depuis Unreal). Le code se compile sans eux, mais le jeu ne peut pas s'afficher tant qu'ils manquent. Voir [Ce qui n'est pas dans le dépôt](#ce-qui-nest-pas-dans-le-dépôt).
+> **À lire d'abord.** Le dépôt contient tout le code, les scripts de fabrication, les données, les cartes et les matières. Il ne contient **pas** les modèles, textures, animations et sons compilés (17 Go, à télécharger dans les [Releases](https://github.com/Louisdelez/moba-arena/releases)), ni les mannequins d'Epic Games (à copier depuis Unreal). Le code se compile sans eux, mais le jeu ne peut pas s'afficher tant qu'ils manquent. Voir [Ce qui n'est pas dans le dépôt](#ce-qui-nest-pas-dans-le-dépôt).
 
 ## Ce qu'il faut
 
@@ -15,7 +15,7 @@ Ce guide explique comment ouvrir et compiler le projet à partir du dépôt. Pou
 | Go | 1.27 | compiler le [service central](CENTRAL.md) : comptes, amis, recherche de parties |
 | PostgreSQL | 14 ou plus récent | la base du service ; il suffit que son dossier existe, le service s'occupe du reste |
 | Carte graphique | compatible DirectX 12, Shader Model 6 | jouer |
-| Place libre | environ 10 Go à télécharger, puis 11 Go une fois décompressés | les graphismes |
+| Place libre | environ 15 Go à télécharger, puis 17 Go une fois décompressés | les graphismes et les sons |
 
 Repère de performance : sur une RTX 3060 et un Core i5-12400F, en 1920 × 1080 et qualité Haute (celle par défaut), la carte 5 contre 5 tourne à environ 250 images par seconde et utilise un peu moins de 5 Go de mémoire vidéo. Les autres modes sont dans [Performance](PERFORMANCE.md).
 
@@ -50,18 +50,19 @@ Vérifiez ensuite la présence de `Content\Characters\Mannequins\Anims\Unarmed\A
 
 ### Les graphismes du jeu
 
-Ils sont dans la Release [Graphismes du 23 décembre 2026](https://github.com/Louisdelez/moba-arena/releases/tag/graphismes-2026-12-23), en six archives. Il les faut toutes :
+Ils sont, avec les sons, dans la Release [Graphismes du 30 décembre 2026](https://github.com/Louisdelez/moba-arena/releases/tag/graphismes-2026-12-30), en plusieurs archives. Il les faut toutes :
 
 | Archive | Contenu |
 |---|---|
-| `graphismes-images-1.zip` à `graphismes-images-4.zip` | textures des champions, créatures et décors (`Content\Moba\Art`) |
-| `graphismes-modeles.zip` | modèles 3D (`Content\Moba\Meshes`) |
+| `graphismes-images-1.zip` et suivantes | textures des champions, créatures et décors (`Content\Moba\Art`) |
+| `graphismes-modeles-1.zip` et suivantes | modèles 3D (`Content\Moba\Meshes`) |
 | `graphismes-creatures-et-interface.zip` | créatures animées, icônes et portraits (`Content\Moba\Betes` et `Textures`) |
+| `graphismes-batiments-et-sons.zip` | bâtiments ouverts de l'Île, bruitages, musiques et voix (`Content\Moba\Bati` et `Audio`) |
 
 Décompressez-les **à la racine du projet**, là où se trouve `MobaArena.uproject` : les fichiers se rangent seuls au bon endroit. Avec [GitHub CLI](https://cli.github.com), depuis le dossier du projet :
 
 ```powershell
-gh release download graphismes-2026-12-23 -R Louisdelez/moba-arena -D Saved\Graphismes
+gh release download graphismes-2026-12-30 -R Louisdelez/moba-arena -D Saved\Graphismes
 Get-ChildItem Saved\Graphismes\*.zip | ForEach-Object { tar -xf $_.FullName }
 ```
 
@@ -103,9 +104,9 @@ Fermez le jeu et Unreal avant de lancer la fabrication. Une fois fini, vérifiez
 ### La publier
 
 ```powershell
-.\Scripts\publie.ps1 -Version 0.2.0 -Avant 0.1.0            # prépare dans Saved\Publication, sans rien envoyer
-.\Scripts\publie.ps1 -Version 0.2.0 -Envoie                  # envoie dans un brouillon sur GitHub
-.\Scripts\publie.ps1 -Version 0.2.0 -Ouvre                   # rend la version publique
+.\Scripts\publie.ps1 -Version 0.3.0 -Avant 0.2.0            # prépare dans Saved\Publication, sans rien envoyer
+.\Scripts\publie.ps1 -Version 0.3.0 -Envoie                  # envoie dans un brouillon sur GitHub
+.\Scripts\publie.ps1 -Version 0.3.0 -Ouvre                   # rend la version publique
 ```
 
 Le jeu et le serveur sont coupés en morceaux d'environ 1 Mo (`Scripts\decoupe`), réunis dans des paquets que GitHub accepte. Epicube Hub voit la nouvelle version tout seul et ne télécharge que les morceaux absents du disque ; `moba-arena-serveur.exe` fait de même pour le serveur. Une version se sert des paquets des précédentes : **ne supprimez jamais une ancienne version de GitHub**. Les nouveautés s'écrivent dans `Scripts\distribution\notes\<version>.md`.
@@ -115,7 +116,7 @@ Le jeu et le serveur sont coupés en morceaux d'environ 1 Mo (`Scripts\decoupe`)
 | Élément | Raison | Comment l'obtenir |
 |---|---|---|
 | `Content\Characters` | contenu d'Epic Games, non redistribuable ici | dossier d'Unreal 5.9 ([voir plus haut](#les-mannequins-depic-games)) |
-| `Content\Moba\Art`, `Meshes`, `Betes`, `Textures` | 11 Go, trop lourd pour git | [Releases](https://github.com/Louisdelez/moba-arena/releases), ou scripts de l'atelier |
+| `Content\Moba\Art`, `Meshes`, `Betes`, `Textures`, `Bati`, `Audio` | 17 Go, trop lourd pour git | [Releases](https://github.com/Louisdelez/moba-arena/releases), ou scripts de l'atelier |
 | `Art\base_blender` | téléchargeable à la source | site de Blender (CC0) |
 | `Art\affiches\avant`, `apres` | images de travail, 250 Mo | `Scripts\affiches.ps1` |
 | `Binaries`, `Intermediate`, `Saved`, `DerivedDataCache` | refaits par Unreal | compilation |

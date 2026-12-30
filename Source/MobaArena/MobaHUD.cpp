@@ -18,6 +18,7 @@
 #include "MobaSurvie.h"
 #include "MobaTerres.h"
 #include "MobaArene.h"
+#include "MobaSon.h"
 #include "MobaUI.h"
 #include "MobaVision.h"
 #include "MobaWorld.h"
@@ -66,7 +67,11 @@ void AMobaHUD::BeginPlay()
 	if (UGameViewportClient* V = Moba::Serveur() ? nullptr : GetWorld()->GetGameViewport())
 	{
 		V->SetHardwareCursor(EMouseCursor::Default, TEXT("Moba/Curseurs/Fleche"), FVector2D(0.05f, 0.05f));
-		V->SetHardwareCursor(EMouseCursor::Hand, TEXT("Moba/Curseurs/Attaque"), FVector2D(0.05f, 0.05f));
+		V->SetHardwareCursor(EMouseCursor::Hand, TEXT("Moba/Curseurs/Attaque"), FVector2D(0.05f, 0.05f));                // un ennemi : l'epee (Art/curseurs_combat.py)
+		V->SetHardwareCursor(EMouseCursor::GrabHand, TEXT("Moba/Curseurs/EpeeMode"), FVector2D(0.05f, 0.05f));           // touche d'attaque
+		V->SetHardwareCursor(EMouseCursor::GrabHandClosed, TEXT("Moba/Curseurs/EpeeOr"), FVector2D(0.05f, 0.05f));       // la prochaine attaque tue ce sbire
+		V->SetHardwareCursor(EMouseCursor::SlashedCircle, TEXT("Moba/Curseurs/EpeeGrise"), FVector2D(0.05f, 0.05f));     // batiment encore protege
+		V->SetHardwareCursor(EMouseCursor::CardinalCross, TEXT("Moba/Curseurs/Agir"), FVector2D(0.05f, 0.05f));          // boutique, recolte
 		V->SetHardwareCursor(EMouseCursor::Crosshairs, TEXT("Moba/Curseurs/Visee"), FVector2D(0.5f, 0.5f));
 	}
 }
@@ -96,7 +101,37 @@ void AMobaHUD::Allege()
 	auto Suit = [](const FString& N, const TCHAR* P) { const int32 L = FCString::Strlen(P); return N.StartsWith(P) && N.Len() > L && FChar::IsDigit(N[L]); };
 	for (auto It = Texs.CreateIterator(); It; ++It) { const FString& N = It.Key(); if (Suit(N, TEXT("T_UI_F")) || Suit(N, TEXT("T_UI_K")) || Suit(N, TEXT("T_UI_Carte")) || Suit(N, TEXT("T_UI_NT")) || N == TEXT("T_UI_Accueil") || N == TEXT("T_UI_Equipe")) { It.RemoveCurrent(); } }
 }
-void AMobaHUD::Son(const TCHAR* N, float Vol) { Moba::Sound2D(this, N, Vol); }
+void AMobaHUD::Son(const TCHAR* N, float Vol) { Moba::Sound2D(this, SonDe(N), Vol); }
+/** Un clic general prend le bruit de ce que fait le bouton. */
+const TCHAR* AMobaHUD::SonDe(const TCHAR* N) const
+{
+	const bool bClic = !FCString::Strcmp(N, TEXT("S_Click")), bOui = !FCString::Strcmp(N, TEXT("S_Buff")), bOr = !FCString::Strcmp(N, TEXT("S_Gold")); if (!bClic && !bOui && !bOr) { return N; }
+	const EAct A = SonActe < 0 ? EAct::Block : (EAct)SonActe;
+	if (bOr) { return A == EAct::SellSel || A == EAct::SellItem || A == EAct::Objet ? TEXT("U_vente") : A == EAct::UndoBuy ? TEXT("U_annule") : A == EAct::AchatOk ? TEXT("U_debloque") : TEXT("U_achat"); }
+	if (bOui)
+	{
+		switch (A)
+		{
+		case EAct::RankUp: case EAct::Sort: return TEXT("U_rang"); case EAct::Cherche: case EAct::JoCherche: return TEXT("U_cherche"); case EAct::JoAccepte: case EAct::Accepte: return TEXT("U_accepte");
+		case EAct::HoDonne: return TEXT("U_honneur"); case EAct::SoInvite: case EAct::SoDemOui: case EAct::InvOui: return TEXT("U_ami"); case EAct::Relance: return TEXT("U_relance"); case EAct::Pret: case EAct::GrLance: return TEXT("U_lance"); default: return TEXT("U_valide");
+		}
+	}
+	switch (A)
+	{
+	case EAct::Nav: case EAct::Onglet: case EAct::RegPage: case EAct::ShopTab: case EAct::ShopClasse: case EAct::ShopFiltre: case EAct::Filtre: case EAct::FiltreHero: case EAct::PageCartes: case EAct::PageMenu: case EAct::SvCarte: case EAct::PoOnglet: case EAct::ClOng: case EAct::TerOnglet: return TEXT("U_onglet");
+	case EAct::Annule: case EAct::Refuse: case EAct::Resume: case EAct::CloseSettings: case EAct::RuneFerme: case EAct::AchatNon: case EAct::LigneAnnule: case EAct::GrQuitte: case EAct::SoFerme: case EAct::SoFilX: case EAct::SoDemNon: case EAct::InvNon: case EAct::JoArrete: case EAct::JoQuitte: case EAct::JoRefuse: case EAct::JoRecule: case EAct::HoSuite: case EAct::BiFerme: case EAct::Leave: return TEXT("U_retour");
+	case EAct::OpenShop: return TEXT("U_boutique"); case EAct::CloseShop: return TEXT("U_ferme"); case EAct::Settings: case EAct::Voir: case EAct::CoOuvre: case EAct::JoInvite: case EAct::SoFils: case EAct::SoOutil: case EAct::PageEdit: return TEXT("U_ouvre");
+	case EAct::PickHero: case EAct::Banc: case EAct::Icone: case EAct::ChromaPick: return TEXT("U_choisi"); case EAct::Carte: case EAct::JoMode: case EAct::NuTerre: return TEXT("U_carte"); case EAct::SelectItem: return TEXT("U_prend"); default: return TEXT("U_clic");
+	}
+}
+/** Dans les menus, un tout petit bruit quand la souris arrive sur un bouton. */
+void AMobaHUD::SonSurvol()
+{
+	const bool bMenu = bSettings || (G->Phase == EMobaPhase::Select ? !G->Loading() : (G->Phase == EMobaPhase::Ended || PC->bShopOpen)); int32 V = -1;
+	for (int32 i = Hits.Num() - 1; bMenu && i >= 0; --i) { const FHit& H = Hits[i]; if (H.Box.IsInside(Souris)) { if (H.Act != EAct::Block && H.Act != EAct::Minimap && H.Act != EAct::Defile && H.Act != EAct::Ecrire && H.Box.GetArea() < 0.2 * Canvas->ClipX * Canvas->ClipY) { V = (int32)H.Act * 10000 + H.Arg; } break; } }
+	const double T = FPlatformTime::Seconds(); if (V != SonVu && V >= 0 && T - SonVuT > 0.07 && FApp::GetDeltaTime() < 0.2) { SonVuT = T; Son(TEXT("U_survol"), 0.22f); } SonVu = V;
+	const int32 Rebours = G->Phase == EMobaPhase::Select && !G->Loading() && (Screen == EMobaScreen::Choix || Screen == EMobaScreen::Final) && ChoixT > 0 && ChoixT < 5 ? FMath::CeilToInt(ChoixT) : 0; if (Rebours && Rebours != SonT) { Son(TEXT("U_compte"), 0.4f); } SonT = Rebours;
+}
 
 // ================================================================= Formes
 /** Change la taille de tout ce qui suit ; la souris et la taille virtuelle de l'ecran suivent. */
@@ -376,7 +411,7 @@ bool AMobaHUD::HandleClick(const FVector2D& M, bool bRight)
 		if (!H.Box.IsInside(M)) { continue; }
 		if (H.Act != EAct::Leave && !(bCentre && H.Act == EAct::Refuse)) { bAskLeave = false; } if (H.Act != EAct::Defaut) { bAskDefaut = false; }
 		if (AvantC > 0 && H.Act != EAct::Ecrire) { SaisieLettre(EKeys::Tab, true); }
-		if (UILog()) { UE_LOG(LogMoba, Display, TEXT("CLIC %d/%d"), (int32)H.Act, H.Arg); }
+		const TGuardValue<int32> Clic(SonActe, (int32)H.Act); if (UILog()) { UE_LOG(LogMoba, Display, TEXT("CLIC %d/%d"), (int32)H.Act, H.Arg); }
 		if (ClicCompte(H.Act, H.Arg) || ClicSocial(H.Act, H.Arg, bRight) || ClicJouer(H.Act, H.Arg, bRight) || ClicProfil(H.Act, H.Arg, bRight)) { return true; }
 		if (ClicArene(H.Act, H.Arg) || ClicReglages(H.Act, H.Arg, bRight) || ClicTerres(H.Act, H.Arg, bRight) || ClicMondes(H.Act, H.Arg) || ClicClient(H.Act, H.Arg, bRight)) { return true; }
 		switch (H.Act)
@@ -444,7 +479,7 @@ void AMobaHUD::DrawHUD()
 	bEnJeu = false; Souris = Vraie; Echelle(1);
 	if (PC->bMenu && !bSettings) { if (G->Phase == EMobaPhase::Playing) { OuvreReglages(true); } else { PC->SetGamePaused(false); } }
 	Al = Ease(3, bSettings ? 1 : 0, 18); if (bSettings) { if (bInvite) { Souris = FVector2D(-1, -1); } DrawSettings(); Souris = Vraie; } Al = 1; if (bInvite && G->Phase != EMobaPhase::Select) { Echelle(1); DrawInvite(); }
-	if (Fade > 0) { Rect(0, 0, SW, SH, FLinearColor(0, 0, 0, FMath::Min(1.f, Fade * 1.15f))); Fade -= FMath::Min(0.05f, (float)FApp::GetDeltaTime()) * 2.4f; }
+	SonSurvol(); if (Fade > 0) { Rect(0, 0, SW, SH, FLinearColor(0, 0, 0, FMath::Min(1.f, Fade * 1.15f))); Fade -= FMath::Min(0.05f, (float)FApp::GetDeltaTime()) * 2.4f; }
 
 	// Journal des zones cliquables, pour les tests a la souris.
 	if (UILog() && FApp::GetDeltaTime() > 0.2) { UE_LOG(LogMoba, Display, TEXT("SACCADE %.2f s"), FApp::GetDeltaTime()); }
@@ -541,16 +576,19 @@ void AMobaHUD::DrawUnits()
 			if (U->Kind == EMobaKind::Pet && !static_cast<AMobaPet*>(U)->Combat()) { continue; }
 			float W = U->Kind == EMobaKind::Pet ? 62 : 50, HH = 4; if (Mo) { W = bBoss ? 190 : 78; HH = bBoss ? 9 : 6; } else if (U->IsStructure()) { W = U->Kind == EMobaKind::Nexus ? 170 : 130; HH = 8; }
 			FLinearColor C = U->Team == EMobaTeam::Blue ? Bleu : (U->Team == EMobaTeam::Neutral ? Hex(0xD08A34) : Rouge);
-			if (bCoup && Me && U->Kind == EMobaKind::Minion && U->Team == EMobaTeam::Red && U->HP <= Me->Stats.AD * U->Passe(Me, false)) { C = Hex(0xF4EFE2); }
+			// Dernier coup : un trait la ou l'attaque suffira, puis la barre entiere s'eclaire quand elle suffit.
+			const float Pv = FMath::Max(1.f, U->Stats.HP), Coup = bCoup && Me && !Me->bDead && U->Kind == EMobaKind::Minion && U->Team != Me->Team ? Me->CoupPrevu(U) : 0.f; const bool bTue = Coup > 0 && Coup >= U->HP + U->Shield;
+			if (bTue) { C = Hex(0xFFF6DC); Rect(X - W / 2 - 2.4f, Y - 2.4f, W + 4.8f, HH + 4.8f, Hex(0xE3AE43)); }
 			if (HH > 6) { Rect(X - W / 2 - 2, Y - 2, W + 4, HH + 4, Hex(0x5B4828)); }
-			Rect(X - W / 2 - 1, Y - 1, W + 2, HH + 2, Noir); Rect(X - W / 2, Y, W * F, HH, U->bInvulnerable ? A(C, 0.4f) : C); Rect(X - W / 2, Y, W * F, HH * 0.4f, FLinearColor(1, 1, 1, 0.12f));
+			Rect(X - W / 2 - 1, Y - 1, W + 2, HH + 2, Noir); const float Wf = bTue ? FMath::Max(W * F, 3.f) : W * F; Rect(X - W / 2, Y, Wf, HH, U->bInvulnerable ? A(C, 0.4f) : C); Rect(X - W / 2, Y, Wf, HH * 0.4f, FLinearColor(1, 1, 1, 0.12f));
+			if (Coup > 0 && !bTue && Coup < Pv && FVector::DistSquared2D(Me->GetActorLocation(), U->GetActorLocation()) < FMath::Square(Me->Stats.Range + 700.f)) { Rect(X - W / 2 + W * Coup / Pv - 0.6f, Y - 1, 1.3f, HH + 2, Hex(0xFFE9B0)); }
 			if (PC->Hovered == U && (Mo || U->IsStructure())) { Text(U->DisplayName + (U->bInvulnerable ? TEXT(" (protégé)") : TEXT("")), X, Y - 13, 15, Hex(0xE6E2D6), 1, Body, true); }
 		}
 	}
 	for (const FMobaFloatText& F : G->Floating)
 	{
 		const FVector P = Project(F.Loc); if (P.Z <= 0) { continue; }
-		const float T = F.Age / 0.95f, K = F.Age < 0.10f ? 0.7f + F.Age / 0.10f * 0.4f : 1.f;
+		const float T = F.Age / F.Vie, K = F.Age < 0.10f ? 0.7f + F.Age / 0.10f * 0.4f : 1.f;
 		Text(F.Text, P.X / S + F.DriftX * T, P.Y / S - 62 * (1 - FMath::Square(1 - T)), 21 * F.Size * K, A(F.Color, 1 - T * T * T), 1, Bold, true);
 	}
 }
@@ -740,7 +778,7 @@ void AMobaHUD::DrawBottom()
 		if (Sv && H->Rank[Tip] <= 0) { B += TEXT(" À trouver dans un coffre ou chez un marchand."); } else if (Tip == 3 && H->Level < 6) { B += TEXT(" Disponible au niveau 6."); }
 		Tooltip(Ab.Name, FString::Printf(TEXT("%d mana  ·  %.0f s de recharge"), (int32)Ab.Mana, H->AbilityCD(Tip)), B, AX + 26 + Tip * Pas, TB);
 	}
-	else if (SortSurvol >= 10) { const int32 i = SortSurvol - 10; const FMobaInvo& I = Moba::Invocateurs()[H->Invo[i]]; Tooltip(I.Nom, FString::Printf(TEXT("%.0f s de recharge"), H->DelaiInvo(i)), I.Desc, QX + 20 + 46 * i, TB); }
+	else if (SortSurvol >= 10 && SortSurvol < 20) /* a partir de 20, un objet qui s'active : sa bulle est plus bas */ { const int32 i = SortSurvol - 10; const FMobaInvo& I = Moba::Invocateurs()[H->Invo[i]]; Tooltip(I.Nom, FString::Printf(TEXT("%.0f s de recharge"), H->DelaiInvo(i)), I.Desc, QX + 20 + 46 * i, TB); }
 	else if (!G->Epreuve && H->Page.V1 >= 0 && Over(RuneX, RuneY, 30, 30)) { const FMobaRune& Q = Moba::Voies()[H->Page.V1].R[H->Page.R1[0]]; Tooltip(Q.Nom, FString::Printf(TEXT("%s et %s"), Moba::Voies()[H->Page.V1].Nom, Moba::Voies()[H->Page.V2].Nom), Q.Desc, RuneX + 15, TB); }
 	else if (bPassif) { Tooltip(D.PassifNom, TEXT("Capacité passive"), D.Passif, PSx + 18, TB); }
 	else if (TipEq >= 0) { BulleEquipement(TipEq, IX + 61, Y + 18); }

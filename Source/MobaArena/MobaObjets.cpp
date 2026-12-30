@@ -129,7 +129,7 @@ float AMobaHero::ObjetsReduit(float D, const AMobaUnit* Src, const FMobaHit& H)
 }
 
 /** Effets qui partent a chaque attaque qui porte, et avec les sorts qui comptent comme une attaque. K : force. */
-void AMobaHero::EffetsAttaque(AMobaUnit* T, float K, const FMobaHit& H)
+void AMobaHero::EffetsAttaque(AMobaUnit* T, float K, const FMobaHit& H)      // un effet constant ajoute ici s'ajoute aussi dans CoupPrevu
 {
 	if (!T || T->bDead) { return; }
 	const bool bH = T->IsHero(), bB = T->IsStructure(); const FVector P0 = T->GetActorLocation(); AMobaGameMode* G = GM();
@@ -172,7 +172,7 @@ void AMobaHero::EffetsAttaque(AMobaUnit* T, float K, const FMobaHit& H)
 	}
 	if (const float* P = Ef(EEff::Elan)) { float& E = N(EEff::Elan); if (E > 0) { Phys += P[1] * E / 100 + Nu.AD * 0.6f * E / 100; if (E >= 100 && !Def().bRanged) { T->Ralentit(0.5f, 1); } E = 0; } }
 	if (const float* P = Ef(EEff::Pionnier)) { float& E = N(EEff::Pionnier); if (E >= 100 && !bB) { T->Ralentit(P[0] / 100, 1); Phys += 40 + Nu.AD; } E = 0; }
-	if (bH && Ef(EEff::CoeurAcier) && T->Marque(this, MCoeurP) >= 3) { const float* P = Ef(EEff::CoeurAcier); T->Demarquer(this, MCoeurP); T->Marquer(this, MCoeurC, 30); const float D = P[0] + Stats.HP * P[1] / 100; Phys += D; N(EEff::CoeurAcier) += D * 0.10f; bStats = true; MobaFlux::Onde(this, 4, P0, 170, Rouge); Moba::Sound(this, TEXT("S_Boom"), P0, 0.4f); }
+	if (bH && Ef(EEff::CoeurAcier) && T->Marque(this, MCoeurP) >= 3) { const float* P = Ef(EEff::CoeurAcier); T->Demarquer(this, MCoeurP); T->Marquer(this, MCoeurC, 30); const float D = P[0] + Stats.HP * P[1] / 100; Phys += D; N(EEff::CoeurAcier) += D * 0.10f; bStats = true; MobaFlux::Onde(this, 4, P0, 170, Rouge); Moba::Sound(this, TEXT("I_acier"), P0, 0.4f); }
 	if (const float* P = Ef(EEff::BriseCoque)) { if (bH || bB) { if (T->Marquer(this, MCoque, 8, 1, 5) >= 5) { T->Demarquer(this, MCoque); Phys += Nu.AD * P[0] / 100 + Stats.HP * 0.05f; MobaFlux::Impact(this, 4, P0, GetActorForwardVector(), Or, 1.4f); } } }
 	if (const float* P = Ef(EEff::Bastion)) { if (T->Kind == EMobaKind::Turret && EffT[(int32)EEff::Bastion] > 0) { EffT[(int32)EEff::Bastion] = 0; FrappePlus(T, P[0] + Bonus.AD, false, true); } }
 	if (const float* P = Ef(EEff::VieCoup)) { Heal(P[0], false); }
@@ -183,6 +183,33 @@ void AMobaHero::EffetsAttaque(AMobaUnit* T, float K, const FMobaHit& H)
 	if (Phys > 0) { FrappePlus(T, Phys * K, false); } if (Mag > 0) { FrappePlus(T, Mag * K, true); }
 	// Rage fantome : une attaque sur trois declenche deux fois ses effets.
 	if (Ef(EEff::Fureur) && N(EEff::Fureur) >= 4 && !bRond) { static const int32 Tour = (int32)EEff::Premier; if (++EffN[Tour] >= 3) { EffN[Tour] = 0; bRond = true; EffetsAttaque(T, K, H); bRond = false; } }
+}
+
+/** Memes calculs que TakeHit et EffetsAttaque, sans rien declencher. Le hasard (critiques) et les coups comptes n'y sont pas : ce qui est promis est toujours tenu. */
+float AMobaHero::CoupPrevu(const AMobaUnit* T) const
+{
+	if (!T || T->bInvulnerable || CCt[ECC::Aveugle] > 0) { return 0; }
+	const bool bB = T->IsStructure(); FMobaHit H, R; H.Damage = AttackDamageVs(T); H.bAttaque = true; R.bRune = true; R.bAbility = !bB; float Phys = 0, Mag = 0;
+	if (HeroIdx == 16 && !bB)      // ses pions frappent a sa place
+	{
+		int32 N = 0; for (const TWeakObjectPtr<AMobaPet>& P : Compagnons) { if (P.IsValid() && !P->bDead && P->Type == EPet::Pion && !P->bVole && P->EdgeDist(T) <= P->Stats.Range && FVector::Dist2D(P->GetActorLocation(), GetActorLocation()) <= 1000) { ++N; } }
+		if (N) { H.Damage = Par(58, 160) + 14 * Rank[1] + 0.6f * Stats.AP; H.bMagic = H.bAbility = true; H.bAttaque = false; H.Sort = 1; }
+	}
+	if (HeroIdx == 39 && !bB) { for (const TWeakObjectPtr<AMobaPet>& P : Compagnons) { if (P.IsValid() && !P->bDead && P->Type == EPet::Pantin && !P->bVole && P->EdgeDist(T) < 330) { Mag += Par(14, 110) + 0.25f * Stats.AP; break; } } }      // son pantin frappe avec elle
+	if (HeroIdx == 17 && !bB) { Mag += Par(8, 50) + 0.15f * Stats.AP; }
+	if (HeroIdx == 18 && Allume[0] && Mana >= 20) { H.Damage *= 1.1f; } if (HeroIdx == 66 && Forme && PN[0] > 0 && PT[0] > 0) { H.Damage *= 0.85f + 0.06f * Rank[1]; }
+	if (H.bAttaque)
+	{
+		if (const float* P = Ef(EEff::CoupPhys)) { Phys += P[0]; } if (const float* P = Ef(EEff::CoupMag)) { Mag += P[0]; } if (const float* P = Ef(EEff::DentNachor)) { Mag += P[0] + Stats.AP * P[1] / 100; }
+		if (const float* P = Ef(EEff::Fureur)) { Mag += P[0]; } if (const float* P = Ef(EEff::Terminus)) { Mag += P[0]; } if (const float* P = Ef(EEff::Titan)) { Phys += Stats.HP * P[1] / 100; }
+		if (const float* P = Ef(EEff::Energie)) { if (EffN[(int32)EEff::Energie] >= 100) { Mag += P[0]; } }
+		if (const float* P = Ef(EEff::LameSort)) { if (EffT[(int32)EEff::LameSort] > 0.1f) { const int32 G2 = (int32)P[2]; (G2 == 1 || P[1] > 0 ? Mag : Phys) += Nu.AD * P[0] / 100 + Stats.AP * P[1] / 100; if (G2 == 1) { Phys += Stats.AD * 0.5f; } } }
+	}
+	float D = H.Damage * Facteur(T, H) * T->Passe(this, H.bMagic);
+	if (const float* P = Ef(EEff::RoiDechu)) { if (!bB && H.bAttaque) { Phys += FMath::Min(FMath::Max(0.f, T->HP - D) * P[Def().bRanged ? 1 : 0] / 100, T->IsHero() ? 1e9f : 100.f); } }      // sur la vie qui reste
+	if (Phys > 0 || Mag > 0) { D += (Phys * T->Passe(this, false) + Mag * T->Passe(this, true)) * Facteur(T, R); }
+	D *= Moba::Carte().KDegats * (bBossBuff ? 1.15f : 1.f) * (Crest == EMobaBuff::Ember ? 1.08f : 1.f); if (FaibleT > 0) { D *= 1 - (Moba::Miroir() ? FMath::Max(Faible, 0.25f) : Faible); }
+	return T->Kind == EMobaKind::Minion ? const_cast<AMobaUnit*>(T)->Reduit(D, this, H) : D;
 }
 
 /** Ralentir ou immobiliser un champion. */
@@ -426,7 +453,7 @@ bool AMobaHero::UtiliseObjet(int32 S, const FVector& Where, AMobaUnit* Vise, FSt
 	auto No = [Why](const TCHAR* T) { if (Why) { *Why = T; } return false; };
 	const int32 I = ObjetEn(S); const FMobaItem& O = Moba::Items()[I]; AMobaGameMode* G = GM(); const FVector Ici = GetActorLocation(); const FVector Vers = FVector(Where.X - Ici.X, Where.Y - Ici.Y, 0);
 	auto Recharge = [&]() { Etat.FindOrAdd(I).CD = O.ActifCD * (A(4, 9) ? 100 / 110.f : 1.f); };
-	auto Boit = [&](float PV, float Mn, float D) { if (A(4, 7)) { Heal(PV * 0.3f); Mana = FMath::Min(Stats.Mana, Mana + Mn * 0.3f); PV *= 0.7f; Mn *= 0.7f; } PotionT = D; PotionPV = PV / D; PotionMana = Mn / D; PotionId = I; MobaFlux::Depart(this, 0, Ici, FVector(0, 0, 1), Rouge); Moba::Sound(this, TEXT("S_Buff"), Ici, 0.35f); };
+	auto Boit = [&](float PV, float Mn, float D) { if (A(4, 7)) { Heal(PV * 0.3f); Mana = FMath::Min(Stats.Mana, Mana + Mn * 0.3f); PV *= 0.7f; Mn *= 0.7f; } PotionT = D; PotionPV = PV / D; PotionMana = Mn / D; PotionId = I; MobaFlux::Depart(this, 0, Ici, FVector(0, 0, 1), Rouge); Moba::Sound(this, TEXT("J_potion"), Ici, 0.35f); };
 	auto Plante = [&](int32 Type, float Portee) -> bool
 	{
 		FVector P; if (!Moba::ProjectToNav(this, Ground() + Vers.GetClampedToMaxSize(Portee), P, 300)) { No(TEXT("Impossible à cet endroit")); return false; }
@@ -434,7 +461,7 @@ bool AMobaHero::UtiliseObjet(int32 S, const FVector& Where, AMobaUnit* Vise, FSt
 	};
 	if (S == 6)
 	{
-		if (Balise == 48) { LentilleT = 8; AMobaFx::Ring(this, Ici, 750, Rouge, 1.2f); Moba::Sound(this, TEXT("S_Buff"), Ici, 0.5f); } else if (!Plante(Balise == 49 ? 2 : 0, Balise == 49 ? 4000.f : 600.f)) { return false; }
+		if (Balise == 48) { LentilleT = 8; AMobaFx::Ring(this, Ici, 750, Rouge, 1.2f); Moba::Sound(this, TEXT("J_balise"), Ici, 0.5f); } else if (!Plante(Balise == 49 ? 2 : 0, Balise == 49 ? 4000.f : 600.f)) { return false; }
 		float T = 0; RechargeObjet(6, &T); if (BaliseN >= (Balise == 49 ? 1 : 2)) { BaliseCD = T; } --BaliseN; return true;
 	}
 	if (const FMobaRegleMod* Ac = O.Regles.FindByPredicate([](const FMobaRegleMod& X) { return X.Quand == EQuand::Actif; }))      // objet de mod
@@ -450,39 +477,39 @@ bool AMobaHero::UtiliseObjet(int32 S, const FVector& Where, AMobaUnit* Vise, FSt
 	if (const float* P = O.Ef(EEff::Potion)) { if (Moba::Carte().Regle == EMobaRegle::Royale) { Boit(Stats.HP * 0.5f, Stats.Mana * 0.25f, 5); } else { Boit(P[0], 0, P[1]); } return Consomme(S); }
 	if (const float* P = O.Ef(EEff::Gourde)) { Boit(P[0], P[3], P[1]); return Consomme(S); }
 	if (const float* P = O.Ef(EEff::Biscuit)) { Boit((Stats.HP - HP) * P[0] / 100 + 20, (Stats.Mana - Mana) * P[0] / 100, P[1]); return Consomme(S); }
-	if (const float* P = O.Ef(EEff::Elixir)) { EffN[(int32)EEff::Elixir] = P[0]; EffT[(int32)EEff::Elixir] = 180; bStats = true; AMobaFx::Column(this, Ici, 70, 360, P[0] == 0 ? Or : (P[0] == 1 ? Bleu : Rouge), 0.8f); Moba::Sound(this, TEXT("S_Buff"), Ici, 0.6f); return Consomme(S); }
+	if (const float* P = O.Ef(EEff::Elixir)) { EffN[(int32)EEff::Elixir] = P[0]; EffT[(int32)EEff::Elixir] = 180; bStats = true; AMobaFx::Column(this, Ici, 70, 360, P[0] == 0 ? Or : (P[0] == 1 ? Bleu : Rouge), 0.8f); Moba::Sound(this, TEXT("J_potion"), Ici, 0.6f); return Consomme(S); }
 	if (O.Ef(EEff::BaliseC)) { return Plante(1, 600) && Consomme(S); }
 	if (I == 54 || O.Ef(EEff::QueteFin)) { return Plante(0, 600) && Consomme(S); }
-	if (const float* P = O.Ef(EEff::Stase)) { StaseT = P[0]; PendingSlot = -1; HaltMove(); OrderStop(); AMobaFx::Column(this, Ici, 80, 420, Or, P[0]); AMobaFx::Ring(this, Ici, 120, Or, P[0]); Moba::Sound(this, TEXT("S_Recall"), Ici, 0.7f); Recharge(); if (P[1] > 0) { Items.RemoveAt(S); Etat.Remove(I); } return true; }
-	if (O.Ef(EEff::Purge)) { Purifie(true); if (O.Rang == 5) { Accelere(0.5f, 1); } AMobaFx::Ring(this, Ici, 130, FLinearColor(0.85f, 0.95f, 1.1f), 0.7f); Moba::Sound(this, TEXT("S_Buff"), Ici, 0.7f); Recharge(); return true; }
-	if (const float* P = O.Ef(EEff::Course)) { Accelere(P[0] / 100, P[1]); EffT[(int32)EEff::Course] = P[1]; CompteEffets(); MobaFlux::Depart(this, 0, Ici, FVector(0, 0, 1), Bleu); Moba::Sound(this, TEXT("S_Dash"), Ici, 0.7f); Recharge(); return true; }
+	if (const float* P = O.Ef(EEff::Stase)) { StaseT = P[0]; PendingSlot = -1; HaltMove(); OrderStop(); AMobaFx::Column(this, Ici, 80, 420, Or, P[0]); AMobaFx::Ring(this, Ici, 120, Or, P[0]); Moba::Sound(this, TEXT("J_stase"), Ici, 0.7f); Recharge(); if (P[1] > 0) { Items.RemoveAt(S); Etat.Remove(I); } return true; }
+	if (O.Ef(EEff::Purge)) { Purifie(true); if (O.Rang == 5) { Accelere(0.5f, 1); } AMobaFx::Ring(this, Ici, 130, FLinearColor(0.85f, 0.95f, 1.1f), 0.7f); Moba::Sound(this, TEXT("J_purge"), Ici, 0.7f); Recharge(); return true; }
+	if (const float* P = O.Ef(EEff::Course)) { Accelere(P[0] / 100, P[1]); EffT[(int32)EEff::Course] = P[1]; CompteEffets(); MobaFlux::Depart(this, 0, Ici, FVector(0, 0, 1), Bleu); Moba::Sound(this, TEXT("J_fantome"), Ici, 0.7f); Recharge(); return true; }
 	if (O.Ef(EEff::Titan)) { EffN[(int32)EEff::Titan] = 1; AttackCD = 0; Recharge(); return true; }
 	if (O.Ef(EEff::Couperet) || O.Ef(EEff::Balayage))
 	{
 		const float* P = O.Ef(EEff::Balayage); const float K = P ? P[0] : O.Ef(EEff::Couperet)[1]; MobaFlux::Onde(this, 1, Ici, 450, Rouge);
 		for (AMobaUnit* U : G->EnemiesInRadius(Team, Ici, 450)) { if (U->IsStructure()) { continue; } FMobaHit H; H.Damage = Stats.AD * K / 100; H.bAbility = H.bRune = true; if (P) { U->Ralentit(P[1] / 100, 3); Accelere(0.2f, 3); } const float D = U->TakeHit(this, H); Heal(D * Stats.LifeSteal, false); }
-		Moba::Sound(this, TEXT("S_Slash"), Ici, 0.8f); Recharge(); return true;
+		Moba::Sound(this, TEXT("J_lame"), Ici, 0.8f); Recharge(); return true;
 	}
-	if (O.Ef(EEff::Granit)) { MobaFlux::Onde(this, 4, Ici, 450, Or, true); for (AMobaUnit* U : G->EnemiesInRadius(Team, Ici, 450)) { U->Ralentit(0.7f, 2); } Moba::Sound(this, TEXT("S_Boom"), Ici, 0.6f); Recharge(); return true; }
-	if (const float* P = O.Ef(EEff::Actualise)) { EffT[(int32)EEff::Actualise] = P[1]; AMobaFx::Ring(this, Ici, 130, Bleu, 1); Moba::Sound(this, TEXT("S_Buff"), Ici, 0.6f); Recharge(); return true; }
+	if (O.Ef(EEff::Granit)) { MobaFlux::Onde(this, 4, Ici, 450, Or, true); for (AMobaUnit* U : G->EnemiesInRadius(Team, Ici, 450)) { U->Ralentit(0.7f, 2); } Moba::Sound(this, TEXT("J_objet"), Ici, 0.6f); Recharge(); return true; }
+	if (const float* P = O.Ef(EEff::Actualise)) { EffT[(int32)EEff::Actualise] = P[1]; AMobaFx::Ring(this, Ici, 130, Bleu, 1); Moba::Sound(this, TEXT("J_objet"), Ici, 0.6f); Recharge(); return true; }
 	if (const float* P = O.Ef(EEff::Fusees))
 	{
 		const FVector Dir = Vers.IsNearlyZero() ? GetActorForwardVector() : Vers.GetSafeNormal(); FVector D; if (!Moba::ProjectToNav(this, Ground() + Dir * 275, D, 250)) { return No(TEXT("Impossible à cet endroit")); }
 		const float Dg = P[0] + 0.1f * Stats.AP; TWeakObjectPtr<AMobaHero> Moi(this); ElanStyle = 3; ElanC = Or; ElanRuneT = 4;
 		DashTo(D, 1500, [Moi, Dir, Dg]() { if (!Moi.IsValid()) { return; } for (int32 i = -3; i <= 3; ++i) { FMobaAbility Ab; Ab.Range = 650; Ab.Radius = 40; Ab.Speed = 1600; Ab.Style = 3; Ab.Color = FLinearColor(1, 0.5f, 0.2f); FMobaHit H; H.Damage = FMath::Abs(i) > 1 ? Dg * 0.35f : Dg * 0.6f; H.bMagic = H.bAbility = true; const FVector V = Dir.RotateAngleAxis(i * 9.f, FVector::UpVector); if (AMobaProjectile* Pr = Moi->GetWorld()->SpawnActor<AMobaProjectile>(Moi->GetActorLocation() + V * 50, V.Rotation())) { Pr->InitLine(Moi.Get(), V, H, Ab); } } });
-		Moba::Sound(this, TEXT("S_Dash"), Ici, 0.7f); Recharge(); return true;
+		Moba::Sound(this, TEXT("J_elan"), Ici, 0.7f); Recharge(); return true;
 	}
-	if (const float* P = O.Ef(EEff::Egide)) { for (AMobaHero* H : G->Heroes) { if (H && !H->bDead && H->Team == Team && FVector::Dist2D(H->GetActorLocation(), Ici) < 800) { Protege(H, FMath::Lerp(P[0], P[1], (H->Level - 1) / 17.f), 2.5f); AMobaFx::Sphere(this, H->GetActorLocation(), 90, Or, 0.5f); } } AMobaFx::Ring(this, Ici, 800, Or, 0.8f); Moba::Sound(this, TEXT("S_Buff"), Ici, 0.8f); Recharge(); return true; }
-	if (const float* P = O.Ef(EEff::Chant)) { for (AMobaHero* H : G->Heroes) { if (H && !H->bDead && H->Team == Team && FVector::Dist2D(H->GetActorLocation(), Ici) < 1000) { H->Accelere(P[0] / 100, P[1]); MobaFlux::Depart(this, 5, H->GetActorLocation(), FVector(0, 0, 1), Vert); } } AMobaFx::Ring(this, Ici, 900, Vert, 0.9f); Moba::Sound(this, TEXT("S_Horn"), Ici, 0.4f); Recharge(); return true; }
+	if (const float* P = O.Ef(EEff::Egide)) { for (AMobaHero* H : G->Heroes) { if (H && !H->bDead && H->Team == Team && FVector::Dist2D(H->GetActorLocation(), Ici) < 800) { Protege(H, FMath::Lerp(P[0], P[1], (H->Level - 1) / 17.f), 2.5f); AMobaFx::Sphere(this, H->GetActorLocation(), 90, Or, 0.5f); } } AMobaFx::Ring(this, Ici, 800, Or, 0.8f); Moba::Sound(this, TEXT("J_bouclier"), Ici, 0.8f); Recharge(); return true; }
+	if (const float* P = O.Ef(EEff::Chant)) { for (AMobaHero* H : G->Heroes) { if (H && !H->bDead && H->Team == Team && FVector::Dist2D(H->GetActorLocation(), Ici) < 1000) { H->Accelere(P[0] / 100, P[1]); MobaFlux::Depart(this, 5, H->GetActorLocation(), FVector(0, 0, 1), Vert); } } AMobaFx::Ring(this, Ici, 900, Vert, 0.9f); Moba::Sound(this, TEXT("J_cor"), Ici, 0.4f); Recharge(); return true; }
 	if (const float* P = O.Ef(EEff::Mikael))
 	{
 		AMobaHero* T = Cast<AMobaHero>(Vise); if (!T || T->Team != Team) { T = nullptr; float BD = 300; for (AMobaHero* H : G->Heroes) { if (H && !H->bDead && H->Team == Team && FVector::Dist2D(H->GetActorLocation(), Where) < BD) { BD = FVector::Dist2D(H->GetActorLocation(), Where); T = H; } } } if (!T || T->bDead) { T = this; }
-		if (FVector::Dist2D(T->GetActorLocation(), Ici) > O.ActifPortee + 60) { return No(TEXT("Trop loin")); } T->Purifie(false); Soigne(T, FMath::Lerp(P[0], P[1], (T->Level - 1) / 17.f)); AMobaFx::Column(this, T->GetActorLocation(), 70, 360, Bleu, 0.8f); Moba::Sound(this, TEXT("S_Buff"), T->GetActorLocation(), 0.8f); Recharge(); return true;
+		if (FVector::Dist2D(T->GetActorLocation(), Ici) > O.ActifPortee + 60) { return No(TEXT("Trop loin")); } T->Purifie(false); Soigne(T, FMath::Lerp(P[0], P[1], (T->Level - 1) / 17.f)); AMobaFx::Column(this, T->GetActorLocation(), 70, 360, Bleu, 0.8f); Moba::Sound(this, TEXT("J_soigne"), T->GetActorLocation(), 0.8f); Recharge(); return true;
 	}
 	if (const float* P = O.Ef(EEff::Redemption))
 	{
 		const FVector At = Ground() + Vers.GetClampedToMaxSize(O.ActifPortee); const float V0 = P[0], V1 = P[1]; if (AMobaZone* Z = AMobaZone::Pose(this, At, 550, 2.5f, Or))
-		{ Z->Fin = [V0, V1](AMobaZone* Me) { AMobaHero* M = Cast<AMobaHero>(Me->Source.Get()); AMobaGameMode* Gm = AMobaGameMode::Get(Me); if (!M || !Gm) { return; } const FVector C = Me->GetActorLocation(); AMobaFx::Column(Me, C, 260, 1100, FLinearColor(1, 0.9f, 0.6f), 1.1f); MobaFlux::Onde(Me, 6, C, 550, FLinearColor(1, 0.9f, 0.6f), true); for (AMobaHero* H : Gm->Heroes) { if (H && !H->bDead && FVector::Dist2D(H->GetActorLocation(), C) < 580) { if (H->Team == M->Team) { M->Soigne(H, FMath::Lerp(V0, V1, (H->Level - 1) / 17.f)); } else { M->FrappePlus(H, H->Stats.HP * 0.10f, true, true); } } } Moba::Sound(Me, TEXT("S_Boom"), C, 0.5f); }; }
+		{ Z->Fin = [V0, V1](AMobaZone* Me) { AMobaHero* M = Cast<AMobaHero>(Me->Source.Get()); AMobaGameMode* Gm = AMobaGameMode::Get(Me); if (!M || !Gm) { return; } const FVector C = Me->GetActorLocation(); AMobaFx::Column(Me, C, 260, 1100, FLinearColor(1, 0.9f, 0.6f), 1.1f); MobaFlux::Onde(Me, 6, C, 550, FLinearColor(1, 0.9f, 0.6f), true); for (AMobaHero* H : Gm->Heroes) { if (H && !H->bDead && FVector::Dist2D(H->GetActorLocation(), C) < 580) { if (H->Team == M->Team) { M->Soigne(H, FMath::Lerp(V0, V1, (H->Level - 1) / 17.f)); } else { M->FrappePlus(H, H->Stats.HP * 0.10f, true, true); } } } Moba::Sound(Me, TEXT("B_lumiere"), C, 0.5f); }; }
 		Recharge(); return true;
 	}
 	return No(TEXT(""));

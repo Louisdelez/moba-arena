@@ -740,6 +740,52 @@ func TestPartieCompletee(t *testing.T) {
 	}
 }
 
+// Contre l'ordinateur seul, partir arrete la partie : rien n'attend, et l'on peut rejouer aussitot. Avec quelqu'un d'autre, elle continue.
+func TestQuitteLesOrdinateurs(t *testing.T) {
+	t.Parallel()
+	m := ouvreMonde(t, nil)
+	l := m.joueurs(2)
+	a, b := l[0], l[1]
+	a.cherche("pont", true)
+	srv, id := m.partie(l[:1], nil)
+	if x := a.doit(M{"t": "quitte_partie", "partie": id + 1}); x["finie"] != true {
+		t.Fatalf("une autre partie : %v", x)
+	}
+	m.attendQue("la partie est toujours la", func() bool { return m.c.parties[id] != nil })
+	if x := a.doit(M{"t": "quitte_partie", "partie": id}); x["finie"] != true {
+		t.Fatalf("seule contre l'ordinateur : %v", x)
+	}
+	srv.attend("annule", nil)
+	m.attendQue("plus de partie", func() bool { return m.c.parties[id] == nil && m.c.dansPartie[a.id] == nil })
+	a.refuse(M{"t": "revient"})
+	// Aussitot une autre ; puis le jeu se ferme d'un coup : au retour, il sait qu'il n'y avait que l'ordinateur
+	a.vide()
+	a.doit(M{"t": "cherche"})
+	_, id2 := m.partie(l[:1], nil)
+	a.ws.CloseNow()
+	n := m.relie("/jeu")
+	n.nom, n.id = a.nom+" revenu", a.id
+	n.doit(M{"t": "reprend", "jeton": a.jeton})
+	if x := n.attend("en_cours", nil); int64(x["partie"].(float64)) != id2 || x["seule"] != true {
+		t.Fatalf("en cours : %v", x)
+	}
+	if x := n.doit(M{"t": "quitte_partie", "partie": id2}); x["finie"] != true {
+		t.Fatalf("au retour : %v", x)
+	}
+	// Quelqu'un prend une place de l'ordinateur : partir n'arrete plus rien
+	n.cherche("pont", true)
+	srv3, id3 := m.partie([]*robot{n}, nil)
+	b.accepte(nil)
+	b.cherche("pont", false)
+	b.entre(b.attendMax("va", 15*time.Second, nil))
+	srv3.dit(M{"t": "presence", "comptes": []int64{a.id, b.id}})
+	if x := n.doit(M{"t": "quitte_partie", "partie": id3}); x["finie"] != false {
+		t.Fatalf("a deux : %v", x)
+	}
+	n.entre(n.doit(M{"t": "revient"}))
+	n.refuse(M{"t": "cherche"})
+}
+
 // Une partie commence sans que personne ne soit arrive : elle s'arrete d'elle-meme, au lieu de tourner pour rien chez qui heberge.
 func TestPersonneNeVient(t *testing.T) {
 	t.Parallel()
@@ -1231,6 +1277,9 @@ func TestBoutique(t *testing.T) {
 	})
 	r.doit(M{"t": "achete_tenue", "hero": 4, "chroma": 2}) // deja a lui : gratuit
 	r.doit(M{"t": "achete_tenue", "hero": 5, "chroma": 1})
+	if _, err := baseEssai.Exec(context.Background(), "update profils set essence = $2 where compte = $1", r.id, prixTenue-1); err != nil {
+		t.Fatal(err)
+	}
 	if s := r.refuse(M{"t": "achete_tenue", "hero": 6, "chroma": 1}); !strings.Contains(s, "essence") {
 		t.Fatal(s)
 	}

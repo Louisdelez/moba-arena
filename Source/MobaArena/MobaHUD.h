@@ -142,7 +142,7 @@ private:
 	void Click(float X, float Y, float W, float H, EAct A, int32 Arg = 0);
 	/** Valeur qui glisse vers sa cible, pour les survols et les ouvertures. */
 	float Ease(uint32 Key, float Target, float Speed = 14.f);
-	void Son(const TCHAR* N = TEXT("S_Click"), float Vol = 0.5f);
+	void Son(const TCHAR* N = TEXT("S_Click"), float Vol = 0.5f); /** Le bouton clique donne son vrai bruit a un clic ; et le bouton survole, le sien. */ const TCHAR* SonDe(const TCHAR* N) const; void SonSurvol(); int32 SonActe = -1, SonVu = -1, SonT = 0; double SonVuT = 0;
 
 	// --- Client (MobaClient.cpp) ---
 	void DrawClient();
@@ -227,7 +227,7 @@ private:
 	void DrawBoutonCam();
 	void DrawScores(float Y, float K = 1);
 	// --- Battle royale (MobaHUDRoyale.cpp) ---
-	void HautRoyale(); void CarteIle(float X, float Y, float C, bool bGrande); void MiniIle(); void GrandeIle(); void ChargeIle(); void ClassementIle(float Y); void TitreIle(float CX, float CY, float Z);
+	void HautRoyale(); void CarteIle(float X, float Y, float C, bool bGrande); void MiniIle(); void GrandeIle(); void ChargeIle(); void ClassementIle(float Y); void TitreIle(float CX, float CY, float Z); void BoutonLobby(float X, float Y, float W, float H); void BoutonsIle(float CX, float Y); bool EnGroupe() const;
 	void Butin(); void Equipement(float IX, float IY, int32& Survol); void BulleEquipement(int32 i, float CX, float Bas); void DrawEtal();
 	// --- La Lice (MobaHUDArene.cpp) ---
 	void HautArene(); void DuosArene(); void OffresArene(); void BrodArene(float& FX, float FY); void CorpsArene(); void MiniArene(); void ScoresArene(float Y, bool bGrand); void TitreArene(float CX, float CY, float Z); void ChargeArene(); bool ClicArene(EAct Act, int32 Arg); bool bOffreCache = false;

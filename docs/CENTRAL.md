@@ -83,6 +83,7 @@ Le service refuse de s'ouvrir sur Internet sans certificat, et le jeu refuse d'y
 2. Dès qu'il y a assez de monde, chacun accepte. En partie rapide, l'ordinateur prend les places vides après 45 secondes ; en classé, jamais.
 3. Pendant la sélection des champions, le service cherche une machine : d'abord un serveur public libre, sinon une personne de la partie qui a coché **« J'accepte d'héberger la partie »**.
 4. Tout le monde rejoint par le relais. Personne ne voit l'adresse des autres, et personne n'ouvre de port.
+5. Quelqu'un qui quitte retrouve sa place tant que la partie dure. Contre l'ordinateur seul, partir arrête la partie : rien n'attend, et l'on peut rejouer aussitôt. Une simple coupure du réseau n'est pas un départ.
 
 **Une seule liste.** Les parties personnalisées publiques, les serveurs publics et les parties hébergées de la recherche sont dans la même liste. La recherche y prend d'abord une partie rapide qui a de la place, ou dont l'ordinateur tient encore des places depuis moins de huit minutes ; la page **Serveurs** montre ces mêmes lignes à qui veut choisir. Une draft ou une classée y apparaît dès que quelqu'un qui héberge la cherche, et l'on y entre d'un clic si les rangs le permettent.
 

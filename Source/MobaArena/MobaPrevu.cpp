@@ -110,7 +110,7 @@ void AMobaHero::Compare(const FMobaPasDit& D)
 	V.Reste = FVector2D(D.P) - P0 - V.Corrige; const double E = V.Reste.Size(); if (E <= 260) { ++FMobaPrevu::Mesures; FMobaPrevu::Somme += E; FMobaPrevu::Pire = FMath::Max(FMobaPrevu::Pire, (float)E); } const float De = (float)(V.Horloge - H0);
 	if (CVarPrevu.GetValueOnGameThread() == 2 && E > 4) { UE_LOG(LogMoba, Display, TEXT("PREVU ecart %.1f : ordre %d du serveur (%d) a %.1f ms, ici %d (%d) a %.1f ms ; serveur %.1f %.1f, ici %.1f %.1f, corrige %.1f %.1f, but %.0f %.0f et %.0f %.0f"), E, D.N, D.Ordre, Age * 1000, OrdreN, (int32)Order, OrdreAge * 1000, D.P.X, D.P.Y, P0.X, P0.Y, V.Corrige.X, V.Corrige.Y, D.Ou.X, D.Ou.Y, OrderLoc.X, OrderLoc.Y); const AMobaUnit* Ci = EngagedTarget.Get(); UE_LOG(LogMoba, Display, TEXT("PREVU cible : serveur %u, ici %u %s, a %.0f, portee %.0f, elan %.2f, recharge %.2f, bloque %.2f"), D.Cible, Ci ? Ci->NumR : 0, Ci ? *Ci->DisplayName : TEXT("-"), Ci ? EdgeDist(Ci) : 0.f, Ci ? Portee(Ci) : 0.f, D.Elan, D.Recharge, D.Bloque); }
 	const float Av = (float)FMath::Clamp((D.T - FMobaSuivi::Quand) / 1000 + De, 0.0, 1.0); FMobaPrevu::Avance = FMobaPrevu::Avance <= 0 ? Av : FMath::Lerp(FMobaPrevu::Avance, Av, 0.1f);
-	if (E > 260 || FMath::Abs(D.P.Z - GetActorLocation().Z) > 220) { ++FMobaPrevu::Recales; V.Num = 0; V.Corrige = V.Reste = FVector2D::ZeroVector; HaltMove(); SetActorLocation(D.P + FVector(0, 0, 2)); }      // transporte ailleurs
+	if (E > 260 || FMath::Abs(D.P.Z - GetActorLocation().Z) > 220) { ++FMobaPrevu::Recales; if (CVarPrevu.GetValueOnGameThread() == 2 || Moba::Essai()) { UE_LOG(LogMoba, Display, TEXT("PREVU remis en place : %.0f cm, hauteur %.0f contre %.0f, ordre %d a %.0f ms (ici %d a %.0f), serveur ordre %d en %.0f %.0f, ici ordre %d en %.0f %.0f, corrige %.0f, trace %.0f %.0f il y a %.0f ms"), E, D.P.Z, GetActorLocation().Z, D.N, Age * 1000, OrdreN, OrdreAge * 1000, D.Ordre, D.P.X, D.P.Y, (int32)Order, GetActorLocation().X, GetActorLocation().Y, V.Corrige.Size(), P0.X, P0.Y, De * 1000); } V.Num = 0; V.Corrige = V.Reste = FVector2D::ZeroVector; HaltMove(); SetActorLocation(D.P + FVector(0, 0, 2)); }      // transporte ailleurs
 	V.FinBloque = D.Bloque > 0 ? H0 + D.Bloque : 0; if (H0 > V.LanceH) { V.FinLance = 0; } if (!V.bMeme) { return; }
 	if (H0 > V.CoupH) { AttackCD = FMath::Max(0.f, D.Recharge - De); WindupT = FMath::Max(0.f, D.Elan - De); if (WindupT > 0) { WindupTarget = Order == EMobaOrder::Attack ? OrderTarget : EngagedTarget; } }
 	Accorde(D);
@@ -152,6 +152,22 @@ bool AMobaHero::Prevoit(float Dt)
 }
 void AMobaHero::TickPantin(float Dt)
 {
-	if (Prevoit(Dt)) { return; } Super::TickPantin(Dt);
-	if (Prevu.IsValid() && Suivi.bLa && Prevu->Decale.SizeSquared() > 0.25) { Prevu->Decale *= FMath::Exp(-Dt / 0.07f); AddActorWorldOffset(FVector(Prevu->Decale, 0)); }
+	const bool bIci = Prevoit(Dt);
+	if (!bIci)
+	{
+		Super::TickPantin(Dt);
+		if (Prevu.IsValid() && Suivi.bLa && Prevu->Decale.SizeSquared() > 0.25) { Prevu->Decale *= FMath::Exp(-Dt / 0.07f); AddActorWorldOffset(FVector(Prevu->Decale, 0)); }
+	}
+	Sauts(bIci ? TEXT("prevu") : TEXT("suivi"), Dt);
+}
+/** Essais (-MobaSauts) : tout bond d'un champion que sa vitesse n'explique pas s'ecrit dans le journal. */
+void AMobaHero::Sauts(const TCHAR* Quoi, float Dt)
+{
+	static const bool bOui = FParse::Param(FCommandLine::Get(), TEXT("MobaSauts")); if (!bOui || Dt <= 0) { return; }
+	struct FAv { FVector P = FVector::ZeroVector; float Dt = 0; bool bLibre = false; }; static TMap<TWeakObjectPtr<AMobaHero>, FAv> Av; FAv& X = Av.FindOrAdd(this); const FVector P = GetActorLocation(); const double D = FVector::Dist2D(P, X.P); const bool bLibre = !bDead && !bDashing && Vol == 0;
+	if (X.bLibre && bLibre && D > 14 + MoveSpeed() * FMath::Max(Dt, X.Dt) * 1.8f && (!Moba::Miroir() || (GM() && GM()->PlayerHero == this)))
+	{
+		const FMobaPasDit& Di = FMobaPrevu::Dit; UE_LOG(LogMoba, Display, TEXT("SAUT %s : %s%s de %.0f cm en %.1f ms, de %.0f %.0f %.0f a %.0f %.0f %.0f, ordre %d, elan %.2f, bloque %d%d%d ; nouvelle %d (ici %d) etat %d, serveur en %.0f %.0f %.0f, avance %.0f ms, reste %.0f, corrige %.0f, decale %.0f"), Quoi, bPlayer ? TEXT("* ") : TEXT(""), *DisplayName, D, Dt * 1000, X.P.X, X.P.Y, X.P.Z, P.X, P.Y, P.Z, (int32)Order, WindupT, StunT > 0, RootT > 0, Force(), Di.N, OrdreN, Di.Etat, Di.P.X, Di.P.Y, Di.P.Z, FMobaPrevu::Avance * 1000, Prevu.IsValid() ? Prevu->Reste.Size() : 0., Prevu.IsValid() ? Prevu->Corrige.Size() : 0., Prevu.IsValid() ? Prevu->Decale.Size() : 0.);
+	}
+	X.P = P; X.Dt = Dt; X.bLibre = bLibre;
 }

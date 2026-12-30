@@ -130,7 +130,7 @@ void AMobaFountain::Tick(float Dt)
 		U->TakeHit(nullptr, H);
 		ZapT = 0.4f;
 	}
-	if (ZapT > 0) { Moba::Sound(this, TEXT("S_Turret"), From, 0.7f); }
+	if (ZapT > 0) { Moba::Sound(this, TEXT("J_fontaine"), From, 0.7f); }
 }
 
 // ---------------------------------------------------------------- Autel
@@ -228,7 +228,7 @@ void AMobaAltar::Tick(float Dt)
 		Holder = Taker; Taker = EMobaTeam::Neutral; Progress = 0; LockT = LockTime; EclatMontre = 1.6f; Paint();
 		const FLinearColor C = Moba::TeamColor(Holder);
 		AMobaFx::Column(this, GetActorLocation(), 60, 420, C, 0.8f);
-		Moba::Sound(this, TEXT("S_Buff"), GetActorLocation(), 0.8f);
+		Moba::Sound(this, TEXT("J_autel"), GetActorLocation(), 0.8f);
 		for (AMobaHero* H : G->Heroes) { if (H && !H->bDead && H->Team == Holder && Contains(H->GetActorLocation())) { H->GainGold(50, true); H->GainXP(60); } }
 		const bool bBoth = G->AltarsOf(Holder) >= 2;
 		G->PourChacun([&](AMobaHero*, EMobaTeam Nous) { const bool bUs = Holder == Nous; G->Announce(bBoth ? (bUs ? TEXT("Les deux autels sont à vous") : TEXT("Les deux autels sont à l'ennemi")) : *FString::Printf(TEXT("%s l'autel %s"), bUs ? TEXT("Votre équipe tient") : TEXT("L'ennemi a pris"), *Side), bUs ? FLinearColor(0.35f, 0.65f, 1) : FLinearColor(1, 0.3f, 0.25f)); });
@@ -381,7 +381,7 @@ void AMobaRelic::Tick(float Dt)
 		H->Accelere(0.3f, 2.5f);
 		AMobaFx::Column(this, GetActorLocation(), 90, 420, FLinearColor(0.3f, 1, 0.5f), 0.8f);
 		AMobaFx::Ring(this, GetActorLocation(), 260, FLinearColor(0.3f, 1, 0.5f), 0.6f);
-		Moba::Sound(this, TEXT("S_Buff"), GetActorLocation(), 0.6f);
+		Moba::Sound(this, TEXT("J_soin"), GetActorLocation(), 0.6f);
 		UE_LOG(LogMoba, Display, TEXT("SOIN pris par %s a %.0f s"), *H->DisplayName, G->MatchTime);
 		bReady = false; Timer = Retour; Mesh->SetVisibility(false);
 		break;

@@ -244,7 +244,7 @@ void AMobaHUD::BullesTerres()
 }
 void AMobaHUD::DeposeT(int32 Vers, int32 N)
 {
-	const int32 De = MainT; if (De < 0) { return; } MainT = -1; if (Vers == De) { return; } G->Terres->Fait(G->PlayerHero, EFait::Deplace, De | (Vers << 8), N); Son(TEXT("S_Click"), 0.35f);
+	const int32 De = MainT; if (De < 0) { return; } MainT = -1; if (Vers == De) { return; } G->Terres->Fait(G->PlayerHero, EFait::Deplace, De | (Vers << 8), N); Son(TEXT("U_pose"), 0.35f);
 }
 /** Avant chaque image : ce qui s'ouvre et se ferme avec le sac. */
 void AMobaHUD::SuitTerres()
@@ -261,13 +261,13 @@ bool AMobaHUD::ClicTerres(EAct Act, int32 Arg, bool bRight)
 	case EAct::TerCase:
 	{
 		FMobaPiece* Pi = B->Ouvert > 0 ? T->M->Pieces.Find(B->Ouvert) : nullptr; const FMobaPile* P = AMobaTerres::Case(*const_cast<FMobaHabitant*>(B), Arg, Pi);
-		if (MainT >= 0) { if (bRight) { const int32 De = MainT; T->Fait(H, EFait::Deplace, De | (Arg << 8), 1); Son(TEXT("S_Click"), 0.3f); } else { DeposeT(Arg, 0); } return true; }
+		if (MainT >= 0) { if (bRight) { const int32 De = MainT; T->Fait(H, EFait::Deplace, De | (Arg << 8), 1); Son(TEXT("U_pose"), 0.3f); } else { DeposeT(Arg, 0); } return true; }
 		if (!P || P->Vide()) { return true; } const int32 F = GTerreObjets[P->O].Fam; const bool bMaj = PC->IsInputKeyDown(EKeys::LeftShift);
-		if (bRight) { if (!B->Ouvert && Arg < FMobaHabitant::NbSac && (F == 7 || F == 8 || P->O == carte_) && !bMaj) { const FVector Ou = H->GetActorLocation(); T->Fait(H, EFait::Utilise, Arg, 0, &Ou); } else { T->Fait(H, EFait::Transfere, Arg); Son(TEXT("S_Click"), 0.35f); } }
-		else if (bMaj) { T->Fait(H, EFait::Transfere, Arg); Son(TEXT("S_Click"), 0.35f); } else { MainT = Arg; Son(TEXT("S_Click"), 0.3f); } return true;
+		if (bRight) { if (!B->Ouvert && Arg < FMobaHabitant::NbSac && (F == 7 || F == 8 || P->O == carte_) && !bMaj) { const FVector Ou = H->GetActorLocation(); T->Fait(H, EFait::Utilise, Arg, 0, &Ou); } else { T->Fait(H, EFait::Transfere, Arg); Son(TEXT("U_prend"), 0.35f); } }
+		else if (bMaj) { T->Fait(H, EFait::Transfere, Arg); Son(TEXT("U_prend"), 0.35f); } else { MainT = Arg; Son(TEXT("U_prend"), 0.3f); } return true;
 	}
 	case EAct::TerBarre: if (bRight) { PC->bShopOpen = true; } else { PC->BarreTerres(Arg); } return true;
-	case EAct::TerJette: if (MainT >= 0) { FMobaPiece* Pi = B->Ouvert > 0 ? T->M->Pieces.Find(B->Ouvert) : nullptr; const FMobaPile* P = AMobaTerres::Case(*const_cast<FMobaHabitant*>(B), MainT, Pi); T->Fait(H, EFait::Jette, MainT, bRight || !P ? 1 : P->N); if (!bRight) { MainT = -1; } Son(TEXT("S_Click"), 0.3f); } return true;
+	case EAct::TerJette: if (MainT >= 0) { FMobaPiece* Pi = B->Ouvert > 0 ? T->M->Pieces.Find(B->Ouvert) : nullptr; const FMobaPile* P = AMobaTerres::Case(*const_cast<FMobaHabitant*>(B), MainT, Pi); T->Fait(H, EFait::Jette, MainT, bRight || !P ? 1 : P->N); if (!bRight) { MainT = -1; } Son(TEXT("U_pose"), 0.3f); } return true;
 	case EAct::TerRange: T->Fait(H, EFait::Range); Son(); return true;
 	case EAct::TerOnglet: if (Arg == 10) { bFabSi = !bFabSi; } else { OngFab = Arg; RecSel = -1; } Defils.Remove(2101); Son(); return true;
 	case EAct::TerRecette: if (RecSel == Arg && bRight) { T->Fait(H, EFait::Fabrique, Arg, 1); } else { RecSel = Arg; Son(TEXT("S_Click"), 0.35f); } return true;
@@ -276,7 +276,7 @@ bool AMobaHUD::ClicTerres(EAct Act, int32 Arg, bool bRight)
 	case EAct::TerVoyage: T->Fait(H, EFait::Voyage, 0, Arg); PC->bShopOpen = false; return true;
 	case EAct::TerChampion: if (Arg >= 1000) { T->Fait(H, EFait::Champion, Arg - 1000); PC->bShopOpen = false; ChampT = -1; } else { ChampT = Arg; Son(); } return true;
 	case EAct::TerAppelle: T->Fait(H, EFait::Appelle, Arg); PC->bShopOpen = false; return true;
-	case EAct::TerBoutique: if (T->PresFoyer(H)) { bBoutT = true; SelectBestItem(); Son(TEXT("S_Gold"), 0.4f); } return true;
+	case EAct::TerBoutique: if (T->PresFoyer(H)) { bBoutT = true; SelectBestItem(); Son(TEXT("U_boutique"), 0.4f); } return true;
 	default: return false;
 	}
 }

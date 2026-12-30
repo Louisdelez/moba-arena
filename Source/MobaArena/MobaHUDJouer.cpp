@@ -10,6 +10,7 @@
 #include "MobaHero.h"
 #include "MobaPlayerController.h"
 #include "MobaRunes.h"
+#include "MobaSon.h"
 #include "MobaTerres.h"
 #include "MobaUI.h"
 #include "Engine/GameViewportClient.h"
@@ -72,17 +73,17 @@ void AMobaHUD::SuitCentral()
 {
 	UMobaCentral* C = Co(); UMobaEnLigne* L = UMobaEnLigne::Get(this); if (!C || !C->Dedans()) { bCentre = false; GroupeVu = 0; return; } FMobaProfil& M = Moi(); const FMobaSelection& Ch = C->Choix; const double Now = Ici(); const float Dt = FMath::Min(0.1f, (float)FApp::GetDeltaTime());
 	const FMobaSelection::FSiege* Me = Ch.Vive() ? Ch.Mien() : nullptr; const bool b = Me && !C->bChargement && G->Phase == EMobaPhase::Select;
-	if (C->Appel.Id != AppelVu) { AppelVu = C->Appel.Id; if (AppelVu) { if (bSettings) { OuvreReglages(false); } MenuAmi = 0; bInvite = bSortie = bCompteOuvert = false; EcranT = 0; Eases.Remove(Key(2210)); Son(TEXT("S_Horn"), 0.7f); if (UGameViewportClient* V = GetWorld()->GetGameViewport()) { if (const TSharedPtr<SWindow> W = V->GetWindow(); W.IsValid() && !Moba::Essai()) { W->DrawAttention(FWindowDrawAttentionParameters(EWindowDrawAttentionRequestType::UntilActivated)); } } } }
+	if (C->Appel.Id != AppelVu) { AppelVu = C->Appel.Id; if (AppelVu) { if (bSettings) { OuvreReglages(false); } MenuAmi = 0; bInvite = bSortie = bCompteOuvert = false; EcranT = 0; Eases.Remove(Key(2210)); Son(TEXT("U_trouvee"), 0.7f); if (UGameViewportClient* V = GetWorld()->GetGameViewport()) { if (const TSharedPtr<SWindow> W = V->GetWindow(); W.IsValid() && !Moba::Essai()) { W->DrawAttention(FWindowDrawAttentionParameters(EWindowDrawAttentionRequestType::UntilActivated)); } } } }
 	if (b != bCentre || (b && Ch.Partie != PartieVue))
 	{
-		bCentre = b; if (b) { PartieVue = Ch.Partie; if (M.CarteSolo < 0) { M.CarteSolo = M.Carte; } M.Carte = FMath::Max(0, Moba::CarteDeNom(Ch.Carte)); Picked = Me->Hero >= 0 ? Me->Hero : Me->Vise; bVerrou = Me->bVerrou; BanSel = Me->Ban; FiltreRole = -1; Textes[1].Empty(); Textes[27].Empty(); Defils.Remove(48); TenueDite.Empty(); TenueT = 0.5f; VoeuT = 0; PhaseVue.Empty(); bAskLeave = false; if (bSettings) { OuvreReglages(false); } Go(EMobaScreen::Choix); Fade = 1; Son(TEXT("S_Horn"), 0.35f); }
+		bCentre = b; if (b) { PartieVue = Ch.Partie; if (M.CarteSolo < 0) { M.CarteSolo = M.Carte; } M.Carte = FMath::Max(0, Moba::CarteDeNom(Ch.Carte)); Picked = Me->Hero >= 0 ? Me->Hero : Me->Vise; bVerrou = Me->bVerrou; BanSel = Me->Ban; FiltreRole = -1; Textes[1].Empty(); Textes[27].Empty(); Defils.Remove(48); TenueDite.Empty(); TenueT = 0.5f; VoeuT = 0; PhaseVue.Empty(); bAskLeave = false; if (bSettings) { OuvreReglages(false); } Go(EMobaScreen::Choix); Fade = 1; Son(TEXT("U_accepte"), 0.35f); }
 		else { if (!bLigne && M.CarteSolo >= 0) { M.Carte = M.CarteSolo; M.CarteSolo = -1; } if (Screen == EMobaScreen::Choix || Screen == EMobaScreen::Final) { Go(C->Groupe.Id ? EMobaScreen::Lobby : EMobaScreen::Accueil); } }
 	}
 	if (b)
 	{
-		VoeuT -= Dt; TenueT -= Dt; ChoixT = (float)(Ch.Fin - Now); const bool bHa = Ch.Genre == TEXT("hasard"), bFin1 = Est(Ch, TEXT("final")); if (Ch.Phase != PhaseVue) { if (!PhaseVue.IsEmpty() && (Est(Ch, TEXT("tour")) || Est(Ch, TEXT("ban")) || Est(Ch, TEXT("revele")))) { Son(TEXT("S_Horn"), 0.25f); } PhaseVue = Ch.Phase; TourVue = -1; }
-		if (TourVue != Ch.TourI) { TourVue = Ch.TourI; if (Est(Ch, TEXT("tour")) && Ch.MonTour() && !Me->bVerrou) { Son(TEXT("S_Buff"), 0.7f); } }
-		if (Me->bVerrou && !bVerrou) { Son(TEXT("S_Buff"), 0.6f); if (Moba::Heroes().IsValidIndex(Me->Hero)) { M.Hero = Me->Hero; M.Sauve(); } } bVerrou = Me->bVerrou; Relances = Me->Relances; Banc = Ch.Banc;
+		VoeuT -= Dt; TenueT -= Dt; ChoixT = (float)(Ch.Fin - Now); const bool bHa = Ch.Genre == TEXT("hasard"), bFin1 = Est(Ch, TEXT("final")); if (Ch.Phase != PhaseVue) { if (!PhaseVue.IsEmpty() && (Est(Ch, TEXT("tour")) || Est(Ch, TEXT("ban")) || Est(Ch, TEXT("revele")))) { Son(TEXT("U_onglet"), 0.25f); } PhaseVue = Ch.Phase; TourVue = -1; }
+		if (TourVue != Ch.TourI) { TourVue = Ch.TourI; if (Est(Ch, TEXT("tour")) && Ch.MonTour() && !Me->bVerrou) { Son(TEXT("U_tour"), 0.7f); } }
+		if (Me->bVerrou && !bVerrou) { Son(TEXT("U_verrou"), 0.7f); if (Moba::Heroes().IsValidIndex(Me->Hero)) { if (!Moba::Heroes()[Me->Hero].bMod) { MobaSon::Parle(this, Moba::Heroes()[Me->Hero].Corps(Me->Hero), TEXT("choix"), 0.7f); } M.Hero = Me->Hero; M.Sauve(); } } bVerrou = Me->bVerrou; Relances = Me->Relances; Banc = Ch.Banc;
 		if (Me->Hero >= 0 && (bVerrou || bHa)) { Picked = Me->Hero; } else if (VoeuT <= 0) { Picked = Me->Vise; } if (VoeuT <= 0 && !Me->bBanOk) { BanSel = Me->Ban; } if (!Moba::Heroes().IsValidIndex(Picked)) { Picked = -1; }
 		if (bFin1 && Screen == EMobaScreen::Choix && Picked >= 0) { Go(EMobaScreen::Final); Fade = 0.5f; } else if (!bFin1 && Screen == EMobaScreen::Final) { Go(EMobaScreen::Choix); }
 		if (TenueT <= 0 && C->EnLien()) { TenueT = 0.35f; const int32 H = FMath::Max(0, Picked); FString Pg = MobaPages::Pour(H).Ecrit() + TEXT("|"); for (int32 i = 0; i < 20; ++i) { Pg += (i ? TEXT(",") : TEXT("")) + FString::FromInt(M.Atelier[i]); } const FString T = FString::Printf(TEXT("%d %d %d %d "), H, M.Chroma[H], M.Sorts[0], M.Sorts[1]) + Pg; if (T != TenueDite) { TenueDite = T; C->Dit(FMobaEnvoi(TEXT("choix_tenue")).N(TEXT("chroma"), M.Chroma[H]).L(TEXT("sorts"), { M.Sorts[0], M.Sorts[1] }).S(TEXT("page"), Pg), [](const FMobaJ&, const FString&) {}); } }
@@ -358,6 +359,6 @@ bool AMobaHUD::ClicJouer(EAct Act, int32 Arg, bool bRight)
 void AMobaHUD::VerrouCentre()
 {
 	UMobaCentral* C = Co(); if (!C || !bCentre) { return; } const FMobaSelection& Ch = C->Choix; const FMobaSelection::FSiege* Me = Ch.Mien(); if (!Me) { return; }
-	if (Est(Ch, TEXT("ban"))) { if (Me->bBanOk || BanSel == -1) { return; } VoeuT = 0.9f; C->Dit(FMobaEnvoi(TEXT("choix_ban")).N(TEXT("hero"), BanSel == 999 ? -1 : BanSel).B(TEXT("oui"), true)); Son(TEXT("S_Buff"), 0.5f); return; }
+	if (Est(Ch, TEXT("ban"))) { if (Me->bBanOk || BanSel == -1) { return; } VoeuT = 0.9f; C->Dit(FMobaEnvoi(TEXT("choix_ban")).N(TEXT("hero"), BanSel == 999 ? -1 : BanSel).B(TEXT("oui"), true)); Son(TEXT("U_verrou"), 0.5f); return; }
 	if (!Me->bVerrou && Picked >= 0 && PrisCentre(Picked) < 0 && (Est(Ch, TEXT("choix")) || Ch.MonTour())) { VoeuT = 0.9f; C->Dit(FMobaEnvoi(TEXT("choix_verrou")).N(TEXT("hero"), Picked)); }
 }

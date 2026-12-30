@@ -1,6 +1,6 @@
 ﻿# Joue avec de vrais clics et de vraies touches, envoyes uniquement a la fenetre du jeu lancee ici.
 # La souris et le clavier de l'utilisateur ne sont pas touches.
-param([string]$Name = "input", [int]$Timeout = 90, [switch]$Fin)   # -Fin : deux parties courtes, Rejouer puis Menu principal
+param([string]$Name = "input", [int]$Timeout = 90, [switch]$Fin, [switch]$Ile, [switch]$Son)   # -Fin : deux parties courtes, Rejouer puis Menu principal ; -Ile : bataille royale, le joueur tombe, resultats puis retour au lobby ; -Son : note et enregistre les sons (son.wav), sans haut-parleur
 $root = Split-Path $PSScriptRoot
 $ud = "$root\Saved\Tests\$Name"
 if (Test-Path "$ud\Shots") { Remove-Item "$ud\Shots" -Recurse -Force }
@@ -42,7 +42,7 @@ function Read-Enum([string]$file, [string]$nom) { $k = 0; $r = @{}; ([regex]::Ma
 $opt = Read-Enum 'MobaReglages.h' 'EOpt'; $tou = Read-Enum 'MobaReglages.h' 'ETouche'; $ecr = Read-Enum 'MobaHUD.h' 'EMobaScreen'
 $act = @{ Boutique = 950 }; $n = 0
 [regex]::Match([IO.File]::ReadAllText("$root\Source\MobaArena\MobaHUD.h"), 'enum class EAct : uint8 \{([^}]*)\}').Groups[1].Value.Split(',') | ForEach-Object { $act[$_.Trim()] = $n++ }
-$a = '"' + $root + '\MobaArena.uproject" -game -windowed -ResX=1600 -ResY=900 -unattended -nosplash -nosound -MobaHero=-1 -MobaUILog -MobaMatchClock -MobaShots=' + $(if ($Fin) { '2.5+4 -MobaEndAt=6' } else { '2.6+4.8+7.6+9.6+11.6+13.6' }) + ' -MobaEnd=110 -MobaOut="' + $ud + '" -abslog="' + $ud + '\game.log"'
+$a = '"' + $root + '\MobaArena.uproject"' + $(if ($Ile) { ' /Game/Moba/Maps/Ile' }) + ' -game -windowed -ResX=1600 -ResY=900 -unattended -nosplash ' + $(if ($Son) { '-NonRealtimeAudio -MobaSonEssai="' + $ud + '\son.wav"' } else { '-nosound' }) + ' -MobaHero=-1 -MobaUILog -MobaMatchClock -MobaShots=' + $(if ($Ile) { '900 -MobaUI=carte4 -MobaMort=20 -MobaSpeed=6' } elseif ($Fin) { '2.5+4 -MobaEndAt=6' } else { '2.6+4.8+7.6+9.6+11.6+13.6' }) + ' -MobaEnd=110 -MobaOut="' + $ud + '" -abslog="' + $ud + '\game.log"'
 New-Item -ItemType Directory -Force $ud | Out-Null
 $reg = "$root\Saved\Config\WindowsEditor\GameUserSettings.ini"   # une copie par test, jamais le fichier du joueur
 if (Test-Path $reg) { Copy-Item $reg "$ud\GameUserSettings.ini" -Force; $a += ' -GameUserSettingsINI="' + "$ud" + '\GameUserSettings.ini"' }
@@ -57,7 +57,7 @@ function Confirm-Step([string]$what, [bool]$r) { if ($r) { $script:ok++; "  ok  
 function Find-Hit([string]$name, [int]$arg = 0) { $l = [regex]::Matches((Read-Log), 'Display: UI([^\r\n]*)'); if (-not $l.Count) { return $null }; $m = [regex]::Match($l[$l.Count - 1].Groups[1].Value, ' ' + $act[$name] + '/' + $arg + '=(-?\d+),(-?\d+)'); if ($m.Success) { , @([int]$m.Groups[1].Value, [int]$m.Groups[2].Value) } else { $null } }
 function Wait-Hit([string]$name, [int]$arg = 0, [double]$max = 6) { $z0 = Get-Date; while (((Get-Date) - $z0).TotalSeconds -lt $max) { $q = Find-Hit $name $arg; if ($q) { return , $q }; Start-Sleep -Milliseconds 80 }; $null }
 function Push-Hit([string]$name, [int]$arg = 0, [bool]$right = $false) { $q = Wait-Hit $name $arg; if (-not $q) { Confirm-Step "bouton $name $arg visible" $false; return }; [W]::Click($h, $q[0], $q[1], $right); Start-Sleep -Milliseconds 250 }
-if (-not (Wait-Log 'Carte : 2 voies' 60)) { 'la carte ne se charge pas' }
+if (-not (Wait-Log $(if ($Ile) { 'Display: UI' } else { 'Carte : 2 voies' }) 60)) { 'la carte ne se charge pas' }
 $h = [IntPtr]::Zero; $z = Get-Date
 while ($h -eq [IntPtr]::Zero -and ((Get-Date) - $z).TotalSeconds -lt 15) { $h = [W]::Find([uint32]$p.Id); Start-Sleep -Milliseconds 200 }
 if ($h -eq [IntPtr]::Zero) { 'fenetre introuvable'; Stop-Process -Id $p.Id -Force; exit 1 }
@@ -78,7 +78,12 @@ function Start-Match([int]$hero, [string]$nom, [bool]$tout) {
 }
 $script:lu = 0
 Confirm-Step 'accueil affiche' ($null -ne (Wait-Hit 'Nav' $ecr['Mode'] 20)); Start-Sleep 1
-if ($Fin) {
+if ($Ile) {
+    Push-Hit 'Nav' $ecr['Mode']; Push-Hit 'Valide'; Push-Hit 'Cherche'; Push-Hit 'Accepte'; Push-Hit 'PickHero' 0; $null = Wait-Hit 'Verrou'; Set-Mark; Push-Hit 'Verrou'; $null = Wait-Hit 'Pret' 0 8; Push-Hit 'Pret'; Confirm-Step 'partie lancee sur l ile' (Wait-New 'Partie lancee avec' 60)
+    Confirm-Step 'le joueur tombe' (Wait-New 'ELIMINE' 60); Confirm-Step 'la partie s arrete pour lui' (Wait-New 'FIN : equipe rouge' 15)
+    Confirm-Step 'ecran de fin : retour au lobby' ($null -ne (Wait-Hit 'Leave' 0 10)); Start-Sleep -Milliseconds 3500; Push-Hit 'Suite'; Confirm-Step 'resultats' ($null -ne (Wait-Hit 'Replay' 0 5)); Start-Sleep -Milliseconds 1500
+    Set-Mark; Push-Hit 'Leave'; Confirm-Step 'lobby' ((Wait-New 'Display: UI' 30) -and ($null -ne (Wait-Hit 'Nav' $ecr['Mode'] 20))); Start-Sleep 1; Push-Hit 'Nav' $ecr['Profil']; Start-Sleep -Milliseconds 800; Push-Hit 'Quit'
+} elseif ($Fin) {
     Start-Match 0 'Kaldor' $false
     Start-Sleep 1; [W]::Move($h, 652, 830)               # survol du premier sort : bulle d'aide
     Confirm-Step 'ecran de victoire' ($null -ne (Wait-Hit 'Suite' 0 15)); Start-Sleep -Milliseconds 1500
@@ -125,6 +130,7 @@ Wait-Until 14.5; [W]::Key($h, 0x01); Push-Hit 'Leave'; Confirm-Step 'demande de 
 Confirm-Step 'retour a l accueil' ($null -ne (Wait-Hit 'Nav' $ecr['Mode'] 20)); Start-Sleep 2
 Start-Match 10 'Lior' $false
 Push-Hit 'RankUp' 0; [W]::Move($h, 1000, 400); Start-Sleep -Milliseconds 200; Set-Mark; [W]::Key($h, 0x10); Confirm-Step 'Q en lancement normal : visee' (Wait-New 'VISEE 0' 2); Set-Mark; [W]::Click($h, 1000, 400, $false); Confirm-Step 'clic gauche : le sort part' (Wait-New 'SORT 0' 2)
+Start-Sleep -Milliseconds 600; Set-Mark; [W]::Key($h, 0x1E); Confirm-Step 'touche d attaque : epee du mode attaque' (Wait-New 'CURSEUR mode' 2); Set-Mark; [W]::Click($h, 1000, 400, $true); Confirm-Step 'clic droit : la fleche revient' (Wait-New 'CURSEUR fleche' 2)
 Start-Sleep 1; [W]::Key($h, 0x01); Push-Hit 'Leave'; Push-Hit 'Leave'; $null = Wait-Hit 'Nav' $ecr['Mode'] 20; Start-Sleep 1; Push-Hit 'Quit'
 }
 $p | Wait-Process -Timeout 20 -ErrorAction SilentlyContinue

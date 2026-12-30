@@ -9,26 +9,16 @@ RACINE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file_
 SORTIE = os.path.join(RACINE, 'site', 'images')
 
 # nom, source, cadrage (largeur, hauteur), qualite, hauteur de depart du cadrage quand la source est plus haute que voulu
+#   Saved/Art/site/peint : les illustrations du jeu, dans leur grande taille
+MODES = [('bois', .03), ('val', .06), ('pont', .02), ('cratere', .06), ('ile', .04), ('terres', .06), ('lice', .12), ('nuee', .08)]
 PLEINES = [
     ('fond-ouverture', 'Saved/Art/T_UI_Accueil.png', (1920, 1080), 78, 0),
     ('carte-jouer', 'Saved/Art/T_UI_F1.png', (960, 540), 80, 0),
     ('carte-serveur', 'Saved/Art/T_UI_F76.png', (960, 540), 80, 0),
     ('carte-mods', 'Saved/Art/T_UI_F8.png', (960, 540), 80, 0),
-    ('mode-bois', 'docs/images/bois-combat.jpg', (720, 720), 82, 0),
-    ('mode-val', 'docs/images/val-vouivre.jpg', (720, 720), 82, 0),
-    ('mode-pont', 'docs/images/pont.jpg', (720, 720), 82, 0),
-    ('mode-cratere', 'docs/images/cratere.jpg', (720, 720), 82, 0),
-    ('mode-ile', 'docs/images/ile.jpg', (720, 720), 82, 0),
-    ('mode-terres', 'docs/images/terres.jpg', (720, 720), 82, 0),
-    ('mode-lice', 'Saved/Art/T_UI_Carte6.png', (720, 720), 82, .16),
-    ('mode-nuee', 'Saved/Art/T_UI_Carte7.png', (720, 720), 82, .12),
 ] + [('fond-' + n, 'docs/images/%s-vue-du-dessus.jpg' % n, (1280, 720), 60, 0) for n in ('bois', 'val', 'pont', 'cratere', 'ile', 'terres', 'lice', 'nuee')
-] + [('vignette-' + n, 'Saved/Art/T_UI_Carte%d.png' % i, (176, 176), 80, h) for i, (n, h) in enumerate([('bois', .16), ('val', .2), ('pont', .1), ('cratere', .1), ('ile', .16), ('terres', .16), ('lice', .16), ('nuee', .12)])]
-# Part laissee a gauche du cadrage quand la source est plus large que voulu (0,5 = au centre)
-DECALE = {'mode-cratere': .92, 'mode-bois': .32, 'mode-ile': .50, 'mode-terres': .30, 'mode-pont': .12}
-# Bas et haut de l'image ecartes : l'interface du jeu
-SANS_BAS = {'mode-bois': .13, 'mode-ile': .245, 'mode-terres': .12}
-SANS_HAUT = {'mode-bois': .17}
+] + [('vignette-' + n, 'Saved/Art/T_UI_Carte%d.png' % i, (176, 176), 80, h) for i, (n, h) in enumerate(MODES)
+] + [('mode-' + n, 'Saved/Art/site/peint/carte%d.png' % i, (720, 720), 82, h) for i, (n, h) in enumerate(MODES)]
 
 # nom, source detouree, hauteur voulue, part gardee (gauche, haut, droite, bas), fondu des bords coupes (gauche, droite, bas)
 #   Saved/Art/site : champions des nouvelles illustrations, detoures par outils/detoure.py
@@ -80,12 +70,11 @@ def ecrit(b, nom, compression):
 
 def pleine(nom, source, cadre, qualite, haut):
     p = lit(source, 3)
-    p = p[round(p.shape[0] * SANS_HAUT.get(nom, 0)):round(p.shape[0] * (1 - SANS_BAS.get(nom, 0)))]
     H, L = p.shape[:2]
     l, h = cadre
     if L / H > l / h:
         w = round(H * l / h)
-        x = round((L - w) * DECALE.get(nom, .5))
+        x = round((L - w) * .5)
         p = p[:, x:x + w]
     else:
         k = round(L * h / l)
@@ -140,7 +129,15 @@ def decoupe(nom, source, hauteur, garde, bords):
 
 def role(nom):
     # Le dessin blanc devient un masque : la page lui donne sa couleur
-    ecrit(tampon(lit('Saved/Art/T_UI_G%s.png' % nom, 4)), 'role-%s.png' % nom.lower(), 'zip')
+    p = lit('Saved/Art/T_UI_G%s.png' % nom, 4)
+    if nom == 'Tank':
+        # La page n'utilise que la transparence : sans trou a la place de sa gravure, le bouclier serait une tache pleine
+        g = np.pad(p[..., :3].max(2), 1, mode='edge')
+        g = np.min([g[y:y + p.shape[0], x:x + p.shape[1]] for y in range(3) for x in range(3)], 0)
+        dedans = np.pad(p[..., 3], 4)
+        dedans = np.min([dedans[y:y + p.shape[0], x:x + p.shape[1]] for y in range(0, 9, 4) for x in range(0, 9, 4)], 0) > .9
+        p[..., 3] *= np.where(dedans, np.clip((g - .22) / .33, 0, 1), 1)
+    ecrit(tampon(p), 'role-%s.png' % nom.lower(), 'zip')
 
 
 os.makedirs(SORTIE, exist_ok=True)

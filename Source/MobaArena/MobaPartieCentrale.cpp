@@ -90,7 +90,8 @@ void UMobaEnLigne::DitPresence()
 }
 void UMobaEnLigne::TickCentral(double Now)
 {
-	if (!FilC.IsValid()) { return; } FilC->Passe(Now); if (FilC->Relie()) { FilPerdu = 0; } else if (FilPerdu <= 0) { FilPerdu = Now; }
+	const TSharedPtr<FMobaFil> Tenu = FilC; if (!Tenu.IsValid()) { return; } Tenu->Passe(Now); if (FilC != Tenu) { return; }      // un message peut fermer le fil pendant qu'il parle (partie annulee)
+	if (FilC->Relie()) { FilPerdu = 0; } else if (FilPerdu <= 0) { FilPerdu = Now; }
 	if (bPerduC) { bPerduC = false; if (Au == EAu::File) { LibereC(); } else { FermeCentral(); Au = EAu::Rien; } return; }
 	if (Au == EAu::File && FilPerdu > 0 && Now - FilPerdu > 120 && (Salon.Etape < EMobaEtape::Partie || !Assis())) { Journal(TEXT("SERVEUR : le service ne répond plus")); LibereC(); return; }
 	if (!bAdmis) { return; } if (FinJ.IsValid() && !bFinPartie) { FilC->Dit(*FinJ); bFinPartie = true; }

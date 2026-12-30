@@ -29,7 +29,7 @@ class AMobaNuee;
 
 enum class EMobaPhase : uint8 { Select, Playing, Ended };
 
-struct FMobaFloatText { FVector Loc; FString Text; FLinearColor Color; float Age = 0, Size = 1; float DriftX = 0; };
+struct FMobaFloatText { FVector Loc; FString Text; FLinearColor Color; float Age = 0, Size = 1; float DriftX = 0, Vie = 0.95f; };
 struct FMobaFeed { FString Text; FLinearColor Color; float Age = 0; };
 struct FMobaKillLine { FString Killer, Victim; FLinearColor KC, VC; float Age = 0; };
 
@@ -171,7 +171,7 @@ public:
 	// --- Evenements ---
 	void NotifyDamage(AMobaUnit* Victim, AMobaUnit* Source, float Amount, const FMobaHit& Hit);
 	void NotifyDeath(AMobaUnit* Victim, AMobaUnit* Killer);
-	void AddFloatingText(AMobaUnit* On, const FString& Text, const FLinearColor& Color, float Size);
+	void AddFloatingText(AMobaUnit* On, const FString& Text, const FLinearColor& Color, float Size, bool bOr = false);
 	void Announce(const FString& Text, const FLinearColor& Color, bool bSound = true);
 
 	TArray<FMobaFloatText> Floating;

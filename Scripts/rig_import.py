@@ -1,4 +1,4 @@
-﻿"""Importe les creatures a squelette : images peintes -> matieres, fichiers .rig -> squelettes, modeles, mouvements (dossier /Game/Moba/Betes)."""
+"""Importe les creatures a squelette : images peintes -> matieres, fichiers .rig -> squelettes, modeles, mouvements (dossier /Game/Moba/Betes)."""
 import os
 import time
 
@@ -22,7 +22,7 @@ def matiere():
     x = m.custom(A.PROP.replace(s, """
 float nv = saturate(dot(N, V)), f = pow(1 - nv, 3.0);
 float cote = dot(N, ResolvedView.ViewRight) * -0.80 + dot(N, ResolvedView.ViewUp) * 0.45;
-Emis += float3(1.0, 0.94, 0.98) * smoothstep(0.30, 0.25, nv) * smoothstep(0.52, 0.60, cote) * Lisere;
+Emis += float3(1.0, 0.94, 0.98) * smoothstep(0.30, 0.25, nv) * smoothstep(0.52, 0.60, cote) * saturate(fwidth(nv) * 25 - 0.15) * Lisere;      // seulement la ou la forme tourne : jamais toute une face plate
 Emis = lerp(Emis, Acc * (0.25 + f * 2.5), Ghost);
 return lerp(base * (1 - M.a * 0.85), 0.01, Ghost * 0.9);"""), inp, 3, ("Emis", "Orm"))
     m.out(x, "", MP.MP_BASE_COLOR)

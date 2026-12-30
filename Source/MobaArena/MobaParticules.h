@@ -90,6 +90,8 @@ namespace MobaFlux
 	void Mort(const UObject* Ctx, const FVector& Pieds, const FLinearColor& C, float R, bool bChampion);
 	/** Marque au sol d'un clic : quatre eclats qui convergent. */
 	void Clic(const UObject* Ctx, const FVector& P, const FLinearColor& C, float R);
+	/** Dernier coup : quelques paillettes d'or, vues du seul joueur qui a frappe. */
+	void Or(const UObject* Ctx, const FVector& P);
 	/** Autel : eveille, en train d'etre pris, tenu par une equipe ; appele douze fois par seconde. */
 	void Autel(const UObject* Ctx, const FVector& P, const FLinearColor& C, bool bEveille, bool bTenu, float Prise, const FLinearColor& CPrise);
 	void Ruine(const UObject* Ctx, const FVector& Pieds, const FLinearColor& C, float R);

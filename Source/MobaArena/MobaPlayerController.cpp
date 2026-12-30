@@ -15,6 +15,7 @@
 #include "MobaMonde.h"
 #include "MobaReglages.h"
 #include "MobaRunes.h"
+#include "MobaSon.h"
 #include "MobaVision.h"
 #include "MobaWorld.h"
 #include "Camera/CameraComponent.h"
@@ -167,13 +168,31 @@ bool AMobaPlayerController::CursorGround(FVector& Out) const
 }
 
 /** Lisere autour de l'unite designee, comme sur LoL : pas de cercle au sol. */
-void AMobaPlayerController::Survole(AMobaUnit* U)
+void AMobaPlayerController::Survole(AMobaUnit* U, AMobaUnit* Vise)
 {
-	if (Hovered.Get() == U) { return; }
-	if (Hovered.IsValid()) { Hovered->Contour(0); }
-	Hovered = U; const bool b = U && U != Hero;
-	if (b) { U->Contour(U->Team == EMobaTeam::Blue ? 4 : 3); }
-	if (AMobaGameMode* G = AMobaGameMode::Get(this)) { if (G->Vision) { G->Vision->Survol(b); } }
+	Hovered = U; AMobaUnit* C = U && !(Vise && U->Team == Hero->Team) ? U : Vise; if (C == Hero) { C = nullptr; }      // un allie sous la souris ne cache pas la cible
+	if (Cerne.Get() == C) { return; }
+	if (Cerne.IsValid()) { Cerne->Contour(0); }
+	Cerne = C; if (C) { C->Contour(C->Team == EMobaTeam::Blue ? 4 : 3); }
+	if (AMobaGameMode* G = AMobaGameMode::Get(this)) { if (G->Vision) { G->Vision->Survol(C != nullptr); } }
+}
+
+/** Mode attaque, un clic par terre : qui serait frappe. Le lisere le montre avant le clic. */
+AMobaUnit* AMobaPlayerController::CibleAttaque(const FVector& P) const
+{
+	AMobaUnit* U = MobaOpt::Oui(EOpt::AttaqueCurseur) ? PresDuCurseur(P, 250) : nullptr;
+	return U ? U : AMobaGameMode::Get(this)->NearestEnemy(Hero, FMath::Max(Hero->Stats.Range + 150.f, 500.f));
+}
+
+/** L'epee dit ce qu'un clic droit ferait : elle dore quand la prochaine attaque tue le sbire, elle s'eteint sur un batiment protege. */
+EMouseCursor::Type AMobaPlayerController::Curseur(bool bAgir) const
+{
+	if (Aiming >= 0 && Aiming != 5) { return EMouseCursor::Crosshairs; }
+	const AMobaUnit* U = Hovered.IsValid() && Hovered->Team != EMobaTeam::Blue && !Hovered->bDead ? Hovered.Get() : Aiming == 5 ? Cerne.Get() : nullptr;
+	if (U && U->Kind == EMobaKind::Minion && MobaOpt::Oui(EOpt::DernierCoup) && Hero->Acheverait(U)) { return EMouseCursor::GrabHandClosed; }
+	if (U && U->bInvulnerable) { return EMouseCursor::SlashedCircle; }
+	if (Aiming == 5) { return EMouseCursor::GrabHand; }
+	return U ? EMouseCursor::Hand : bAgir ? EMouseCursor::CardinalCross : EMouseCursor::Default;
 }
 
 void AMobaPlayerController::PlayerTick(float Dt)
@@ -269,12 +288,20 @@ void AMobaPlayerController::PlayerTick(float Dt)
 	FVector O, D; AMobaUnit* Sous = nullptr;
 	if (!bOverUI && DeprojectMousePositionToWorld(O, D)) { Sous = G->UnitUnderCursor(O, D, true, bChampions); }
 	if (Sous == Hero && G->Terres) { Sous = nullptr; }
-	Survole(Sous);
+	if (Moba::Essai())      // essai : la souris reste sur le sbire, la tour ou l'allie le plus proche
+	{
+		static FString Po; static const bool bPo = FParse::Value(FCommandLine::Get(), TEXT("MobaPointe="), Po);
+		if (bPo) { Sous = nullptr; double BD = 1e12; for (AMobaUnit* U : G->Units) { if (!IsValid(U) || U->bDead || U->IsHidden() || (Po == TEXT("sbire") ? U->Kind != EMobaKind::Minion || U->Team == Hero->Team : Po == TEXT("tour") ? !U->IsStructure() || U->Team == Hero->Team : Po == TEXT("protege") ? !U->bInvulnerable || U->Team == Hero->Team : Po == TEXT("allie") ? U == Hero || U->Team != Hero->Team : true)) { continue; } const double Du = FVector::DistSquared2D(U->GetActorLocation(), Hero->GetActorLocation()); if (Du < BD) { BD = Du; Sous = U; } } }
+	}
+	static float Lache = 0; static const bool bLache = FParse::Value(FCommandLine::Get(), TEXT("MobaLache="), Lache); if (bLache && Hero->Arme() && Hero->ResteElan() <= Lache) { UE_LOG(LogMoba, Display, TEXT("LACHE a %.3f"), Hero->ResteElan()); Hero->OrderMove(Hero->Ground() + Hero->GetActorForwardVector() * -60); }      // essai : un pas en arriere quand il reste ce temps d'elan
+	Survole(Sous, Aiming == 5 && bGround && !bOverUI && !Hero->bDead ? CibleAttaque(Ground) : nullptr);
 	if (G->Terres) { FMobaVisee V; if (!bOverUI && !Sous && Aiming < 0 && DeprojectMousePositionToWorld(O, D)) { V = G->Terres->Vise(O, D); } G->Terres->Survolee = V; }
 	const AMobaShop* Shop = nullptr;
 	const bool bRay = !bOverUI && Aiming < 0 && !Hovered.IsValid() && DeprojectMousePositionToWorld(O, D);
 	for (AMobaShop* Sh : G->Shops) { if (Sh) { Sh->bHover = bRay && Sh->Team == Hero->Team && Sh->UnderCursor(O, D); if (Sh->bHover) { Shop = Sh; } } }
-	CurrentMouseCursor = Aiming >= 0 ? EMouseCursor::Crosshairs : (Shop || (G->Terres && (G->Terres->Survolee.Sorte || G->Terres->bDemonte)) || (Hovered.IsValid() && Hovered->Team != EMobaTeam::Blue) ? EMouseCursor::Hand : EMouseCursor::Default);
+	const EMouseCursor::Type Cu = Curseur(Shop || (G->Terres && (G->Terres->Survolee.Sorte || G->Terres->bDemonte)));
+	if (Moba::Essai() && Cu != CurrentMouseCursor) { static const TCHAR* Nom[] = { TEXT("fleche"), TEXT("epee"), TEXT("mode"), TEXT("or"), TEXT("grise"), TEXT("agir"), TEXT("mire") }; const int32 k = Cu == EMouseCursor::Hand ? 1 : Cu == EMouseCursor::GrabHand ? 2 : Cu == EMouseCursor::GrabHandClosed ? 3 : Cu == EMouseCursor::SlashedCircle ? 4 : Cu == EMouseCursor::CardinalCross ? 5 : Cu == EMouseCursor::Crosshairs ? 6 : 0; const AMobaUnit* U = Cerne.Get(); UE_LOG(LogMoba, Display, TEXT("CURSEUR %s sur %s, pv %.0f, coup %.0f"), Nom[k], U ? *U->DisplayName : TEXT("-"), U ? U->HP : 0.f, U ? Hero->CoupPrevu(U) : 0.f); }
+	CurrentMouseCursor = Cu;
 
 	// --- Interface ---
 	bScoreboard = bForceScore || (!bEcrit && MobaOpt::Tenue(this, ETouche::Scores)); bStats = bForceStats || (!bEcrit && MobaOpt::Tenue(this, ETouche::Stats));
@@ -290,7 +317,7 @@ void AMobaPlayerController::PlayerTick(float Dt)
 		bPrisG = true;
 		if (Hud->HandleClick(Mouse, false)) {}
 		else if (G->Terres && (G->Terres->PoseSlot >= 0 || G->Terres->bDemonte)) { PoseEn = FIntPoint(INT32_MAX, 0); PoseTerres(Ground, bGround, bOverUI); }
-		else if (Shop) { bShopOpen = true; Moba::Sound2D(this, TEXT("S_Gold"), 0.5f); }
+		else if (Shop) { bShopOpen = true; Moba::Sound2D(this, TEXT("U_boutique"), 0.5f); }
 		else if (Aiming >= 0) { if (Tenu < 0 && bGround) { Confirme(Ground); } }
 		else if (bClav) { bPrisG = false; }
 		else if (MobaOpt::Oui(EOpt::GaucheAttaque) && bGround) { AttaqueVers(Ground); }
@@ -305,7 +332,7 @@ void AMobaPlayerController::PlayerTick(float Dt)
 		else if (G->Terres && (G->Terres->PoseSlot >= 0 || G->Terres->bDemonte)) { G->Terres->PoseSlot = -1; G->Terres->bDemonte = false; bPrisD = true; HoldT = -1e9f; }
 		else if (Aiming >= 0) { Aiming = Tenu = -1; bPrisD = true; HoldT = -1e9f; }
 		else if (bClav) {}
-		else if (Shop) { bShopOpen = true; Moba::Sound2D(this, TEXT("S_Gold"), 0.5f); if (!Hero->bDead && !Hero->InFountain()) { Hero->CancelRecall(); Hero->OrderMove(Hero->Home); } }
+		else if (Shop) { bShopOpen = true; Moba::Sound2D(this, TEXT("U_boutique"), 0.5f); if (!Hero->bDead && !Hero->InFountain()) { Hero->CancelRecall(); Hero->OrderMove(Hero->Home); } }
 		else if (bGround && MobaOpt::Appuie(this, ETouche::AttaqueClic)) { AttaqueVers(Ground); HoldT = -1e9f; }
 		else if (bGround) { bShopOpen = false; RightClick(Ground, true); }
 	}
@@ -323,7 +350,7 @@ void AMobaPlayerController::PlayerTick(float Dt)
 		const uint8 M = MobaOpt::Mods(this);
 		for (int32 i = 0; i < 13; ++i)
 		{
-			if (i < 4 && MobaOpt::Appuie(this, Niveaux[i])) { if (Hero->RankUp(i)) { Moba::Sound2D(this, TEXT("S_Buff"), 0.35f); } continue; }
+			if (i < 4 && MobaOpt::Appuie(this, Niveaux[i])) { if (Hero->RankUp(i)) { Moba::Sound2D(this, TEXT("U_rang"), 0.35f); } continue; }
 			const FMobaCombo& C = MobaOpt::Combo(Sorts[i]);
 			if (!C.Key.IsValid() || !WasInputKeyJustPressed(C.Key) || (M & C.Mods) != C.Mods || (C.Key == EKeys::LeftMouseButton && bPrisG) || (C.Key == EKeys::RightMouseButton && bPrisD)) { continue; }
 			uint8 Plus = M & ~C.Mods; if (C.Key == EKeys::LeftShift || C.Key == EKeys::RightShift) { Plus &= ~4; } if (C.Key == EKeys::LeftAlt || C.Key == EKeys::RightAlt) { Plus &= ~2; }
@@ -412,13 +439,13 @@ void AMobaPlayerController::RightClick(const FVector& P, bool bFirst)
 	if (U && U->Team != Hero->Team)
 	{
 		if (U->bInvulnerable) { if (bFirst) { Say(TEXT("Ce bâtiment est protégé : détruisez d'abord la tour précédente")); } return; }
-		if (bFirst) { if (MobaOpt::Oui(EOpt::CadreCible)) { Selected = U; } Hero->OrderAttack(U); MobaFlux::Clic(this, U->GetActorLocation(), FLinearColor(1, 0.13f, 0.07f), U->Radius() * 1.25f + 12); }
+		if (bFirst) { if (MobaOpt::Oui(EOpt::CadreCible)) { Selected = U; } Hero->OrderAttack(U); MobaSon::Ordre(Hero, U->IsHero()); MobaFlux::Clic(this, U->GetActorLocation(), FLinearColor(1, 0.13f, 0.07f), U->Radius() * 1.25f + 12); }
 		return;
 	}
 	if (!bFirst && Hero->Order == EMobaOrder::Attack && Hero->OrderTarget.IsValid() && !Hero->OrderTarget->bDead) { return; }      // bouton tenu : la cible tombee, on reprend la marche
 	FVector N; if (!Moba::ProjectToNav(this, P, N, 1500)) { return; }
 	Hero->OrderMove(N);
-	if (bFirst) { MobaFlux::Clic(this, N, FLinearColor(0.35f, 1.0f, 0.55f), 46); }
+	if (bFirst) { MobaSon::Ordre(Hero, false); MobaFlux::Clic(this, N, FLinearColor(0.35f, 1.0f, 0.55f), 46); }
 }
 
 /** Mode survie : la case choisie sert tout de suite, ou se pose au prochain clic. */
@@ -451,7 +478,7 @@ void AMobaPlayerController::AttaqueVers(const FVector& P)
 	if (Hero->bDead) { return; }
 	ApprocheS = -1; Hero->CancelRecall();
 	AMobaUnit* U = Hovered.Get();
-	if (U && U->Team != Hero->Team && U->CanBeTargetedBy(Hero)) { Hero->OrderAttack(U); MobaFlux::Clic(this, U->GetActorLocation(), FLinearColor(1, 0.13f, 0.07f), U->Radius() * 1.25f + 12); return; }
+	if (U && U->Team != Hero->Team && U->CanBeTargetedBy(Hero)) { Hero->OrderAttack(U); MobaSon::Ordre(Hero, U->IsHero()); MobaFlux::Clic(this, U->GetActorLocation(), FLinearColor(1, 0.13f, 0.07f), U->Radius() * 1.25f + 12); return; }
 	FVector N; if (!Moba::ProjectToNav(this, P, N, 1500)) { return; }
 	AMobaUnit* Pres = MobaOpt::Oui(EOpt::AttaqueCurseur) ? PresDuCurseur(P, 250) : nullptr; Hero->OrderAttackMove(N, Pres);
 	MobaFlux::Clic(this, N, FLinearColor(1, 0.45f, 0.10f), 50);
@@ -493,7 +520,7 @@ void AMobaPlayerController::PressSlot(int32 S, const FVector& P, bool bVite, boo
 {
 	if (Tenu >= 0 && Tenu != S) { const int32 T = Tenu; Aiming = Tenu = -1; if (MobaOpt::Oui(EOpt::SortSuivant)) { Fire(T, P); } }
 	FString Why;
-	if (S < 4 && Hero->Rank[S] <= 0 && MobaOpt::Oui(EOpt::ApprendSort) && Hero->CanRankUp(S)) { Hero->RankUp(S); Moba::Sound2D(this, TEXT("S_Buff"), 0.35f); return; }
+	if (S < 4 && Hero->Rank[S] <= 0 && MobaOpt::Oui(EOpt::ApprendSort) && Hero->CanRankUp(S)) { Hero->RankUp(S); Moba::Sound2D(this, TEXT("U_rang"), 0.35f); return; }
 	if (S < 4 ? !Hero->CanCast(S, &Why) : (S < 20 ? !Hero->CanInvo(S - 10, &Why) : !Hero->PeutObjet(S - 20, &Why))) { if (!Why.IsEmpty()) { Say(Why); } return; }
 	if (bSoi) { Aiming = Tenu = -1; Fire(S, Hero->GetActorLocation()); }
 	else if (SansVisee(S) || (bVite && !bIndic) || Aiming == S) { Aiming = Tenu = -1; Fire(S, P); }

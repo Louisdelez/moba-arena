@@ -1,4 +1,4 @@
-﻿// Studio photo : fait poser les champions et photographie la carte vue du ciel, pour fabriquer les images de l'interface.
+// Studio photo : fait poser les champions et photographie la carte vue du ciel, pour fabriquer les images de l'interface.
 // Lance par -MobaStudio=<fichier de prises de vue>. Ne sert jamais pendant une partie normale.
 #include "MobaStudio.h"
 #include "MobaArena.h"
@@ -58,7 +58,7 @@ namespace
 			const int32 Idx = Num(L, TEXT("hero="), 0);
 			AMobaHero* H = W->SpawnActor<AMobaHero>(At, FRotator(0, 0, 0)); St.Hero = H;
 			H->bBot = false; H->Setup(Idx, EMobaTeam::Blue, At, true); H->GetCharacterMovement()->DisableMovement(); H->GetCharacterMovement()->SetComponentTickEnabled(false); H->SetActorTickEnabled(false);
-			H->SetActorLocation(At); H->GetMesh()->PrestreamTextures(900.f, true);
+			H->SetActorLocation(At); if (Num(L, TEXT("forme="), 0) > 0) { H->ChangeForme(1); } H->GetMesh()->PrestreamTextures(900.f, true);      // forme=1 : Magda avec son canon
 			TArray<UActorComponent*> Cs; H->GetComponents(Cs); for (UActorComponent* C : Cs) { if (UPrimitiveComponent* P = Cast<UPrimitiveComponent>(C)) { if (P != H->GetMesh() && !P->IsA<UPointLightComponent>()) { P->SetHiddenInGame(true); } } }
 			if (FParse::Value(L, TEXT("anim="), V))
 			{

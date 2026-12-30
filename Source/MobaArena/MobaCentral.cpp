@@ -156,7 +156,7 @@ void UMobaCentral::Initialize(FSubsystemCollectionBase& C)
 	const bool bChezSoi = bLocal || H.StartsWith(TEXT("192.168.")) || H.StartsWith(TEXT("10.")); if (Ou.StartsWith(TEXT("ws://")) && !bChezSoi) { Souci = TEXT("L’adresse du service n’est pas protégée : elle doit commencer par wss://"); bActif = true; return; }
 	Fil.Ouvre(Ou + TEXT("/jeu"));
 }
-void UMobaCentral::Deinitialize() { if (PrefsT > 0) { EcritPrefs(); } Fil.Ferme(); if (LeMien.Get() == this) { LeMien = nullptr; } bActif = false; Super::Deinitialize(); }
+void UMobaCentral::Deinitialize() { if (PrefsT > 0) { EcritPrefs(); } if (PartieIci && Bilan.Partie != PartieIci && EnLien()) { Fil.Dit(FMobaEnvoi(TEXT("quitte_partie")).N(TEXT("partie"), (double)PartieIci)); } Fil.Ferme(); if (LeMien.Get() == this) { LeMien = nullptr; } bActif = false; Super::Deinitialize(); }
 
 /** Le service de cette machine : lance sans fenetre s'il ne repond pas ; il s'arrete seul quand plus personne ne s'en sert. */
 void UMobaCentral::LanceLocal()
@@ -196,7 +196,7 @@ void UMobaCentral::Dit(FMobaEnvoi E, FSuite Suite)
 	const int64 N = Prochain++; E.N(TEXT("n"), (double)N); FDemande& D = EnRoute.Add(N); D.S = MoveTemp(Suite); D.T = Maintenant(); Fil.Dit(E);
 }
 void UMobaCentral::Repond(int64 N, const FMobaJ& M, const FString& Non) { FDemande D; if (!EnRoute.RemoveAndCopyValue(N, D)) { return; } if (D.S) { D.S(M, Non); } else if (!Non.IsEmpty()) { Avise(Non, 4); } }
-void UMobaCentral::Avise(const FString& T, int32 Genre, int64 Qui) { if (T.IsEmpty()) { return; } Avis.RemoveAll([&](const FAvis& A) { return A.T == T || (Qui && A.Qui == Qui && A.Genre == Genre); }); FAvis A; A.T = T; A.Quand = Maintenant(); A.Genre = Genre; A.Qui = Qui; Avis.Add(A); while (Avis.Num() > 4) { Avis.RemoveAt(0); } ++Nouvelle; }
+void UMobaCentral::Avise(const FString& T, int32 Genre, int64 Qui) { if (T.IsEmpty()) { return; } Avis.RemoveAll([&](const FAvis& A) { return A.T == T || (Qui && A.Qui == Qui && A.Genre == Genre); }); FAvis A; A.T = T; A.Quand = Maintenant(); A.Genre = Genre; A.Qui = Qui; Avis.Add(A); while (Avis.Num() > 4) { Avis.RemoveAt(0); } ++Nouvelle; if (Genre == 1 || Genre == 2) { Moba::Sound2D(this, Genre == 1 ? TEXT("U_ami") : TEXT("U_message"), 0.45f); } }
 
 void UMobaCentral::EntreEpicube() { if (!bHub || Defi.IsEmpty()) { return; } bAilleurs = false; Etat = EMobaCompte::Attente; Souci.Reset(); Ouvre(FMobaEnvoi(TEXT("epicube")).S(TEXT("jeton"), MobaEpicube::Jeton()).S(TEXT("preuve"), MobaEpicube::Preuve(Hote(Adresse()), Defi))); }
 void UMobaCentral::Inscrit(const FString& Ident, const FString& Ps, const FString& Mdp) { Dernier = Ident.TrimStartAndEnd().ToLower(); bAilleurs = bHub = false; Etat = EMobaCompte::Attente; Souci.Reset(); Ouvre(FMobaEnvoi(TEXT("inscrit")).S(TEXT("identifiant"), Dernier).S(TEXT("pseudo"), Ps.TrimStartAndEnd()).S(TEXT("mdp"), Mdp), TEXT("Ouvrez l’e-mail reçu pour confirmer votre adresse, puis connectez-vous")); }
@@ -261,7 +261,10 @@ void UMobaCentral::Message(const FMobaJ& M)
 	if (T == TEXT("en_cours"))
 	{
 		FMobaEnCours E; E.Partie = MobaJ::E(M, TEXT("partie")); E.Etat = MobaJ::T(M, TEXT("etat")); E.File = MobaJ::T(M, TEXT("file")); E.Carte = MobaJ::T(M, TEXT("carte")); E.Hero = MobaJ::I(M, TEXT("hero"), -1); E.Debut = Now - MobaJ::I(M, TEXT("depuis"));
-		if (E.Etat == TEXT("choix")) { Revient(); return; } if (L && (L->PartieDuCentral() == E.Partie || (Manche == E.Partie && L->EnLigne()))) { return; } const bool bDeja = EnCours.Partie == E.Partie; const int32 He = EnCours.Hero; if (bDeja && E.Hero < 0) { E.Hero = He; } if (E.Etat != TEXT("verification")) { EnCours = E; } return;      // on y est deja : le fil avait seulement coupe
+		if (E.Etat == TEXT("choix")) { Revient(); return; } if (L && (L->PartieDuCentral() == E.Partie || (Manche == E.Partie && L->EnLigne()))) { return; } const bool bDeja = EnCours.Partie == E.Partie; const int32 He = EnCours.Hero; if (bDeja && E.Hero < 0) { E.Hero = He; }       // on y est deja : le fil avait seulement coupe
+		// Que l'ordinateur : le reseau a coupe, on y rentre tout seul ; le jeu a ete ferme, elle s'arrete
+		if (MobaJ::B(M, TEXT("seule"))) { if (PartieIci == E.Partie) { Revient(); } else { Part(E); } return; }
+		if (E.Etat != TEXT("verification")) { EnCours = E; } return;
 	}
 	if (T == TEXT("va")) { Va(M); return; }
 	if (T == TEXT("heberge")) { if (L) { L->HebergePartie(MobaJ::E(M, TEXT("partie")), MobaJ::T(M, TEXT("jeton")), MobaJ::T(M, TEXT("carte"))); } return; }
@@ -326,10 +329,19 @@ void UMobaCentral::ReglagesGroupe() { if (!Moba::Essai()) { GConfig->SetBool(Sec
 void UMobaCentral::Revient() { Dit(FMobaEnvoi(TEXT("revient")), [this](const FMobaJ& R, const FString& Non) { if (!Non.IsEmpty()) { Avise(Non, 4); return; } if (!MobaJ::T(R, TEXT("jeton")).IsEmpty()) { Va(R); } }); }
 void UMobaCentral::Quittee(const FMobaVa& V, bool bFinie, bool bCoupee)
 {
-	++Nouvelle; const int64 Pa = V.Partie ? V.Partie : Manche; Manche = 0; if (!V.Partie && EnLien()) { Dit(FMobaEnvoi(TEXT("quitte_serveur")), [](const FMobaJ&, const FString&) {}); } if (!Pa || bFinie || Bilan.Partie == Pa) { return; }
-	EnCours = {}; EnCours.Partie = Pa; EnCours.Etat = TEXT("jeu"); EnCours.File = V.Partie ? V.File : MancheFile; EnCours.Carte = V.Partie ? V.Carte : MancheCarte; const FMobaProfil& P = FMobaProfil::Moi(); EnCours.Hero = P.Hero; const double Now = Maintenant();
+	++Nouvelle; const int64 Pa = V.Partie ? V.Partie : Manche; Manche = 0; if (!V.Partie && EnLien()) { Dit(FMobaEnvoi(TEXT("quitte_serveur")), [](const FMobaJ&, const FString&) {}); } if (!Pa || bFinie || Bilan.Partie == Pa || PartieIci != Pa) { return; }      // le service l'a deja arretee : rien ne nous attend
+	EnCours = {}; FMobaEnCours E; E.Partie = Pa; E.Etat = TEXT("jeu"); E.File = V.Partie ? V.File : MancheFile; E.Carte = V.Partie ? V.Carte : MancheCarte; const FMobaProfil& P = FMobaProfil::Moi(); E.Hero = P.Hero;
 	// Une coupure n'est pas un depart : on essaie de rentrer tout seul, deux fois
-	if (!bCoupee) { Retours = 0; } else if (Retours < 2) { ++Retours; RetourT = Now + 1.5 * Retours; }
+	if (bCoupee && Retours < 2) { ++Retours; RetourT = Maintenant() + 1.5 * Retours; EnCours = E; return; } Retours = 0; if (!bCoupee) { PartieIci = 0; } Part(E);
+}
+void UMobaCentral::Part(const FMobaEnCours& E)
+{
+	const int64 Moi = Id; Dit(FMobaEnvoi(TEXT("quitte_partie")).N(TEXT("partie"), (double)E.Partie), [this, E, Moi](const FMobaJ& R, const FString& Non)
+	{
+		if (Id != Moi || Etat != EMobaCompte::Dedans) { return; } const bool bFinie = Non.IsEmpty() && MobaJ::B(R, TEXT("finie")); UE_LOG(LogMoba, Display, TEXT("COMPTE partie %lld quittee : %s"), E.Partie, bFinie ? TEXT("elle s'arrete") : TEXT("elle continue"));
+		if (bFinie) { if (PartieIci == E.Partie) { PartieIci = 0; } if (EnCours.Partie == E.Partie) { EnCours = {}; } ++Nouvelle; return; }
+		const UMobaEnLigne* L = UMobaEnLigne::Get(this); if (!EnCours.Partie && Bilan.Partie != E.Partie && !Choix.Vive() && !(L && L->EnLigne())) { EnCours = E; ++Nouvelle; }
+	});
 }
 void UMobaCentral::VuFin(bool bGagne) { AttendT = Maintenant(); bSansGain = false; if (PartieIci) { Dit(FMobaEnvoi(TEXT("vu_fin")).N(TEXT("partie"), (double)PartieIci).B(TEXT("gagne"), bGagne), [](const FMobaJ&, const FString&) {}); } }
 void UMobaCentral::Honore(int64 A) { if (Bilan.Votes <= 0 || Bilan.Honores.Contains(A)) { return; } Bilan.Honores.Add(A); Dit(FMobaEnvoi(TEXT("honore")).N(TEXT("partie"), (double)Bilan.Partie).N(TEXT("id"), (double)A), [this, A](const FMobaJ& R, const FString& Non) { if (Non.IsEmpty()) { Bilan.Votes = MobaJ::I(R, TEXT("votes")); } else { Bilan.Honores.Remove(A); Avise(Non, 4); } }); }

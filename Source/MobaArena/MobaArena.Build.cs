@@ -6,7 +6,7 @@ public class MobaArena : ModuleRules
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 		bUseUnity = false;
 		PublicDependencyModuleNames.AddRange(new string[] {
-			"Core", "CoreUObject", "Engine", "InputCore", "AIModule", "NavigationSystem", "GameplayTasks", "Slate", "SlateCore", "RenderCore", "RHI", "AssetRegistry", "Sockets", "WebSockets", "Json", "ImageWrapper", "ImageCore", "ApplicationCore", "ProceduralMeshComponent", "MeshDescription", "StaticMeshDescription", "MobaDessin"
+			"Core", "CoreUObject", "Engine", "InputCore", "AIModule", "NavigationSystem", "GameplayTasks", "Slate", "SlateCore", "RenderCore", "RHI", "AssetRegistry", "Sockets", "WebSockets", "Json", "ImageWrapper", "ImageCore", "ApplicationCore", "AudioMixer", "ProceduralMeshComponent", "MeshDescription", "StaticMeshDescription", "MobaDessin"
 		});
 		// La signature du compte Epicube (MobaEpicube.cpp)
 		AddEngineThirdPartyPrivateStaticDependencies(Target, "OpenSSL");

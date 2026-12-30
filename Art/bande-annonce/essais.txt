@@ -1,0 +1,112 @@
+# Plans d'essai : ce que donne la carte filmee de pres, a hauteur d'homme
+plan e01_voie_haut
+duree 0.1
+prep 1.2
+cam 0 -1300 -1000 130  0 -1050 140  35
+
+plan e02_voie_bas
+duree 0.1
+prep 1.2
+cam 0 -1700 2480 130  0 2450 160  35
+
+plan e03_antre
+duree 0.1
+prep 1.5
+boss
+cam 0 250 -2350 150  0 -3400 260  35
+
+plan e04_autel
+duree 0.1
+prep 1.2
+cam 0 -1850 900 170  -2420 420 170  38
+
+plan e05_nexus
+duree 0.1
+prep 1.2
+cam 0 -3600 420 190  -4560 0 330  38
+
+plan e06_tour
+duree 0.1
+prep 1.2
+cam 0 -2350 -2150 110  -3060 -2518 380  38
+
+plan e07_haut
+duree 0.1
+prep 1.2
+cam 0 0 4600 2600  0 200 0  45
+
+plan e08_relique
+duree 0.1
+prep 1.2
+cam 0 700 1200 150  0 720 120  38
+
+plan e09_kaldor
+duree 0.1
+prep 1.5
+heros 0 -900 -1050 0
+suit 0
+stop 2.8
+net 0
+cam 0 260 60 120  0 0 150  32
+
+plan e10_sylve
+duree 0.1
+prep 1.5
+heros 1 -2350 1700 0
+suit 1
+stop 2.8
+net 1
+cam 0 240 90 135  0 0 150  32
+
+plan e11_ignara
+duree 0.1
+prep 1.5
+heros 2 -1000 2450 0
+suit 2
+stop 2.8
+net 2
+cam 0 250 -80 120  0 0 150  32
+
+plan e12_gorn
+duree 0.1
+prep 1.5
+heros 3 -2735 -700 0
+suit 3
+stop 2.8
+net 3
+cam 0 330 80 110  0 0 170  32
+
+plan e13_vesper
+duree 0.1
+prep 1.5
+heros 4 -510 -600 0
+suit 4
+stop 2.8
+net 4
+cam 0 250 -90 120  0 0 150  32
+
+plan e14_elwen
+duree 0.1
+prep 1.5
+heros 5 -2100 420 0
+suit 5
+stop 2.8
+net 5
+cam 0 250 70 130  0 0 150  32
+
+plan e15_vague
+duree 0.1
+prep 2.5
+sbires 0 1 -500 2450 0 MMMSCCC
+sbires 1 1 500 2450 180 MMMSCCC
+cam 0 -300 2050 90  100 2450 110  40
+
+plan e16_vers_nord
+duree 0.1
+prep 1.2
+cam 0 0 1500 260  0 -1500 200  40
+
+plan e17_base
+duree 0.1
+prep 1.2
+cam 0 -4000 900 420  -5800 0 420  45

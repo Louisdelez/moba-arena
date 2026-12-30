@@ -4,6 +4,7 @@
 #include "MobaMiroir.h"
 #include "MobaArena.h"
 #include "MobaReglages.h"
+#include "MobaSon.h"
 #include "Animation/AnimSequence.h"
 #include "Components/SkinnedMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -272,29 +273,29 @@ namespace Moba
 
 	void Sound(const UObject* Ctx, const FString& Name, const FVector& At, float Volume, float Pitch)
 	{
-		if (FMobaCapte::Son(Name, &At, Volume, Pitch)) { return; }
+		FString Nom = Name; if (!MobaSon::Precise(Ctx, Nom, Volume) || FMobaCapte::Son(Nom, &At, Volume, Pitch)) { return; }
 		UWorld* World = Ctx ? Ctx->GetWorld() : nullptr;
 		if (!World) { return; }
 		const APlayerController* PC = World->GetFirstPlayerController();
 		const APawn* Cam = PC ? PC->GetPawn() : nullptr;
 		if (!Cam) { return; }
 		const float Dist = FVector::Dist2D(Cam->GetActorLocation(), At);
-		const float Att = FMath::Clamp(1.f - (Dist - 700.f) / 1300.f, 0.f, 1.f);
+		const float Att = FMath::Clamp(1.f - (Dist - 700.f) / MobaSon::Portee(Nom), 0.f, 1.f);
 		if (Att <= 0.02f) { return; }
-		if (USoundBase* S = LoadCached<USoundBase>(FString::Printf(TEXT("/Game/Moba/Audio/%s.%s"), *Name, *Name)))
+		if (UMobaSon* M = UMobaSon::Get(World))
 		{
-			UGameplayStatics::PlaySound2D(World, S, Volume * Att * MobaOpt::Volume(Name), Pitch * FMath::FRandRange(0.94f, 1.06f));
+			M->Joue(Nom, Volume * Att, Nom[0] == 'V' ? Pitch : Pitch * FMath::FRandRange(0.96f, 1.04f), &At);
 		}
 	}
 
 	void Sound2D(const UObject* Ctx, const FString& Name, float Volume)
 	{
-		if (FMobaCapte::Son(Name, nullptr, Volume, 1)) { return; }
+		FString Nom = Name; if (!MobaSon::Precise(Ctx, Nom, Volume, false) || FMobaCapte::Son(Nom, nullptr, Volume, 1)) { return; }
 		UWorld* World = Ctx ? Ctx->GetWorld() : nullptr;
 		if (!World) { return; }
-		if (USoundBase* S = LoadCached<USoundBase>(FString::Printf(TEXT("/Game/Moba/Audio/%s.%s"), *Name, *Name)))
+		if (UMobaSon* M = UMobaSon::Get(World))
 		{
-			UGameplayStatics::PlaySound2D(World, S, Volume * MobaOpt::Volume(Name));
+			M->Joue(Nom, Volume, 1, nullptr);
 		}
 	}
 
@@ -304,6 +305,14 @@ namespace Moba
 		const UWorld* W = Ctx ? Ctx->GetWorld() : nullptr;
 		FHitResult Hit;
 		return W && W->LineTraceSingleByObjectType(Hit, FVector(Loc.X, Loc.Y, 1500), FVector(Loc.X, Loc.Y, -900), FCollisionObjectQueryParams(ECC_WorldStatic)) ? Hit.ImpactPoint.Z : 0.f;
+	}
+
+	bool SolMarche(const UObject* Ctx, const FVector& Loc, FVector& Out, float Autour)
+	{
+		if (FMobaMonde* M = Monde()) { Out = FVector(Loc.X, Loc.Y, M->Sol(Loc)); return true; }
+		UWorld* W = Ctx ? Ctx->GetWorld() : nullptr; UNavigationSystemV1* Nav = W ? FNavigationSystem::GetCurrent<UNavigationSystemV1>(W) : nullptr; FNavLocation L;
+		if (!Nav || !Nav->ProjectPointToNavigation(Loc, L, FVector(Autour, Autour, 1500))) { return false; }
+		Out = L.Location; FHitResult H; if (W->LineTraceSingleByObjectType(H, Out + FVector(0, 0, 60), Out - FVector(0, 0, 90), FCollisionObjectQueryParams(ECC_WorldStatic)) && !H.bStartPenetrating) { Out.Z = H.ImpactPoint.Z; } return true;
 	}
 
 	bool NavNear(const UObject* Ctx, const FVector& Feet, FVector& Out)
